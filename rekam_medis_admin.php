@@ -11,6 +11,31 @@ if ($user_role !== 'admin') {
     exit();
 }
 
+ensure_rujukan_table($conn);
+
+// Update Status Rujukan oleh Admin
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'update_rujukan') {
+    $kunj_id        = (int)($_POST['kunjungan_id'] ?? 0);
+    $status_rujukan = trim($_POST['status_rujukan'] ?? 'Dirujuk');
+    if ($kunj_id > 0) {
+        $stmt_rj = $conn->prepare("UPDATE rujukan_faskes SET status_rujukan = ? WHERE kunjungan_id = ?");
+        if ($stmt_rj) {
+            $stmt_rj->bind_param("si", $status_rujukan, $kunj_id);
+            $stmt_rj->execute();
+        }
+        if ($status_rujukan === 'Selesai / Kembali ke Pesantren') {
+            $stmt_k = $conn->prepare("UPDATE kunjungan_sakit SET status_antrean = 'selesai', tanggal_selesai = NOW() WHERE id = ?");
+            if ($stmt_k) {
+                $stmt_k->bind_param("i", $kunj_id);
+                $stmt_k->execute();
+            }
+        }
+        set_flash('success', "Status rujukan pasien berhasil diperbarui menjadi '{$status_rujukan}'.");
+        header("Location: rekam_medis_admin.php?detail_id=" . $kunj_id);
+        exit();
+    }
+}
+
 // ════════════════════════════════════════════════════════════════════
 // PARAMETER FILTER & PENCARIAN
 // ════════════════════════════════════════════════════════════════════
@@ -26,6 +51,7 @@ $detail_id  = (int)($_GET['detail_id'] ?? 0);
 $detail_pasien = null;
 $detail_resep  = [];
 $detail_ri     = null;
+$detail_rujukan = null;
 
 if ($detail_id > 0) {
     $stmt_d = $conn->prepare(
@@ -67,6 +93,14 @@ if ($detail_id > 0) {
         $stmt_ri->bind_param("i", $kid);
         $stmt_ri->execute();
         $detail_ri = $stmt_ri->get_result()->fetch_assoc();
+
+        // Ambil data rujukan faskes jika ada
+        $stmt_rj = $conn->prepare("SELECT * FROM rujukan_faskes WHERE kunjungan_id = ? ORDER BY id DESC LIMIT 1");
+        if ($stmt_rj) {
+            $stmt_rj->bind_param("i", $kid);
+            $stmt_rj->execute();
+            $detail_rujukan = $stmt_rj->get_result()->fetch_assoc();
+        }
     }
 }
 
@@ -335,6 +369,40 @@ $res_pasien = $stmt_list->get_result();
                     <?php endif; ?>
                 </div>
             </div>
+
+            <?php if ($detail_rujukan || $detail_pasien['rekomendasi_rawat'] === 'Rujuk RS'): ?>
+            <div class="p-3 rounded-lg bg-red-50/70 border border-red-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-red-900">Detail Rujukan Faskes / RS Lanjutan</span>
+                    <?php if (!empty($detail_rujukan['no_rujukan'])): ?>
+                    <span class="mono-num text-[10px] font-bold px-2 py-0.5 rounded bg-white text-red-800 border border-red-200">
+                        <?= htmlspecialchars($detail_rujukan['no_rujukan']); ?>
+                    </span>
+                    <?php endif; ?>
+                </div>
+                <?php if ($detail_rujukan): ?>
+                <div class="text-[#182923] space-y-0.5">
+                    <p><strong>Tujuan:</strong> <?= htmlspecialchars($detail_rujukan['faskes_tujuan']); ?> (<?= htmlspecialchars($detail_rujukan['poli_tujuan']); ?>)</p>
+                    <p><strong>Indikasi Rujukan:</strong> <?= htmlspecialchars($detail_rujukan['alasan_rujukan']); ?></p>
+                    <p><strong>Pendamping:</strong> <?= htmlspecialchars($detail_rujukan['pendamping']); ?></p>
+                </div>
+                <form method="POST" action="rekam_medis_admin.php" class="flex flex-wrap items-center gap-2 pt-1">
+                    <input type="hidden" name="action" value="update_rujukan">
+                    <input type="hidden" name="kunjungan_id" value="<?= (int)$detail_pasien['kunjungan_id']; ?>">
+                    <select name="status_rujukan" class="px-2.5 py-1 rounded border border-red-300 bg-white text-xs font-semibold text-[#182923]">
+                        <?php foreach (['Dirujuk', 'Dalam Penanganan', 'Selesai / Kembali ke Pesantren'] as $opt_st): ?>
+                        <option value="<?= $opt_st; ?>" <?= ($detail_rujukan['status_rujukan'] ?? '') === $opt_st ? 'selected' : ''; ?>><?= $opt_st; ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button type="submit" class="px-3 py-1 rounded bg-[#0B3D2E] hover:bg-[#16845B] text-white text-xs font-semibold transition">
+                        Perbarui Status Rujukan
+                    </button>
+                </form>
+                <?php else: ?>
+                <p class="text-[#64756D]">Pasien diputuskan rujuk ke rumah sakit lanjutan.</p>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
         </div>
     </div>
 

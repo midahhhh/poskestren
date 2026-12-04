@@ -284,4 +284,28 @@ if (!function_exists('jalankan_kalkulasi_saw')) {
         }
     }
 }
+
+// Helper: Pastikan tabel rujukan_faskes tersedia untuk pencatatan rujukan RS/Faskes lanjutan
+if (!function_exists('ensure_rujukan_table')) {
+    function ensure_rujukan_table($conn) {
+        if (!$conn || !($conn instanceof mysqli) || !empty($conn->connect_error)) {
+            return false;
+        }
+        $sql = "CREATE TABLE IF NOT EXISTS rujukan_faskes (
+            id INT(11) NOT NULL AUTO_INCREMENT,
+            kunjungan_id INT(11) NOT NULL,
+            no_rujukan VARCHAR(50) NOT NULL,
+            faskes_tujuan VARCHAR(150) NOT NULL,
+            poli_tujuan VARCHAR(100) DEFAULT 'IGD / Umum',
+            alasan_rujukan TEXT DEFAULT NULL,
+            pendamping VARCHAR(100) DEFAULT NULL,
+            status_rujukan VARCHAR(50) DEFAULT 'Dirujuk',
+            petugas_id INT(11) DEFAULT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            KEY idx_kunjungan (kunjungan_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+        return (bool)@$conn->query($sql);
+    }
+}
 ?>

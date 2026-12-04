@@ -20,7 +20,8 @@ if (!in_array($user_role, ['admin', 'petugas_kesehatan', 'petugas_farmasi'])) {
 $default_mulai = date('Y-m-d', strtotime('-30 days'));
 $tgl_mulai     = trim($_GET['tgl_mulai'] ?? $default_mulai);
 $tgl_selesai   = trim($_GET['tgl_selesai'] ?? date('Y-m-d'));
-$jenis_laporan = ($_GET['jenis'] ?? 'kunjungan') === 'obat' ? 'obat' : 'kunjungan';
+$jenis_req     = $_GET['jenis'] ?? 'kunjungan';
+$jenis_laporan = in_array($jenis_req, ['kunjungan', 'obat', 'rujukan'], true) ? $jenis_req : 'kunjungan';
 
 // Validasi format tanggal sederhana (YYYY-MM-DD)
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tgl_mulai)) {
@@ -31,6 +32,9 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tgl_selesai)) {
 }
 
 $is_db_ready = ($conn && $conn instanceof mysqli && empty($conn->connect_error));
+if ($is_db_ready) {
+    ensure_rujukan_table($conn);
+}
 
 // Sanitasi tanggal aman
 $esc_tgl_mulai   = $is_db_ready ? $conn->real_escape_string($tgl_mulai) : addslashes($tgl_mulai);
@@ -41,9 +45,21 @@ $bln_romawi = [
     1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI',
     7 => 'VII', 8 => 'VIII', 9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII'
 ];
-$kode_unit_surat = ($jenis_laporan === 'kunjungan') ? 'LP-MED' : 'LP-FAR';
+$kode_map        = ['kunjungan' => 'LP-MED', 'rujukan' => 'LP-RJK', 'obat' => 'LP-FAR'];
+$kode_unit_surat = $kode_map[$jenis_laporan] ?? 'LP-MED';
 $no_surat_resmi  = sprintf('%03d/%s/PKT-AB/BGR/%s/%s', (int)date('d'), $kode_unit_surat, $bln_romawi[(int)date('n')] ?? 'XII', date('Y'));
 $nama_penanggung_jawab = trim($_SESSION['nama_lengkap'] ?? '') ?: 'dr. Penanggung Jawab Medis';
+
+$judul_laporan_map = [
+    'kunjungan' => 'Laporan Rekapitulasi Pelayanan Kesehatan Santri dan Triase Medis',
+    'rujukan'   => 'Laporan Rekapitulasi Rujukan Pasien Santri ke Fasilitas Kesehatan Lanjutan',
+    'obat'      => 'Laporan Rekapitulasi Mutasi dan Penggunaan Perbekalan Farmasi',
+];
+$perihal_laporan_map = [
+    'kunjungan' => 'Laporan Pelayanan Klinis Santri dan Klasifikasi Prioritas Metode SAW',
+    'rujukan'   => 'Laporan Pengiriman Rujukan Santri ke Rumah Sakit / Fasilitas Kesehatan Lanjutan',
+    'obat'      => 'Laporan Mutasi Penerimaan dan Pengeluaran Stok Obat Unit Farmasi',
+];
 
 // Helper format label status & prioritas formal
 function label_prioritas_formal($prioritas, $skor) {
@@ -107,7 +123,7 @@ if (isset($_GET['export']) && in_array($_GET['export'], ['excel', 'tabel', 'undu
     echo '<div class="kop-alamat">Jl. Raya Pondok Pesantren Al-Bahjah, Kec. Megamendung, Kab. Bogor, Jawa Barat 16770 | Telp. (0251) 824-9988 | Layanan Medis: 0811-2233-4455</div>';
     echo '</div>';
 
-    echo '<div class="judul-dokumen">' . ($jenis_laporan === 'kunjungan' ? 'LAPORAN REKAPITULASI PELAYANAN KESEHATAN SANTRI DAN TRIASE MEDIS' : 'LAPORAN REKAPITULASI MUTASI DAN PENGGUNAAN PERBEKALAN FARMASI') . '</div>';
+    echo '<div class="judul-dokumen">' . strtoupper($judul_laporan_map[$jenis_laporan] ?? $judul_laporan_map['kunjungan']) . '</div>';
     echo '<div class="meta" style="text-align:center;">Nomor: ' . htmlspecialchars($no_surat_resmi) . ' &nbsp;|&nbsp; Periode: ' . tgl_indo($tgl_mulai, false) . ' s.d. ' . tgl_indo($tgl_selesai, false) . '</div>';
 
     if ($jenis_laporan === 'kunjungan') {
@@ -170,6 +186,64 @@ if (isset($_GET['export']) && in_array($_GET['export'], ['excel', 'tabel', 'undu
             }
         } else {
             echo '<tr><td colspan="14" class="center" style="padding:14px;">Tidak terdapat data kunjungan pelayanan kesehatan pada periode ini.</td></tr>';
+        }
+        echo '</tbody></table>';
+    } elseif ($jenis_laporan === 'rujukan') {
+        echo '<table class="data">';
+        echo '<thead><tr>
+                <th>No</th>
+                <th>No. Rujukan</th>
+                <th>Tanggal Berobat</th>
+                <th>NIS</th>
+                <th>Nama Santri</th>
+                <th>Asrama / Kamar</th>
+                <th>Keluhan &amp; Tanda Vital</th>
+                <th>Diagnosis Kerja</th>
+                <th>Faskes Tujuan</th>
+                <th>Poli / Unit</th>
+                <th>Alasan Rujukan</th>
+                <th>Pendamping</th>
+                <th>Dokter Pengirim</th>
+                <th>Status Rujukan</th>
+              </tr></thead><tbody>';
+
+        $q_ex = $is_db_ready ? $conn->query("SELECT k.*, s.nama_lengkap, s.nis, s.kamar_asrama, s.kompleks_asrama,
+                                                    pk.tekanan_darah, pk.suhu_tubuh, pk.nadi, pk.saturasi_oksigen,
+                                                    pk.diagnosa_dokter, pk.tindakan_pertama, pk.rekomendasi_rawat,
+                                                    rf.no_rujukan, rf.faskes_tujuan, rf.poli_tujuan, rf.alasan_rujukan, rf.pendamping, rf.status_rujukan,
+                                                    u.nama_lengkap AS nama_pemeriksa
+                                             FROM kunjungan_sakit k
+                                             JOIN santri s ON k.santri_id = s.id
+                                             LEFT JOIN pemeriksaan_klinis pk ON pk.kunjungan_id = k.id
+                                             LEFT JOIN rujukan_faskes rf ON rf.kunjungan_id = k.id
+                                             LEFT JOIN users u ON pk.petugas_id = u.id
+                                             WHERE (pk.rekomendasi_rawat = 'Rujuk RS' OR k.status_antrean = 'rujuk_faskes' OR rf.id IS NOT NULL)
+                                               AND DATE(k.tanggal_berobat) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}'
+                                             ORDER BY k.tanggal_berobat DESC, k.id DESC") : false;
+        $no = 1;
+        if ($q_ex && $q_ex->num_rows > 0) {
+            while ($r = $q_ex->fetch_assoc()) {
+                $no_rjk = $r['no_rujukan'] ?: $r['no_antrean'];
+                $dokter = $r['dokter_pemeriksa'] ?: ($r['nama_pemeriksa'] ?: '-');
+                echo '<tr>';
+                echo '<td class="center">' . $no++ . '</td>';
+                echo '<td class="center bold">' . htmlspecialchars($no_rjk) . '</td>';
+                echo '<td class="center">' . date('d/m/Y H:i', strtotime($r['tanggal_berobat'])) . '</td>';
+                echo '<td class="center">' . htmlspecialchars($r['nis']) . '</td>';
+                echo '<td class="bold">' . htmlspecialchars($r['nama_lengkap']) . '</td>';
+                echo '<td>' . htmlspecialchars(($r['kamar_asrama'] ?? '-') . (!empty($r['kompleks_asrama']) ? ' (' . $r['kompleks_asrama'] . ')' : '')) . '</td>';
+                echo '<td>' . htmlspecialchars($r['keluhan_utama']) . '</td>';
+                echo '<td>' . htmlspecialchars(($r['diagnosa_dokter'] && $r['diagnosa_dokter'] !== '-') ? $r['diagnosa_dokter'] : '-') . '</td>';
+                echo '<td class="bold">' . htmlspecialchars($r['faskes_tujuan'] ?: 'Rumah Sakit Rujukan') . '</td>';
+                echo '<td>' . htmlspecialchars($r['poli_tujuan'] ?: 'IGD / Umum') . '</td>';
+                echo '<td>' . htmlspecialchars($r['alasan_rujukan'] ?: 'Penanganan faskes lanjutan') . '</td>';
+                echo '<td>' . htmlspecialchars($r['pendamping'] ?: '-') . '</td>';
+                echo '<td>' . htmlspecialchars($dokter) . '</td>';
+                echo '<td class="center">' . htmlspecialchars($r['status_rujukan'] ?: label_status_antrean_formal($r['status_antrean'])) . '</td>';
+                echo '</tr>';
+            }
+        } else {
+            echo '<tr><td colspan="14" class="center" style="padding:14px;">Tidak terdapat data rujukan pasien pada periode ini.</td></tr>';
         }
         echo '</tbody></table>';
     } else {
@@ -252,7 +326,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     fprintf($output, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
     fputcsv($output, ['POS KESEHATAN PESANTREN (POSKESTREN) AL-BAHJAH CABANG BOGOR']);
-    fputcsv($output, ['Perihal', $jenis_laporan === 'kunjungan' ? 'Laporan Rekapitulasi Pelayanan Klinis & Triase SAW' : 'Laporan Rekapitulasi Mutasi Penggunaan Obat']);
+    fputcsv($output, ['Perihal', $perihal_laporan_map[$jenis_laporan] ?? $perihal_laporan_map['kunjungan']]);
     fputcsv($output, ['Nomor Dokumen', $no_surat_resmi]);
     fputcsv($output, ['Periode', $tgl_mulai . ' s.d. ' . $tgl_selesai]);
     fputcsv($output, []);
@@ -284,6 +358,39 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
                     $row['rekomendasi_rawat'] ?: 'Rawat Jalan',
                     $row['dokter_pemeriksa'] ?: ($row['nama_pemeriksa'] ?: '-'),
                     label_status_antrean_formal($row['status_antrean'])
+                ]);
+            }
+        }
+    } elseif ($jenis_laporan === 'rujukan') {
+        fputcsv($output, ['No Rujukan', 'No Antrean', 'Tanggal Berobat', 'NIS', 'Nama Santri', 'Kamar Asrama', 'Keluhan Utama', 'Diagnosis Kerja', 'Faskes Tujuan', 'Poli Tujuan', 'Alasan Rujukan', 'Pendamping', 'Dokter Pengirim', 'Status Rujukan']);
+        $q_csv = $is_db_ready ? $conn->query("SELECT k.*, s.nama_lengkap, s.nis, s.kamar_asrama,
+                                                     pk.diagnosa_dokter, rf.no_rujukan, rf.faskes_tujuan, rf.poli_tujuan, rf.alasan_rujukan, rf.pendamping, rf.status_rujukan,
+                                                     u.nama_lengkap AS nama_pemeriksa
+                                              FROM kunjungan_sakit k
+                                              JOIN santri s ON k.santri_id = s.id
+                                              LEFT JOIN pemeriksaan_klinis pk ON pk.kunjungan_id = k.id
+                                              LEFT JOIN rujukan_faskes rf ON rf.kunjungan_id = k.id
+                                              LEFT JOIN users u ON pk.petugas_id = u.id
+                                              WHERE (pk.rekomendasi_rawat = 'Rujuk RS' OR k.status_antrean = 'rujuk_faskes' OR rf.id IS NOT NULL)
+                                                AND DATE(k.tanggal_berobat) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}'
+                                              ORDER BY k.tanggal_berobat DESC, k.id DESC") : false;
+        if ($q_csv) {
+            while ($row = $q_csv->fetch_assoc()) {
+                fputcsv($output, [
+                    $row['no_rujukan'] ?: '-',
+                    $row['no_antrean'],
+                    $row['tanggal_berobat'],
+                    $row['nis'],
+                    $row['nama_lengkap'],
+                    $row['kamar_asrama'] ?? '-',
+                    $row['keluhan_utama'],
+                    ($row['diagnosa_dokter'] && $row['diagnosa_dokter'] !== '-') ? $row['diagnosa_dokter'] : '-',
+                    $row['faskes_tujuan'] ?: 'Rumah Sakit Rujukan',
+                    $row['poli_tujuan'] ?: 'IGD / Umum',
+                    $row['alasan_rujukan'] ?: 'Penanganan faskes lanjutan',
+                    $row['pendamping'] ?: '-',
+                    $row['dokter_pemeriksa'] ?: ($row['nama_pemeriksa'] ?: '-'),
+                    $row['status_rujukan'] ?: label_status_antrean_formal($row['status_antrean'])
                 ]);
             }
         }
@@ -320,9 +427,11 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
 // QUERY DATA UNTUK LAPORAN RESMI & RINGKASAN EKSEKUTIF
 // ==============================================================================
 $rows_kunjungan = [];
+$rows_rujukan   = [];
 $rows_obat      = [];
 $top_diag       = [];
 $top_obat       = [];
+$top_faskes     = [];
 
 $tot_periode   = 0;
 $p1_periode    = 0;
@@ -333,6 +442,13 @@ $inap_periode  = 0;
 $rujuk_periode = 0;
 $selesai_count = 0;
 
+$rjk_total     = 0;
+$rjk_p1        = 0;
+$rjk_p2        = 0;
+$rjk_p3        = 0;
+$rjk_aktif     = 0;
+$rjk_selesai   = 0;
+
 $tot_mutasi    = 0;
 $mutasi_masuk  = 0;
 $mutasi_keluar = 0;
@@ -342,10 +458,12 @@ if ($is_db_ready) {
     $sql_lap_kunjungan = "SELECT k.*, s.nama_lengkap, s.nis, s.kamar_asrama, s.kompleks_asrama,
                                  pk.tekanan_darah, pk.suhu_tubuh, pk.nadi, pk.laju_respirasi, pk.saturasi_oksigen,
                                  pk.tingkat_kesadaran, pk.diagnosa_dokter, pk.tindakan_pertama, pk.rekomendasi_rawat,
+                                 rf.no_rujukan, rf.faskes_tujuan, rf.poli_tujuan, rf.alasan_rujukan, rf.pendamping, rf.status_rujukan,
                                  u.nama_lengkap AS nama_pemeriksa
                           FROM kunjungan_sakit k
                           JOIN santri s ON k.santri_id = s.id
                           LEFT JOIN pemeriksaan_klinis pk ON pk.kunjungan_id = k.id
+                          LEFT JOIN rujukan_faskes rf ON rf.kunjungan_id = k.id
                           LEFT JOIN users u ON pk.petugas_id = u.id
                           WHERE DATE(k.tanggal_berobat) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}'
                           ORDER BY k.tanggal_berobat DESC, k.id DESC";
@@ -366,10 +484,27 @@ if ($is_db_ready) {
             }
 
             $rek = $row['rekomendasi_rawat'] ?? '';
-            if ($rek === 'Rawat Inap Poskestren' || $row['status_antrean'] === 'rawat_inap') {
-                $inap_periode++;
-            } elseif ($rek === 'Rujuk RS' || $row['status_antrean'] === 'rujuk_faskes') {
+            $is_rujuk_row = ($rek === 'Rujuk RS' || $row['status_antrean'] === 'rujuk_faskes' || !empty($row['no_rujukan']));
+            if ($is_rujuk_row) {
                 $rujuk_periode++;
+                $rows_rujukan[] = $row;
+                $rjk_total++;
+                if ($pr === 'P1_Gawat_Darurat' || $sk >= 0.80) {
+                    $rjk_p1++;
+                } elseif ($pr === 'P2_Mendesak' || $sk >= 0.50) {
+                    $rjk_p2++;
+                } else {
+                    $rjk_p3++;
+                }
+                if (($row['status_rujukan'] ?? '') === 'Selesai / Kembali ke Pesantren' || $row['status_antrean'] === 'selesai') {
+                    $rjk_selesai++;
+                } else {
+                    $rjk_aktif++;
+                }
+                $fk_name = trim($row['faskes_tujuan'] ?? '') ?: 'Rumah Sakit Rujukan';
+                $top_faskes[$fk_name] = ($top_faskes[$fk_name] ?? 0) + 1;
+            } elseif ($rek === 'Rawat Inap Poskestren' || $row['status_antrean'] === 'rawat_inap') {
+                $inap_periode++;
             } elseif ($rek === 'Rawat Jalan' || $row['status_antrean'] === 'rawat_jalan') {
                 $jalan_periode++;
             }
@@ -379,6 +514,7 @@ if ($is_db_ready) {
             }
         }
     }
+    arsort($top_faskes);
 
     $sql_top_diag = "SELECT pk.diagnosa_dokter, COUNT(*) AS jml
                      FROM pemeriksaan_klinis pk
@@ -468,9 +604,7 @@ function render_dokumen_laporan_resmi($ctx) {
         <section class="mb-5">
             <div class="text-center mb-4">
                 <h2 class="text-[13px] sm:text-[14px] font-bold uppercase underline underline-offset-4 tracking-wide text-[#111827]">
-                    <?= $jenis_laporan === 'kunjungan'
-                        ? 'Laporan Rekapitulasi Pelayanan Kesehatan Santri dan Triase Medis'
-                        : 'Laporan Rekapitulasi Mutasi dan Penggunaan Perbekalan Farmasi'; ?>
+                    <?= htmlspecialchars($judul_laporan_map[$jenis_laporan] ?? $judul_laporan_map['kunjungan']); ?>
                 </h2>
             </div>
 
@@ -495,9 +629,7 @@ function render_dokumen_laporan_resmi($ctx) {
                         <td class="py-0.5 font-semibold align-top">Perihal</td>
                         <td class="py-0.5 align-top">:</td>
                         <td class="py-0.5 font-semibold">
-                            <?= $jenis_laporan === 'kunjungan'
-                                ? 'Laporan Pelayanan Klinis Santri dan Klasifikasi Prioritas Metode SAW'
-                                : 'Laporan Mutasi Penerimaan dan Pengeluaran Stok Obat Unit Farmasi'; ?>
+                            <?= htmlspecialchars($perihal_laporan_map[$jenis_laporan] ?? $perihal_laporan_map['kunjungan']); ?>
                         </td>
                     </tr>
                     <tr>
@@ -515,6 +647,10 @@ function render_dokumen_laporan_resmi($ctx) {
             <?php if ($jenis_laporan === 'kunjungan'): ?>
                 <p>
                     Dengan memanjatkan puji syukur ke hadirat Allah Subhanahu wa Ta&rsquo;ala, bersama ini kami sampaikan laporan rekapitulasi penyelenggaraan pelayanan kesehatan santri, penetapan skala prioritas kegawatdaruratan menggunakan metode <em>Simple Additive Weighting</em> (SAW), serta tindak lanjut penanganan medis pada Pos Kesehatan Pesantren (Poskestren) Al-Bahjah Cabang Bogor untuk periode <strong><?= htmlspecialchars(tgl_indo($tgl_mulai, false)); ?></strong> sampai dengan <strong><?= htmlspecialchars(tgl_indo($tgl_selesai, false)); ?></strong>.
+                </p>
+            <?php elseif ($jenis_laporan === 'rujukan'): ?>
+                <p>
+                    Dengan memanjatkan puji syukur ke hadirat Allah Subhanahu wa Ta&rsquo;ala, bersama ini kami sampaikan laporan rekapitulasi pengiriman rujukan pasien santri ke rumah sakit dan fasilitas kesehatan tingkat lanjutan beserta alasan indikasi medis serta pendampingannya pada Pos Kesehatan Pesantren (Poskestren) Al-Bahjah Cabang Bogor untuk periode <strong><?= htmlspecialchars(tgl_indo($tgl_mulai, false)); ?></strong> sampai dengan <strong><?= htmlspecialchars(tgl_indo($tgl_selesai, false)); ?></strong>.
                 </p>
             <?php else: ?>
                 <p>
@@ -556,6 +692,29 @@ function render_dokumen_laporan_resmi($ctx) {
                         </tr>
                     </tbody>
                 </table>
+            <?php elseif ($jenis_laporan === 'rujukan'): ?>
+                <table class="formal-table w-full text-center text-[10.5px]">
+                    <thead>
+                        <tr>
+                            <th>Total Pasien Dirujuk</th>
+                            <th>Rujukan Darurat (P1)</th>
+                            <th>Rujukan Mendesak (P2)</th>
+                            <th>Rujukan Biasa (P3)</th>
+                            <th>Sedang Dirujuk / Penanganan</th>
+                            <th>Selesai / Kembali</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="font-bold text-[12px]"><?= $rjk_total; ?> santri</td>
+                            <td class="font-bold"><?= $rjk_p1; ?> kasus</td>
+                            <td class="font-bold"><?= $rjk_p2; ?> kasus</td>
+                            <td><?= $rjk_p3; ?> kasus</td>
+                            <td><?= $rjk_aktif; ?> kasus</td>
+                            <td><?= $rjk_selesai; ?> kasus</td>
+                        </tr>
+                    </tbody>
+                </table>
             <?php else: ?>
                 <table class="formal-table w-full text-center text-[10.5px]">
                     <thead>
@@ -581,9 +740,15 @@ function render_dokumen_laporan_resmi($ctx) {
         <!-- BAGIAN II: RINCIAN DATA RESMI -->
         <section class="mb-5">
             <h3 class="text-[11.5px] font-bold uppercase tracking-wide text-[#0B3D2E] mb-2">
-                <?= $jenis_laporan === 'kunjungan'
-                    ? 'II. Rincian Catatan Kunjungan Klinis dan Hasil Triase SAW'
-                    : 'II. Rincian Catatan Mutasi Perbekalan Farmasi'; ?>
+                <?php
+                if ($jenis_laporan === 'kunjungan') {
+                    echo 'II. Rincian Catatan Kunjungan Klinis dan Hasil Triase SAW';
+                } elseif ($jenis_laporan === 'rujukan') {
+                    echo 'II. Rincian Catatan Rujukan Fasilitas Kesehatan Lanjutan';
+                } else {
+                    echo 'II. Rincian Catatan Mutasi Perbekalan Farmasi';
+                }
+                ?>
             </h3>
 
             <?php if ($jenis_laporan === 'kunjungan'): ?>
@@ -649,6 +814,9 @@ function render_dokumen_laporan_resmi($ctx) {
                                 <td>
                                     <div class="font-semibold text-[#111827]"><?= htmlspecialchars($diag_txt); ?></div>
                                     <div class="text-[9px] text-[#374151] mt-0.5">Disposisi: <?= htmlspecialchars($tindakan_txt); ?></div>
+                                    <?php if (!empty($row['faskes_tujuan'])): ?>
+                                        <div class="text-[8.5px] font-semibold text-[#991B1B] mt-0.5">Tujuan Rujukan: <?= htmlspecialchars($row['faskes_tujuan']); ?></div>
+                                    <?php endif; ?>
                                     <?php if (!empty($dokter_txt)): ?>
                                         <div class="text-[8.5px] text-[#4B5563] mt-0.5">Pemeriksa: <?= htmlspecialchars($dokter_txt); ?></div>
                                     <?php endif; ?>
@@ -667,8 +835,77 @@ function render_dokumen_laporan_resmi($ctx) {
                         <?php endif; ?>
                     </tbody>
                 </table>
-            <?php else: ?>
+            <?php elseif ($jenis_laporan === 'rujukan'): ?>
                 <table class="formal-table w-full text-left text-[10px]">
+                    <thead>
+                        <tr>
+                            <th class="w-7 text-center">No</th>
+                            <th class="w-28">No. Rujukan &amp; Tanggal</th>
+                            <th class="w-36">Identitas Santri</th>
+                            <th>Keluhan &amp; Diagnosis Kerja</th>
+                            <th class="w-40">Faskes &amp; Poli Tujuan</th>
+                            <th>Alasan Rujukan &amp; Pendamping</th>
+                            <th class="w-24 text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (!empty($rows_rujukan)): $no = 1; ?>
+                            <?php foreach ($rows_rujukan as $row):
+                                $ttv_list = [];
+                                if (!empty($row['tekanan_darah'])) $ttv_list[] = 'TD ' . htmlspecialchars($row['tekanan_darah']);
+                                if (!empty($row['suhu_tubuh'])) $ttv_list[] = 'Suhu ' . htmlspecialchars($row['suhu_tubuh']) . '°C';
+                                if (!empty($row['saturasi_oksigen'])) $ttv_list[] = 'SpO2 ' . (int)$row['saturasi_oksigen'] . '%';
+                                $ttv_text = !empty($ttv_list) ? implode(' | ', $ttv_list) : '-';
+                                $no_rjk   = $row['no_rujukan'] ?: $row['no_antrean'];
+                                $diag_txt = (!empty($row['diagnosa_dokter']) && $row['diagnosa_dokter'] !== '-') ? $row['diagnosa_dokter'] : 'Belum ditetapkan';
+                                $dokter   = $row['dokter_pemeriksa'] ?: ($row['nama_pemeriksa'] ?: '');
+                            ?>
+                            <tr>
+                                <td class="text-center font-semibold"><?= $no++; ?></td>
+                                <td>
+                                    <div class="font-bold text-[#0B3D2E] font-mono"><?= htmlspecialchars($no_rjk); ?></div>
+                                    <div class="text-[9px] text-[#4B5563] mt-0.5"><?= date('d/m/Y H:i', strtotime($row['tanggal_berobat'])); ?> WIB</div>
+                                </td>
+                                <td>
+                                    <div class="font-bold text-[#111827]"><?= htmlspecialchars($row['nama_lengkap']); ?></div>
+                                    <div class="text-[9px] text-[#4B5563] mt-0.5">
+                                        NIS: <?= htmlspecialchars($row['nis']); ?><br>
+                                        <?= htmlspecialchars($row['kamar_asrama'] ?? '-'); ?>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="font-semibold text-[#111827]"><?= htmlspecialchars($diag_txt); ?></div>
+                                    <div class="text-[9px] text-[#374151] mt-0.5">Keluhan: <?= htmlspecialchars($row['keluhan_utama']); ?></div>
+                                    <div class="text-[8.5px] text-[#4B5563] mt-0.5">TTV: <?= $ttv_text; ?></div>
+                                </td>
+                                <td>
+                                    <div class="font-bold text-[#991B1B]"><?= htmlspecialchars($row['faskes_tujuan'] ?: 'Rumah Sakit Rujukan'); ?></div>
+                                    <div class="text-[9px] text-[#374151] mt-0.5">Poli: <?= htmlspecialchars($row['poli_tujuan'] ?: 'IGD / Umum'); ?></div>
+                                    <?php if (!empty($dokter)): ?>
+                                        <div class="text-[8.5px] text-[#4B5563] mt-0.5">Pengirim: <?= htmlspecialchars($dokter); ?></div>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <div class="text-[#111827]"><?= htmlspecialchars($row['alasan_rujukan'] ?: 'Penanganan lanjutan dokter spesialis / penunjang.'); ?></div>
+                                    <?php if (!empty($row['pendamping'])): ?>
+                                        <div class="text-[9px] text-[#4B5563] mt-0.5">Pendamping: <?= htmlspecialchars($row['pendamping']); ?></div>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-center font-semibold">
+                                    <?= htmlspecialchars($row['status_rujukan'] ?: label_status_antrean_formal($row['status_antrean'])); ?>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <tr>
+                                <td colspan="7" class="py-6 text-center text-[#4B5563] italic">
+                                    Tidak terdapat data rujukan pasien ke rumah sakit / fasilitas kesehatan lanjutan pada rentang tanggal yang dipilih.
+                                </td>
+                            </tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            <?php else: ?>
                     <thead>
                         <tr>
                             <th class="w-8 text-center">No</th>
@@ -715,8 +952,32 @@ function render_dokumen_laporan_resmi($ctx) {
             <?php endif; ?>
         </section>
 
-        <!-- BAGIAN III: REKAPITULASI POLA PENYAKIT & OBAT (JIKA ADA DATA) -->
-        <?php if ($jenis_laporan === 'kunjungan' && (!empty($top_diag) || !empty($top_obat))): ?>
+        <!-- BAGIAN III: REKAPITULASI POLA PENYAKIT & OBAT / FASKES TUJUAN -->
+        <?php if ($jenis_laporan === 'rujukan' && !empty($top_faskes)): ?>
+        <section class="mb-5">
+            <h3 class="text-[11.5px] font-bold uppercase tracking-wide text-[#0B3D2E] mb-2">
+                III. Rekapitulasi Fasilitas Kesehatan Tujuan Rujukan
+            </h3>
+            <table class="formal-table w-full text-[10px]">
+                <thead>
+                    <tr>
+                        <th class="w-10 text-center">No</th>
+                        <th class="text-left">Nama Rumah Sakit / Fasilitas Kesehatan Tujuan</th>
+                        <th class="w-32 text-center">Jumlah Rujukan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php $nf = 1; foreach ($top_faskes as $fk_nama => $fk_jml): ?>
+                    <tr>
+                        <td class="text-center"><?= $nf++; ?></td>
+                        <td class="font-semibold"><?= htmlspecialchars($fk_nama); ?></td>
+                        <td class="text-center font-bold"><?= (int)$fk_jml; ?> pasien</td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </section>
+        <?php elseif ($jenis_laporan === 'kunjungan' && (!empty($top_diag) || !empty($top_obat))): ?>
         <section class="mb-5">
             <h3 class="text-[11.5px] font-bold uppercase tracking-wide text-[#0B3D2E] mb-2">
                 III. Rekapitulasi Diagnosis Dominan dan Pemakaian Obat Terbanyak
@@ -803,11 +1064,12 @@ function render_dokumen_laporan_resmi($ctx) {
 }
 
 $doc_context = compact(
-    'jenis_laporan', 'no_surat_resmi', 'tgl_mulai', 'tgl_selesai',
+    'jenis_laporan', 'judul_laporan_map', 'perihal_laporan_map', 'no_surat_resmi', 'tgl_mulai', 'tgl_selesai',
     'tot_periode', 'p1_periode', 'p2_periode', 'p3_periode',
     'jalan_periode', 'inap_periode', 'rujuk_periode', 'selesai_count',
+    'rjk_total', 'rjk_p1', 'rjk_p2', 'rjk_p3', 'rjk_aktif', 'rjk_selesai',
     'tot_mutasi', 'mutasi_masuk', 'mutasi_keluar', 'mutasi_lain',
-    'rows_kunjungan', 'rows_obat', 'top_diag', 'top_obat', 'nama_penanggung_jawab'
+    'rows_kunjungan', 'rows_rujukan', 'rows_obat', 'top_diag', 'top_obat', 'top_faskes', 'nama_penanggung_jawab'
 );
 
 // CSS shared untuk lembar dokumen resmi
@@ -938,6 +1200,7 @@ require_once 'header.php';
                 <label class="block text-xs font-semibold text-[#182923] mb-1">Jenis Laporan</label>
                 <select name="jenis" class="input-field !w-auto">
                     <option value="kunjungan" <?= $jenis_laporan === 'kunjungan' ? 'selected' : ''; ?>>Pelayanan Klinis &amp; Triase SAW</option>
+                    <option value="rujukan" <?= $jenis_laporan === 'rujukan' ? 'selected' : ''; ?>>Rujukan Rumah Sakit / Faskes Lanjutan</option>
                     <option value="obat" <?= $jenis_laporan === 'obat' ? 'selected' : ''; ?>>Mutasi Penggunaan Stok Obat</option>
                 </select>
             </div>
