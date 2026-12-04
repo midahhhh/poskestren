@@ -3,8 +3,8 @@
 // Poskestren Al-Bahjah Cabang Bogor
 ob_start();
 
-$page_title = "Laporan & Rekapitulasi Data";
-$page_desc  = "Pelaporan resmi pelayanan klinis, distribusi triase SAW, diagnosa penyakit, dan mutasi obat ber-Kop Surat.";
+$page_title = "Laporan & Rekapitulasi Resmi";
+$page_desc  = "Penyusunan laporan resmi pelayanan klinis, klasifikasi triase SAW, dan mutasi perbekalan farmasi.";
 require_once 'koneksi.php';
 
 // Hak Akses: Admin, Petugas Kesehatan, Petugas Farmasi
@@ -16,95 +16,140 @@ if (!in_array($user_role, ['admin', 'petugas_kesehatan', 'petugas_farmasi'])) {
     exit();
 }
 
-// Filter Periode Tanggal
-$tgl_mulai     = $_GET['tgl_mulai'] ?? date('Y-m-01');
-$tgl_selesai   = $_GET['tgl_selesai'] ?? date('Y-m-d');
-$jenis_laporan = $_GET['jenis'] ?? 'kunjungan';
+// Filter Periode Tanggal (Default 30 hari terakhir agar data terkini langsung tampil)
+$default_mulai = date('Y-m-d', strtotime('-30 days'));
+$tgl_mulai     = trim($_GET['tgl_mulai'] ?? $default_mulai);
+$tgl_selesai   = trim($_GET['tgl_selesai'] ?? date('Y-m-d'));
+$jenis_laporan = ($_GET['jenis'] ?? 'kunjungan') === 'obat' ? 'obat' : 'kunjungan';
+
+// Validasi format tanggal sederhana (YYYY-MM-DD)
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tgl_mulai)) {
+    $tgl_mulai = $default_mulai;
+}
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tgl_selesai)) {
+    $tgl_selesai = date('Y-m-d');
+}
+
+$is_db_ready = ($conn && $conn instanceof mysqli && empty($conn->connect_error));
 
 // Sanitasi tanggal aman
-$esc_tgl_mulai   = ($conn && $conn instanceof mysqli && empty($conn->connect_error)) ? $conn->real_escape_string($tgl_mulai) : addslashes($tgl_mulai);
-$esc_tgl_selesai = ($conn && $conn instanceof mysqli && empty($conn->connect_error)) ? $conn->real_escape_string($tgl_selesai) : addslashes($tgl_selesai);
+$esc_tgl_mulai   = $is_db_ready ? $conn->real_escape_string($tgl_mulai) : addslashes($tgl_mulai);
+$esc_tgl_selesai = $is_db_ready ? $conn->real_escape_string($tgl_selesai) : addslashes($tgl_selesai);
 
-// Nomor Surat Resmi Berdasarkan Bulan dan Tahun
+// Nomor Surat Resmi Berdasarkan Bulan dan Tahun Berjalan
 $bln_romawi = [
     1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI',
     7 => 'VII', 8 => 'VIII', 9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII'
 ];
-$no_surat_resmi = "0" . date('n') . "/LP-MED/POSKESTREN-AB/BGR/" . ($bln_romawi[(int)date('n')] ?? 'XI') . "/" . date('Y');
+$kode_unit_surat = ($jenis_laporan === 'kunjungan') ? 'LP-MED' : 'LP-FAR';
+$no_surat_resmi  = sprintf('%03d/%s/PKT-AB/BGR/%s/%s', (int)date('d'), $kode_unit_surat, $bln_romawi[(int)date('n')] ?? 'XII', date('Y'));
+$nama_penanggung_jawab = trim($_SESSION['nama_lengkap'] ?? '') ?: 'dr. Penanggung Jawab Medis';
+
+// Helper format label status & prioritas formal
+function label_prioritas_formal($prioritas, $skor) {
+    $sk = (float)$skor;
+    if ($prioritas === 'P1_Gawat_Darurat' || $sk >= 0.80) {
+        return 'P1 — Gawat Darurat';
+    }
+    if ($prioritas === 'P2_Mendesak' || $sk >= 0.50) {
+        return 'P2 — Mendesak';
+    }
+    return 'P3 — Biasa';
+}
+
+function label_status_antrean_formal($status) {
+    $map = [
+        'menunggu_triase' => 'Menunggu Triase',
+        'pemeriksaan'     => 'Dalam Pemeriksaan',
+        'rawat_jalan'     => 'Rawat Jalan',
+        'rawat_inap'      => 'Rawat Inap',
+        'rujuk_faskes'    => 'Dirujuk ke Faskes',
+        'selesai'         => 'Selesai Ditangani',
+    ];
+    return $map[$status] ?? ucwords(str_replace('_', ' ', (string)$status));
+}
 
 // ==============================================================================
-// 1. FITUR UNDUH TABEL EXCEL (.XLS RESMI BERFORMAT TABEL & KOP SURAT)
+// 1. FITUR UNDUH TABEL EXCEL (.XLS RESMI BER-KOP SURAT)
 // ==============================================================================
-if (isset($_GET['export']) && in_array($_GET['export'], ['excel', 'tabel', 'unduh'])) {
-    if (ob_get_length()) ob_end_clean();
+if (isset($_GET['export']) && in_array($_GET['export'], ['excel', 'tabel', 'unduh'], true)) {
+    if (ob_get_length()) {
+        ob_end_clean();
+    }
 
-    $filename = "Laporan_Poskestren_" . $jenis_laporan . "_" . date('Ymd_His') . ".xls";
+    $filename = "Laporan_Resmi_Poskestren_" . $jenis_laporan . "_" . date('Ymd_His') . ".xls";
     header("Content-Type: application/vnd.ms-excel; charset=utf-8");
     header("Content-Disposition: attachment; filename=\"$filename\"");
     header("Pragma: no-cache");
     header("Expires: 0");
 
     echo '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
-    echo '<head>';
-    echo '<meta http-equiv="Content-Type" content="text/html; charset=utf-8">';
-    echo '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Laporan</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->';
+    echo '<head><meta http-equiv="Content-Type" content="text/html; charset=utf-8">';
+    echo '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Laporan Resmi</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->';
     echo '<style>
-            body { font-family: Arial, sans-serif; font-size: 11px; color: #182923; }
-            table { border-collapse: collapse; width: 100%; margin-top: 10px; }
-            th { background-color: #0B3D2E; color: #FFFFFF; font-weight: bold; border: 1px solid #0B3D2E; padding: 8px; text-align: center; font-size: 11px; }
-            td { border: 1px solid #DCE7E0; padding: 6px 8px; font-size: 10.5px; vertical-align: middle; }
-            .kop-yayasan { font-size: 12px; font-weight: bold; color: #182923; text-align: center; letter-spacing: 1px; }
-            .kop-lembaga { font-size: 15px; font-weight: bold; color: #0B3D2E; text-align: center; letter-spacing: 0.5px; }
-            .kop-alamat { font-size: 9.5px; color: #475569; text-align: center; }
-            .judul-dokumen { font-size: 13px; font-weight: bold; color: #0B3D2E; text-align: center; text-decoration: underline; margin-top: 10px; }
-            .no-dokumen { font-size: 10px; color: #334155; text-align: center; margin-top: 2px; }
-            .p1 { background-color: #fee2e2; color: #991b1b; font-weight: bold; text-align: center; }
-            .p2 { background-color: #fef3c7; color: #92400e; font-weight: bold; text-align: center; }
-            .p3 { background-color: #dcfce7; color: #166534; font-weight: bold; text-align: center; }
+            body { font-family: "Times New Roman", serif; font-size: 11pt; color: #111827; }
+            table.data { border-collapse: collapse; width: 100%; margin-top: 10px; font-family: Arial, sans-serif; }
+            table.data th { background-color: #E8EFEA; color: #0B3D2E; font-weight: bold; border: 1px solid #334155; padding: 7px; text-align: center; font-size: 10pt; }
+            table.data td { border: 1px solid #64748B; padding: 6px 8px; font-size: 9.5pt; vertical-align: top; }
+            .kop-yayasan { font-size: 11pt; font-weight: bold; text-align: center; }
+            .kop-lembaga { font-size: 14pt; font-weight: bold; color: #0B3D2E; text-align: center; }
+            .kop-alamat { font-size: 9pt; color: #334155; text-align: center; }
+            .judul-dokumen { font-size: 12pt; font-weight: bold; text-align: center; text-decoration: underline; margin-top: 10px; }
+            .meta { font-size: 10pt; margin-top: 6px; }
             .center { text-align: center; }
             .bold { font-weight: bold; }
           </style>';
     echo '</head><body>';
 
-    // KOP SURAT EXCEL
-    echo '<div style="text-align:center; padding: 10px 0; border-bottom: 2px solid #0B3D2E;">';
+    echo '<div style="text-align:center; padding-bottom:8px; border-bottom:3px double #0B3D2E;">';
     echo '<div class="kop-yayasan">YAYASAN LEMBAGA PENGEMBANGAN DAKWAH AL-BAHJAH</div>';
-    echo '<div class="kop-lembaga">POS KESEHATAN PESANTREN (POSKESTREN) AL-BAHJAH BOGOR</div>';
-    echo '<div class="kop-alamat">Jl. Raya Pondok Pesantren Al-Bahjah, Kec. Megamendung, Kab. Bogor, Jawa Barat 16770 | Hotline Medis: 0811-2233-4455</div>';
-    echo '<div class="judul-dokumen">' . ($jenis_laporan === 'kunjungan' ? 'LAPORAN REKAPITULASI PELAYANAN KLINIS & SISTEM TRIASE SAW SANTRI' : 'LAPORAN REKAPITULASI MUTASI PENGGUNAAN OBAT FARMASI') . '</div>';
-    echo '<div class="no-dokumen">Nomor: ' . $no_surat_resmi . ' • Periode: ' . tgl_indo($tgl_mulai, false) . ' s/d ' . tgl_indo($tgl_selesai, false) . '</div>';
+    echo '<div class="kop-lembaga">POS KESEHATAN PESANTREN (POSKESTREN) AL-BAHJAH CABANG BOGOR</div>';
+    echo '<div class="kop-alamat">Jl. Raya Pondok Pesantren Al-Bahjah, Kec. Megamendung, Kab. Bogor, Jawa Barat 16770 | Telp. (0251) 824-9988 | Layanan Medis: 0811-2233-4455</div>';
     echo '</div>';
 
+    echo '<div class="judul-dokumen">' . ($jenis_laporan === 'kunjungan' ? 'LAPORAN REKAPITULASI PELAYANAN KESEHATAN SANTRI DAN TRIASE MEDIS' : 'LAPORAN REKAPITULASI MUTASI DAN PENGGUNAAN PERBEKALAN FARMASI') . '</div>';
+    echo '<div class="meta" style="text-align:center;">Nomor: ' . htmlspecialchars($no_surat_resmi) . ' &nbsp;|&nbsp; Periode: ' . tgl_indo($tgl_mulai, false) . ' s.d. ' . tgl_indo($tgl_selesai, false) . '</div>';
+
     if ($jenis_laporan === 'kunjungan') {
-        echo '<table>';
+        echo '<table class="data">';
         echo '<thead><tr>
                 <th>No</th>
                 <th>No. Antrean</th>
                 <th>Tanggal Berobat</th>
                 <th>NIS</th>
                 <th>Nama Lengkap Santri</th>
-                <th>Kamar Asrama</th>
+                <th>Asrama / Kamar</th>
                 <th>Keluhan Utama</th>
-                <th>Prioritas SAW</th>
+                <th>Tanda Vital (TD / Suhu / Nadi / SpO2)</th>
+                <th>Prioritas Triase SAW</th>
                 <th>Skor Akhir (V)</th>
-                <th>Diagnosa Dokter</th>
-                <th>Tindakan / Disposisi</th>
-                <th>Status Pelayanan</th>
+                <th>Diagnosis Medis</th>
+                <th>Tindak Lanjut</th>
+                <th>Dokter Pemeriksa</th>
+                <th>Status</th>
               </tr></thead><tbody>';
 
-        $q_ex = $conn->query("SELECT k.*, s.nama_lengkap, s.nis, s.kamar_asrama, pk.diagnosa_dokter, pk.rekomendasi_rawat 
-                              FROM kunjungan_sakit k 
-                              JOIN santri s ON k.santri_id = s.id 
-                              LEFT JOIN pemeriksaan_klinis pk ON pk.kunjungan_id = k.id 
-                              WHERE DATE(k.tanggal_berobat) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}' 
-                              ORDER BY k.id DESC");
+        $q_ex = $is_db_ready ? $conn->query("SELECT k.*, s.nama_lengkap, s.nis, s.kamar_asrama, s.kompleks_asrama,
+                                                    pk.tekanan_darah, pk.suhu_tubuh, pk.nadi, pk.saturasi_oksigen,
+                                                    pk.diagnosa_dokter, pk.rekomendasi_rawat, u.nama_lengkap AS nama_pemeriksa
+                                             FROM kunjungan_sakit k
+                                             JOIN santri s ON k.santri_id = s.id
+                                             LEFT JOIN pemeriksaan_klinis pk ON pk.kunjungan_id = k.id
+                                             LEFT JOIN users u ON pk.petugas_id = u.id
+                                             WHERE DATE(k.tanggal_berobat) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}'
+                                             ORDER BY k.tanggal_berobat DESC, k.id DESC") : false;
         $no = 1;
         if ($q_ex && $q_ex->num_rows > 0) {
             while ($r = $q_ex->fetch_assoc()) {
-                $pr = $r['tingkat_prioritas'];
-                $sk = (float)$r['skor_saw_akhir'];
-                $p_cls = ($pr === 'P1_Gawat_Darurat' || $sk >= 0.80) ? 'p1' : (($pr === 'P2_Mendesak' || $sk >= 0.50) ? 'p2' : 'p3');
-                $p_lbl = ($pr === 'P1_Gawat_Darurat' || $sk >= 0.80) ? 'P1 - Darurat' : (($pr === 'P2_Mendesak' || $sk >= 0.50) ? 'P2 - Mendesak' : 'P3 - Biasa');
+                $ttv_parts = [];
+                if (!empty($r['tekanan_darah'])) $ttv_parts[] = 'TD ' . $r['tekanan_darah'] . ' mmHg';
+                if (!empty($r['suhu_tubuh'])) $ttv_parts[] = 'Suhu ' . $r['suhu_tubuh'] . ' C';
+                if (!empty($r['nadi'])) $ttv_parts[] = 'Nadi ' . $r['nadi'] . 'x/mnt';
+                if (!empty($r['saturasi_oksigen'])) $ttv_parts[] = 'SpO2 ' . $r['saturasi_oksigen'] . '%';
+                $ttv_str = !empty($ttv_parts) ? implode('; ', $ttv_parts) : '-';
+
+                $dokter = $r['dokter_pemeriksa'] ?: ($r['nama_pemeriksa'] ?: '-');
+                $diag   = ($r['diagnosa_dokter'] && $r['diagnosa_dokter'] !== '-') ? $r['diagnosa_dokter'] : '-';
 
                 echo '<tr>';
                 echo '<td class="center">' . $no++ . '</td>';
@@ -112,37 +157,43 @@ if (isset($_GET['export']) && in_array($_GET['export'], ['excel', 'tabel', 'undu
                 echo '<td class="center">' . date('d/m/Y H:i', strtotime($r['tanggal_berobat'])) . '</td>';
                 echo '<td class="center">' . htmlspecialchars($r['nis']) . '</td>';
                 echo '<td class="bold">' . htmlspecialchars($r['nama_lengkap']) . '</td>';
-                echo '<td>' . htmlspecialchars($r['kamar_asrama'] ?? '-') . '</td>';
+                echo '<td>' . htmlspecialchars(($r['kamar_asrama'] ?? '-') . (!empty($r['kompleks_asrama']) ? ' (' . $r['kompleks_asrama'] . ')' : '')) . '</td>';
                 echo '<td>' . htmlspecialchars($r['keluhan_utama']) . '</td>';
-                echo '<td class="' . $p_cls . '">' . $p_lbl . '</td>';
-                echo '<td class="center bold">' . number_format($sk, 4) . '</td>';
-                echo '<td>' . htmlspecialchars($r['diagnosa_dokter'] ?: '-') . '</td>';
+                echo '<td>' . htmlspecialchars($ttv_str) . '</td>';
+                echo '<td class="center bold">' . htmlspecialchars(label_prioritas_formal($r['tingkat_prioritas'], $r['skor_saw_akhir'])) . '</td>';
+                echo '<td class="center bold">' . number_format((float)$r['skor_saw_akhir'], 4) . '</td>';
+                echo '<td>' . htmlspecialchars($diag) . '</td>';
                 echo '<td class="center">' . htmlspecialchars($r['rekomendasi_rawat'] ?: 'Rawat Jalan') . '</td>';
-                echo '<td class="center">' . htmlspecialchars($r['status_antrean']) . '</td>';
+                echo '<td>' . htmlspecialchars($dokter) . '</td>';
+                echo '<td class="center">' . htmlspecialchars(label_status_antrean_formal($r['status_antrean'])) . '</td>';
                 echo '</tr>';
             }
         } else {
-            echo '<tr><td colspan="12" class="center" style="padding:15px; color:#888;">Tidak ada data kunjungan pada periode ini.</td></tr>';
+            echo '<tr><td colspan="14" class="center" style="padding:14px;">Tidak terdapat data kunjungan pelayanan kesehatan pada periode ini.</td></tr>';
         }
         echo '</tbody></table>';
     } else {
-        echo '<table>';
+        echo '<table class="data">';
         echo '<thead><tr>
                 <th>No</th>
                 <th>Waktu Transaksi</th>
                 <th>Kode Obat</th>
                 <th>Nama Obat</th>
+                <th>Kategori</th>
                 <th>Jenis Mutasi</th>
                 <th>Jumlah</th>
                 <th>Satuan</th>
-                <th>Keterangan Mutasi</th>
+                <th>Petugas Pencatat</th>
+                <th>Keterangan Transaksi</th>
               </tr></thead><tbody>';
 
-        $q_ex = $conn->query("SELECT m.*, o.kode_obat, o.nama_obat, o.satuan 
-                              FROM obat_mutasi_stok m 
-                              JOIN obat o ON m.obat_id = o.id 
-                              WHERE DATE(m.created_at) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}' 
-                              ORDER BY m.id DESC");
+        $q_ex = $is_db_ready ? $conn->query("SELECT m.*, o.kode_obat, o.nama_obat, o.satuan, ok.nama_kategori, u.nama_lengkap AS nama_petugas
+                                             FROM obat_mutasi_stok m
+                                             JOIN obat o ON m.obat_id = o.id
+                                             LEFT JOIN obat_kategori ok ON o.kategori_id = ok.id
+                                             LEFT JOIN users u ON m.user_id = u.id
+                                             WHERE DATE(m.created_at) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}'
+                                             ORDER BY m.created_at DESC, m.id DESC") : false;
         $no = 1;
         if ($q_ex && $q_ex->num_rows > 0) {
             while ($r = $q_ex->fetch_assoc()) {
@@ -152,41 +203,44 @@ if (isset($_GET['export']) && in_array($_GET['export'], ['excel', 'tabel', 'undu
                 echo '<td class="center">' . date('d/m/Y H:i', strtotime($r['created_at'])) . '</td>';
                 echo '<td class="center bold">' . htmlspecialchars($r['kode_obat']) . '</td>';
                 echo '<td class="bold">' . htmlspecialchars($r['nama_obat']) . '</td>';
-                echo '<td class="center bold" style="color:' . ($is_m ? '#166534' : '#991b1b') . ';">' . strtoupper($r['jenis_mutasi']) . '</td>';
-                echo '<td class="center bold">' . ($is_m ? '+' : '-') . $r['jumlah'] . '</td>';
+                echo '<td>' . htmlspecialchars($r['nama_kategori'] ?? '-') . '</td>';
+                echo '<td class="center bold">' . strtoupper(htmlspecialchars($r['jenis_mutasi'])) . '</td>';
+                echo '<td class="center bold">' . ($is_m ? '+' : '-') . (int)$r['jumlah'] . '</td>';
                 echo '<td class="center">' . htmlspecialchars($r['satuan']) . '</td>';
+                echo '<td>' . htmlspecialchars($r['nama_petugas'] ?? '-') . '</td>';
                 echo '<td>' . htmlspecialchars($r['keterangan'] ?: '-') . '</td>';
                 echo '</tr>';
             }
         } else {
-            echo '<tr><td colspan="8" class="center" style="padding:15px; color:#888;">Tidak ada catatan mutasi obat pada periode ini.</td></tr>';
+            echo '<tr><td colspan="10" class="center" style="padding:14px;">Tidak terdapat catatan mutasi perbekalan farmasi pada periode ini.</td></tr>';
         }
         echo '</tbody></table>';
     }
 
-    // Blok Tanda Tangan Excel
-    echo '<table style="margin-top:30px; border:none; width:100%;">';
+    echo '<table style="margin-top:28px; border:none; width:100%;">';
     echo '<tr>';
     echo '<td style="border:none; width:50%; text-align:center;">
-            Mengetahui,<br><b>Pimpinan Poskestren Al-Bahjah Bogor</b><br><br><br><br>
-            <b><u>Ust. H. Ahmad Fauzi, S.Pd.I</u></b><br>NIP: 2018-AB-BGR-004
+            Mengetahui,<br><b>Kepala Poskestren Al-Bahjah Bogor</b><br><br><br><br>
+            <b><u>Ust. H. Ahmad Fauzi, S.Pd.I.</u></b><br>NIP. 2018.AB.BGR.004
           </td>';
     echo '<td style="border:none; width:50%; text-align:center;">
-            Bogor, ' . tgl_indo(date('Y-m-d'), false) . '<br><b>Dokter / Petugas Penanggung Jawab</b><br><br><br><br>
-            <b><u>' . htmlspecialchars($_SESSION['nama_lengkap'] ?? 'dr. Medis Poskestren') . '</u></b><br>SIP: 446/1829/STR-DOK/BGR
+            Bogor, ' . tgl_indo(date('Y-m-d'), false) . '<br><b>Penanggung Jawab Medis</b><br><br><br><br>
+            <b><u>' . htmlspecialchars($nama_penanggung_jawab) . '</u></b><br>SIP/STR Poskestren Al-Bahjah Bogor
           </td>';
     echo '</tr></table>';
 
-    echo '<div style="margin-top:20px; font-size:9px; color:#666;">Dokumen Resmi SPK Triase SAW Poskestren Al-Bahjah Bogor diekspor pada ' . date('d/m/Y H:i') . ' WIB</div>';
+    echo '<div style="margin-top:18px; font-size:8.5pt; color:#475569;">Dokumen resmi diterbitkan melalui Sistem Informasi Pelayanan Kesehatan Poskestren Al-Bahjah Bogor pada ' . date('d/m/Y H:i') . ' WIB.</div>';
     echo '</body></html>';
     exit();
 }
 
 // ==============================================================================
-// 2. FITUR EKSPOR CSV BERSIH (DOWNLOAD LANGSUNG DENGAN HEADER RESMI)
+// 2. FITUR EKSPOR CSV BERSIH (DOWNLOAD LANGSUNG)
 // ==============================================================================
 if (isset($_GET['export']) && $_GET['export'] === 'csv') {
-    if (ob_get_length()) ob_end_clean();
+    if (ob_get_length()) {
+        ob_end_clean();
+    }
 
     $filename = "Laporan_Poskestren_" . $jenis_laporan . "_" . date('Ymd_His') . ".csv";
     header('Content-Type: text/csv; charset=utf-8');
@@ -195,24 +249,24 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     header('Expires: 0');
 
     $output = fopen('php://output', 'w');
-    // Sisipkan UTF-8 BOM agar Excel dapat membuka teks UTF-8 tanpa merusak karakter
-    fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
+    fprintf($output, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
-    // Header Metadata Resmi
-    fputcsv($output, ['POSKESTREN AL-BAHJAH CABANG BOGOR']);
-    fputcsv($output, ['LAPORAN RESMI: ' . strtoupper($jenis_laporan === 'kunjungan' ? 'Kunjungan Klinis & Triase SAW Santri' : 'Mutasi Penggunaan Obat')]);
-    fputcsv($output, ['Periode', $tgl_mulai . ' s/d ' . $tgl_selesai]);
+    fputcsv($output, ['POS KESEHATAN PESANTREN (POSKESTREN) AL-BAHJAH CABANG BOGOR']);
+    fputcsv($output, ['Perihal', $jenis_laporan === 'kunjungan' ? 'Laporan Rekapitulasi Pelayanan Klinis & Triase SAW' : 'Laporan Rekapitulasi Mutasi Penggunaan Obat']);
     fputcsv($output, ['Nomor Dokumen', $no_surat_resmi]);
-    fputcsv($output, []); // Baris kosong
+    fputcsv($output, ['Periode', $tgl_mulai . ' s.d. ' . $tgl_selesai]);
+    fputcsv($output, []);
 
     if ($jenis_laporan === 'kunjungan') {
-        fputcsv($output, ['No Antrean', 'Tanggal Berobat', 'NIS', 'Nama Santri', 'Kamar Asrama', 'Keluhan Utama', 'Prioritas SAW', 'Skor SAW', 'Diagnosa Dokter', 'Rekomendasi Tindakan', 'Status Antrean']);
-        $q_csv = $conn->query("SELECT k.*, s.nama_lengkap, s.nis, s.kamar_asrama, pk.diagnosa_dokter, pk.rekomendasi_rawat 
-                               FROM kunjungan_sakit k 
-                               JOIN santri s ON k.santri_id = s.id 
-                               LEFT JOIN pemeriksaan_klinis pk ON pk.kunjungan_id = k.id 
-                               WHERE DATE(k.tanggal_berobat) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}' 
-                               ORDER BY k.id DESC");
+        fputcsv($output, ['No Antrean', 'Tanggal Berobat', 'NIS', 'Nama Santri', 'Kamar Asrama', 'Keluhan Utama', 'Tekanan Darah', 'Suhu (C)', 'Prioritas SAW', 'Skor SAW', 'Diagnosis Dokter', 'Tindak Lanjut', 'Dokter Pemeriksa', 'Status']);
+        $q_csv = $is_db_ready ? $conn->query("SELECT k.*, s.nama_lengkap, s.nis, s.kamar_asrama,
+                                                     pk.tekanan_darah, pk.suhu_tubuh, pk.diagnosa_dokter, pk.rekomendasi_rawat, u.nama_lengkap AS nama_pemeriksa
+                                              FROM kunjungan_sakit k
+                                              JOIN santri s ON k.santri_id = s.id
+                                              LEFT JOIN pemeriksaan_klinis pk ON pk.kunjungan_id = k.id
+                                              LEFT JOIN users u ON pk.petugas_id = u.id
+                                              WHERE DATE(k.tanggal_berobat) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}'
+                                              ORDER BY k.tanggal_berobat DESC, k.id DESC") : false;
         if ($q_csv) {
             while ($row = $q_csv->fetch_assoc()) {
                 fputcsv($output, [
@@ -222,30 +276,37 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
                     $row['nama_lengkap'],
                     $row['kamar_asrama'] ?? '-',
                     $row['keluhan_utama'],
-                    $row['tingkat_prioritas'],
+                    $row['tekanan_darah'] ?: '-',
+                    $row['suhu_tubuh'] ?: '-',
+                    label_prioritas_formal($row['tingkat_prioritas'], $row['skor_saw_akhir']),
                     $row['skor_saw_akhir'],
-                    $row['diagnosa_dokter'] ?: '-',
+                    ($row['diagnosa_dokter'] && $row['diagnosa_dokter'] !== '-') ? $row['diagnosa_dokter'] : '-',
                     $row['rekomendasi_rawat'] ?: 'Rawat Jalan',
-                    $row['status_antrean']
+                    $row['dokter_pemeriksa'] ?: ($row['nama_pemeriksa'] ?: '-'),
+                    label_status_antrean_formal($row['status_antrean'])
                 ]);
             }
         }
-    } else if ($jenis_laporan === 'obat') {
-        fputcsv($output, ['Waktu Mutasi', 'Kode Obat', 'Nama Obat', 'Jenis Mutasi', 'Jumlah', 'Satuan', 'Keterangan']);
-        $q_csv = $conn->query("SELECT m.*, o.kode_obat, o.nama_obat, o.satuan 
-                               FROM obat_mutasi_stok m 
-                               JOIN obat o ON m.obat_id = o.id 
-                               WHERE DATE(m.created_at) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}' 
-                               ORDER BY m.id DESC");
+    } else {
+        fputcsv($output, ['Waktu Mutasi', 'Kode Obat', 'Nama Obat', 'Kategori', 'Jenis Mutasi', 'Jumlah', 'Satuan', 'Petugas', 'Keterangan']);
+        $q_csv = $is_db_ready ? $conn->query("SELECT m.*, o.kode_obat, o.nama_obat, o.satuan, ok.nama_kategori, u.nama_lengkap AS nama_petugas
+                                              FROM obat_mutasi_stok m
+                                              JOIN obat o ON m.obat_id = o.id
+                                              LEFT JOIN obat_kategori ok ON o.kategori_id = ok.id
+                                              LEFT JOIN users u ON m.user_id = u.id
+                                              WHERE DATE(m.created_at) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}'
+                                              ORDER BY m.created_at DESC, m.id DESC") : false;
         if ($q_csv) {
             while ($row = $q_csv->fetch_assoc()) {
                 fputcsv($output, [
                     $row['created_at'],
                     $row['kode_obat'],
                     $row['nama_obat'],
-                    $row['jenis_mutasi'],
+                    $row['nama_kategori'] ?? '-',
+                    strtoupper($row['jenis_mutasi']),
                     $row['jumlah'],
                     $row['satuan'],
+                    $row['nama_petugas'] ?? '-',
                     $row['keterangan'] ?: '-'
                 ]);
             }
@@ -256,408 +317,594 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
 }
 
 // ==============================================================================
-// QUERY DATA UNTUK DOKUMEN & STATISTIK
+// QUERY DATA UNTUK LAPORAN RESMI & RINGKASAN EKSEKUTIF
 // ==============================================================================
-$is_db_ready = ($conn && $conn instanceof mysqli && empty($conn->connect_error));
+$rows_kunjungan = [];
+$rows_obat      = [];
+$top_diag       = [];
+$top_obat       = [];
 
-// Data Kunjungan
-$sql_lap_kunjungan = "SELECT k.*, s.nama_lengkap, s.nis, s.kamar_asrama, s.kompleks_asrama, 
-                             pk.diagnosa_dokter, pk.rekomendasi_rawat, pk.suhu_tubuh, pk.tensi_darah, pk.nadi, pk.spo2
-                      FROM kunjungan_sakit k 
-                      JOIN santri s ON k.santri_id = s.id 
-                      LEFT JOIN pemeriksaan_klinis pk ON pk.kunjungan_id = k.id 
-                      WHERE DATE(k.tanggal_berobat) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}' 
-                      ORDER BY k.id DESC";
-$res_lap_kunjungan = $is_db_ready ? $conn->query($sql_lap_kunjungan) : false;
+$tot_periode   = 0;
+$p1_periode    = 0;
+$p2_periode    = 0;
+$p3_periode    = 0;
+$jalan_periode = 0;
+$inap_periode  = 0;
+$rujuk_periode = 0;
+$selesai_count = 0;
 
-// Ringkasan Statistik
-$tot_periode = 0;
-$p1_periode  = 0;
-$p2_periode  = 0;
-$p3_periode  = 0;
-$inap_periode = 0;
+$tot_mutasi    = 0;
+$mutasi_masuk  = 0;
+$mutasi_keluar = 0;
+$mutasi_lain   = 0;
 
 if ($is_db_ready) {
-    $q_tot = $conn->query("SELECT COUNT(*) as c FROM kunjungan_sakit WHERE DATE(tanggal_berobat) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}'");
-    $tot_periode = ($q_tot && $q_tot instanceof mysqli_result) ? (int)($q_tot->fetch_assoc()['c'] ?? 0) : 0;
+    $sql_lap_kunjungan = "SELECT k.*, s.nama_lengkap, s.nis, s.kamar_asrama, s.kompleks_asrama,
+                                 pk.tekanan_darah, pk.suhu_tubuh, pk.nadi, pk.laju_respirasi, pk.saturasi_oksigen,
+                                 pk.tingkat_kesadaran, pk.diagnosa_dokter, pk.tindakan_pertama, pk.rekomendasi_rawat,
+                                 u.nama_lengkap AS nama_pemeriksa
+                          FROM kunjungan_sakit k
+                          JOIN santri s ON k.santri_id = s.id
+                          LEFT JOIN pemeriksaan_klinis pk ON pk.kunjungan_id = k.id
+                          LEFT JOIN users u ON pk.petugas_id = u.id
+                          WHERE DATE(k.tanggal_berobat) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}'
+                          ORDER BY k.tanggal_berobat DESC, k.id DESC";
+    $res_lap_kunjungan = $conn->query($sql_lap_kunjungan);
+    if ($res_lap_kunjungan instanceof mysqli_result) {
+        while ($row = $res_lap_kunjungan->fetch_assoc()) {
+            $rows_kunjungan[] = $row;
+            $tot_periode++;
 
-    $q_p1 = $conn->query("SELECT COUNT(*) as c FROM kunjungan_sakit WHERE DATE(tanggal_berobat) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}' AND (tingkat_prioritas = 'P1_Gawat_Darurat' OR skor_saw_akhir >= 0.80)");
-    $p1_periode = ($q_p1 && $q_p1 instanceof mysqli_result) ? (int)($q_p1->fetch_assoc()['c'] ?? 0) : 0;
+            $pr = $row['tingkat_prioritas'];
+            $sk = (float)$row['skor_saw_akhir'];
+            if ($pr === 'P1_Gawat_Darurat' || $sk >= 0.80) {
+                $p1_periode++;
+            } elseif ($pr === 'P2_Mendesak' || $sk >= 0.50) {
+                $p2_periode++;
+            } else {
+                $p3_periode++;
+            }
 
-    $q_p2 = $conn->query("SELECT COUNT(*) as c FROM kunjungan_sakit WHERE DATE(tanggal_berobat) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}' AND (tingkat_prioritas = 'P2_Mendesak' OR (skor_saw_akhir >= 0.50 AND skor_saw_akhir < 0.80))");
-    $p2_periode = ($q_p2 && $q_p2 instanceof mysqli_result) ? (int)($q_p2->fetch_assoc()['c'] ?? 0) : 0;
+            $rek = $row['rekomendasi_rawat'] ?? '';
+            if ($rek === 'Rawat Inap Poskestren' || $row['status_antrean'] === 'rawat_inap') {
+                $inap_periode++;
+            } elseif ($rek === 'Rujuk RS' || $row['status_antrean'] === 'rujuk_faskes') {
+                $rujuk_periode++;
+            } elseif ($rek === 'Rawat Jalan' || $row['status_antrean'] === 'rawat_jalan') {
+                $jalan_periode++;
+            }
 
-    $q_p3 = $conn->query("SELECT COUNT(*) as c FROM kunjungan_sakit WHERE DATE(tanggal_berobat) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}' AND (tingkat_prioritas = 'P3_Biasa' AND skor_saw_akhir < 0.50)");
-    $p3_periode = ($q_p3 && $q_p3 instanceof mysqli_result) ? (int)($q_p3->fetch_assoc()['c'] ?? 0) : 0;
+            if ($row['status_antrean'] === 'selesai') {
+                $selesai_count++;
+            }
+        }
+    }
 
-    // Statistik Disposisi
-    $q_inap = $conn->query("SELECT COUNT(*) as c FROM pemeriksaan_klinis pk JOIN kunjungan_sakit k ON pk.kunjungan_id = k.id WHERE DATE(k.tanggal_berobat) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}' AND pk.rekomendasi_rawat LIKE '%Inap%'");
-    $inap_periode = ($q_inap && $q_inap instanceof mysqli_result) ? (int)($q_inap->fetch_assoc()['c'] ?? 0) : 0;
+    $sql_top_diag = "SELECT pk.diagnosa_dokter, COUNT(*) AS jml
+                     FROM pemeriksaan_klinis pk
+                     JOIN kunjungan_sakit k ON pk.kunjungan_id = k.id
+                     WHERE DATE(k.tanggal_berobat) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}'
+                       AND pk.diagnosa_dokter IS NOT NULL AND pk.diagnosa_dokter != '' AND pk.diagnosa_dokter != '-'
+                     GROUP BY pk.diagnosa_dokter ORDER BY jml DESC LIMIT 5";
+    $res_top_diag = $conn->query($sql_top_diag);
+    if ($res_top_diag instanceof mysqli_result) {
+        $top_diag = $res_top_diag->fetch_all(MYSQLI_ASSOC);
+    }
+
+    $sql_top_obat = "SELECT o.nama_obat, o.satuan, SUM(rd.jumlah) AS total_keluar
+                     FROM resep_obat_detail rd
+                     JOIN resep_obat r ON rd.resep_id = r.id
+                     JOIN kunjungan_sakit k ON r.kunjungan_id = k.id
+                     JOIN obat o ON rd.obat_id = o.id
+                     WHERE DATE(k.tanggal_berobat) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}'
+                       AND r.status_resep = 'selesai'
+                     GROUP BY o.id ORDER BY total_keluar DESC LIMIT 5";
+    $res_top_obat = $conn->query($sql_top_obat);
+    if ($res_top_obat instanceof mysqli_result) {
+        $top_obat = $res_top_obat->fetch_all(MYSQLI_ASSOC);
+    }
+
+    if ($jenis_laporan === 'obat') {
+        $sql_lap_obat = "SELECT m.*, o.kode_obat, o.nama_obat, o.satuan, ok.nama_kategori, u.nama_lengkap AS nama_petugas
+                         FROM obat_mutasi_stok m
+                         JOIN obat o ON m.obat_id = o.id
+                         LEFT JOIN obat_kategori ok ON o.kategori_id = ok.id
+                         LEFT JOIN users u ON m.user_id = u.id
+                         WHERE DATE(m.created_at) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}'
+                         ORDER BY m.created_at DESC, m.id DESC";
+        $res_lap_obat = $conn->query($sql_lap_obat);
+        if ($res_lap_obat instanceof mysqli_result) {
+            while ($m = $res_lap_obat->fetch_assoc()) {
+                $rows_obat[] = $m;
+                $tot_mutasi++;
+                if ($m['jenis_mutasi'] === 'masuk') {
+                    $mutasi_masuk += (int)$m['jumlah'];
+                } elseif ($m['jenis_mutasi'] === 'keluar') {
+                    $mutasi_keluar += (int)$m['jumlah'];
+                } else {
+                    $mutasi_lain += (int)$m['jumlah'];
+                }
+            }
+        }
+    }
 }
 
-// Data 5 Besar Diagnosa Penyakit
-$sql_top_diag = "SELECT diagnosa_dokter, COUNT(*) as jml 
-                 FROM pemeriksaan_klinis pk 
-                 JOIN kunjungan_sakit k ON pk.kunjungan_id = k.id 
-                 WHERE DATE(k.tanggal_berobat) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}' AND diagnosa_dokter IS NOT NULL AND diagnosa_dokter != '' 
-                 GROUP BY diagnosa_dokter ORDER BY jml DESC LIMIT 5";
-$res_top_diag = $is_db_ready ? $conn->query($sql_top_diag) : false;
+// Fungsi render dokumen surat resmi (dipakai ulang di tampilan web & print view agar identik dan tidak duplikat)
+function render_dokumen_laporan_resmi($ctx) {
+    extract($ctx);
+    ?>
+    <article class="formal-sheet bg-white text-[#111827] mx-auto">
+        <!-- KOP SURAT RESMI -->
+        <div class="kop-header pb-3 mb-5">
+            <div class="flex items-center gap-4">
+                <div class="w-16 h-16 shrink-0 flex items-center justify-center">
+                    <svg class="w-16 h-16" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Lambang Poskestren Al-Bahjah">
+                        <circle cx="40" cy="40" r="37" stroke="#0B3D2E" stroke-width="2.2" fill="#FFFFFF"/>
+                        <circle cx="40" cy="40" r="33" stroke="#0B3D2E" stroke-width="0.9" fill="none"/>
+                        <path d="M36 20C25.5 20 18 28.8 18 40C18 51.2 25.5 60 36 60C29.8 55 27 47.6 27 40C27 32.4 29.8 25 36 20Z" fill="#0B3D2E"/>
+                        <path d="M44 27H51V36H60V44H51V53H44V44H35V36H44V27Z" fill="#16845B"/>
+                    </svg>
+                </div>
+                <div class="flex-1 text-center pr-0 sm:pr-16">
+                    <div class="text-[11px] sm:text-[12px] font-bold tracking-[0.12em] uppercase text-[#1F2937]">
+                        Yayasan Lembaga Pengembangan Dakwah Al-Bahjah
+                    </div>
+                    <h1 class="text-[15px] sm:text-[18px] font-bold uppercase tracking-[0.04em] text-[#0B3D2E] leading-tight mt-0.5">
+                        Pos Kesehatan Pesantren (Poskestren) Al-Bahjah
+                    </h1>
+                    <div class="text-[11px] font-bold uppercase tracking-[0.08em] text-[#1F2937] mt-0.5">
+                        Cabang Kabupaten Bogor
+                    </div>
+                    <p class="text-[9.5px] sm:text-[10px] text-[#374151] leading-snug mt-1">
+                        Jl. Raya Pondok Pesantren Al-Bahjah, Kec. Megamendung, Kab. Bogor, Jawa Barat 16770<br>
+                        Telp. (0251) 824-9988 &bull; Layanan Medis 24 Jam: 0811-2233-4455 &bull; Pos-el: poskestren.bogor@albahjah.or.id
+                    </p>
+                </div>
+            </div>
+            <div class="kop-rule mt-3"></div>
+        </div>
 
-// Data 5 Besar Pemakaian Obat
-$sql_top_obat = "SELECT o.nama_obat, o.satuan, SUM(rd.jumlah) as total_keluar 
-                 FROM resep_obat_detail rd 
-                 JOIN resep_obat r ON rd.resep_id = r.id 
-                 JOIN kunjungan_sakit k ON r.kunjungan_id = k.id 
-                 JOIN obat o ON rd.obat_id = o.id 
-                 WHERE DATE(k.tanggal_berobat) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}' AND r.status_resep = 'selesai' 
-                 GROUP BY o.id ORDER BY total_keluar DESC LIMIT 5";
-$res_top_obat = $is_db_ready ? $conn->query($sql_top_obat) : false;
+        <!-- JUDUL & IDENTITAS SURAT RESMI -->
+        <section class="mb-5">
+            <div class="text-center mb-4">
+                <h2 class="text-[13px] sm:text-[14px] font-bold uppercase underline underline-offset-4 tracking-wide text-[#111827]">
+                    <?= $jenis_laporan === 'kunjungan'
+                        ? 'Laporan Rekapitulasi Pelayanan Kesehatan Santri dan Triase Medis'
+                        : 'Laporan Rekapitulasi Mutasi dan Penggunaan Perbekalan Farmasi'; ?>
+                </h2>
+            </div>
 
-// Data Mutasi Obat jika jenis = obat
-$sql_lap_obat = "SELECT m.*, o.kode_obat, o.nama_obat, o.satuan 
-                 FROM obat_mutasi_stok m 
-                 JOIN obat o ON m.obat_id = o.id 
-                 WHERE DATE(m.created_at) BETWEEN '{$esc_tgl_mulai}' AND '{$esc_tgl_selesai}' 
-                 ORDER BY m.id DESC";
-$res_lap_obat = ($is_db_ready && $jenis_laporan === 'obat') ? $conn->query($sql_lap_obat) : null;
+            <table class="w-full text-[11px] sm:text-[11.5px] leading-relaxed border-collapse">
+                <tbody>
+                    <tr>
+                        <td class="w-32 py-0.5 font-semibold align-top">Nomor Surat</td>
+                        <td class="w-4 py-0.5 align-top">:</td>
+                        <td class="py-0.5 font-mono text-[10.5px]"><?= htmlspecialchars($no_surat_resmi); ?></td>
+                    </tr>
+                    <tr>
+                        <td class="py-0.5 font-semibold align-top">Sifat</td>
+                        <td class="py-0.5 align-top">:</td>
+                        <td class="py-0.5">Resmi / Arsip Administrasi Medis</td>
+                    </tr>
+                    <tr>
+                        <td class="py-0.5 font-semibold align-top">Lampiran</td>
+                        <td class="py-0.5 align-top">:</td>
+                        <td class="py-0.5">1 (Satu) Berkas Rekapitulasi Data</td>
+                    </tr>
+                    <tr>
+                        <td class="py-0.5 font-semibold align-top">Perihal</td>
+                        <td class="py-0.5 align-top">:</td>
+                        <td class="py-0.5 font-semibold">
+                            <?= $jenis_laporan === 'kunjungan'
+                                ? 'Laporan Pelayanan Klinis Santri dan Klasifikasi Prioritas Metode SAW'
+                                : 'Laporan Mutasi Penerimaan dan Pengeluaran Stok Obat Unit Farmasi'; ?>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="py-0.5 font-semibold align-top">Periode Data</td>
+                        <td class="py-0.5 align-top">:</td>
+                        <td class="py-0.5"><?= htmlspecialchars(tgl_indo($tgl_mulai, false)); ?> s.d. <?= htmlspecialchars(tgl_indo($tgl_selesai, false)); ?></td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- PARAGRAF PEMBUKA FORMAL -->
+        <section class="mb-5 text-[11.5px] leading-relaxed text-justify text-[#1F2937]">
+            <p class="italic mb-2">Assalamu&rsquo;alaikum Warahmatullahi Wabarakatuh.</p>
+            <?php if ($jenis_laporan === 'kunjungan'): ?>
+                <p>
+                    Dengan memanjatkan puji syukur ke hadirat Allah Subhanahu wa Ta&rsquo;ala, bersama ini kami sampaikan laporan rekapitulasi penyelenggaraan pelayanan kesehatan santri, penetapan skala prioritas kegawatdaruratan menggunakan metode <em>Simple Additive Weighting</em> (SAW), serta tindak lanjut penanganan medis pada Pos Kesehatan Pesantren (Poskestren) Al-Bahjah Cabang Bogor untuk periode <strong><?= htmlspecialchars(tgl_indo($tgl_mulai, false)); ?></strong> sampai dengan <strong><?= htmlspecialchars(tgl_indo($tgl_selesai, false)); ?></strong>.
+                </p>
+            <?php else: ?>
+                <p>
+                    Dengan memanjatkan puji syukur ke hadirat Allah Subhanahu wa Ta&rsquo;ala, bersama ini kami sampaikan laporan rekapitulasi mutasi penerimaan, pengeluaran resep dokter, serta pengendalian persediaan perbekalan farmasi pada Unit Farmasi Pos Kesehatan Pesantren (Poskestren) Al-Bahjah Cabang Bogor untuk periode <strong><?= htmlspecialchars(tgl_indo($tgl_mulai, false)); ?></strong> sampai dengan <strong><?= htmlspecialchars(tgl_indo($tgl_selesai, false)); ?></strong>.
+                </p>
+            <?php endif; ?>
+        </section>
+
+        <!-- BAGIAN I: IKHTISAR KUANTITATIF -->
+        <section class="mb-5">
+            <h3 class="text-[11.5px] font-bold uppercase tracking-wide text-[#0B3D2E] mb-2">
+                I. Ikhtisar Rekapitulasi Periode Berjalan
+            </h3>
+
+            <?php if ($jenis_laporan === 'kunjungan'): ?>
+                <table class="formal-table w-full text-center text-[10.5px]">
+                    <thead>
+                        <tr>
+                            <th>Total Kunjungan</th>
+                            <th>Prioritas P1 (Darurat)</th>
+                            <th>Prioritas P2 (Mendesak)</th>
+                            <th>Prioritas P3 (Biasa)</th>
+                            <th>Rawat Jalan</th>
+                            <th>Rawat Inap Poskestren</th>
+                            <th>Rujukan Faskes/RS</th>
+                            <th>Selesai Ditangani</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="font-bold text-[12px]"><?= $tot_periode; ?> santri</td>
+                            <td class="font-bold"><?= $p1_periode; ?> kasus</td>
+                            <td class="font-bold"><?= $p2_periode; ?> kasus</td>
+                            <td class="font-bold"><?= $p3_periode; ?> kasus</td>
+                            <td><?= $jalan_periode; ?> kasus</td>
+                            <td><?= $inap_periode; ?> kasus</td>
+                            <td><?= $rujuk_periode; ?> kasus</td>
+                            <td><?= $selesai_count; ?> kasus</td>
+                        </tr>
+                    </tbody>
+                </table>
+            <?php else: ?>
+                <table class="formal-table w-full text-center text-[10.5px]">
+                    <thead>
+                        <tr>
+                            <th>Total Transaksi Mutasi</th>
+                            <th>Total Stok Masuk</th>
+                            <th>Total Stok Keluar</th>
+                            <th>Penyesuaian / Lainnya</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="font-bold text-[12px]"><?= $tot_mutasi; ?> transaksi</td>
+                            <td class="font-bold">+<?= $mutasi_masuk; ?> unit</td>
+                            <td class="font-bold">-<?= $mutasi_keluar; ?> unit</td>
+                            <td><?= $mutasi_lain; ?> unit</td>
+                        </tr>
+                    </tbody>
+                </table>
+            <?php endif; ?>
+        </section>
+
+        <!-- BAGIAN II: RINCIAN DATA RESMI -->
+        <section class="mb-5">
+            <h3 class="text-[11.5px] font-bold uppercase tracking-wide text-[#0B3D2E] mb-2">
+                <?= $jenis_laporan === 'kunjungan'
+                    ? 'II. Rincian Catatan Kunjungan Klinis dan Hasil Triase SAW'
+                    : 'II. Rincian Catatan Mutasi Perbekalan Farmasi'; ?>
+            </h3>
+
+            <?php if ($jenis_laporan === 'kunjungan'): ?>
+                <table class="formal-table w-full text-left text-[10px]">
+                    <thead>
+                        <tr>
+                            <th class="w-7 text-center">No</th>
+                            <th class="w-24">No. Antrean &amp; Tanggal</th>
+                            <th class="w-36">Identitas Santri</th>
+                            <th>Keluhan &amp; Tanda Vital</th>
+                            <th class="w-28 text-center">Triase SAW</th>
+                            <th class="w-40">Diagnosis &amp; Tindak Lanjut</th>
+                            <th class="w-24 text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (!empty($rows_kunjungan)): $no = 1; ?>
+                            <?php foreach ($rows_kunjungan as $row):
+                                $ttv_list = [];
+                                if (!empty($row['tekanan_darah'])) $ttv_list[] = 'TD ' . htmlspecialchars($row['tekanan_darah']) . ' mmHg';
+                                if (!empty($row['suhu_tubuh'])) $ttv_list[] = 'Suhu ' . htmlspecialchars($row['suhu_tubuh']) . '°C';
+                                if (!empty($row['nadi'])) $ttv_list[] = 'Nadi ' . (int)$row['nadi'] . 'x/mnt';
+                                if (!empty($row['saturasi_oksigen'])) $ttv_list[] = 'SpO2 ' . (int)$row['saturasi_oksigen'] . '%';
+                                $ttv_text = !empty($ttv_list) ? implode(' | ', $ttv_list) : 'Belum tercatat';
+
+                                $sk = (float)$row['skor_saw_akhir'];
+                                $pr_label = label_prioritas_formal($row['tingkat_prioritas'], $sk);
+                                $diag_txt = (!empty($row['diagnosa_dokter']) && $row['diagnosa_dokter'] !== '-')
+                                    ? $row['diagnosa_dokter']
+                                    : 'Belum ditetapkan';
+                                $tindakan_txt = $row['rekomendasi_rawat'] ?: 'Rawat Jalan';
+                                $dokter_txt = $row['dokter_pemeriksa'] ?: ($row['nama_pemeriksa'] ?: '');
+                            ?>
+                            <tr>
+                                <td class="text-center font-semibold"><?= $no++; ?></td>
+                                <td>
+                                    <div class="font-bold text-[#0B3D2E] font-mono"><?= htmlspecialchars($row['no_antrean']); ?></div>
+                                    <div class="text-[9px] text-[#4B5563] mt-0.5"><?= date('d/m/Y H:i', strtotime($row['tanggal_berobat'])); ?> WIB</div>
+                                </td>
+                                <td>
+                                    <div class="font-bold text-[#111827]"><?= htmlspecialchars($row['nama_lengkap']); ?></div>
+                                    <div class="text-[9px] text-[#4B5563] mt-0.5">
+                                        NIS: <?= htmlspecialchars($row['nis']); ?><br>
+                                        <?= htmlspecialchars($row['kamar_asrama'] ?? '-'); ?>
+                                        <?= !empty($row['kompleks_asrama']) ? '(' . htmlspecialchars($row['kompleks_asrama']) . ')' : ''; ?>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="font-medium text-[#111827]"><?= htmlspecialchars($row['keluhan_utama']); ?></div>
+                                    <div class="text-[9px] text-[#4B5563] mt-0.5">TTV: <?= $ttv_text; ?></div>
+                                </td>
+                                <td class="text-center">
+                                    <div class="font-bold <?= ($row['tingkat_prioritas'] === 'P1_Gawat_Darurat' || $sk >= 0.80) ? 'text-[#991B1B]' : 'text-[#111827]'; ?>">
+                                        <?= htmlspecialchars($pr_label); ?>
+                                    </div>
+                                    <div class="text-[9px] font-mono text-[#374151] mt-0.5">
+                                        Skor V: <?= number_format($sk, 3); ?>
+                                    </div>
+                                    <?php if (!empty($row['is_emergency_override'])): ?>
+                                        <div class="text-[8.5px] font-bold uppercase text-[#991B1B] mt-0.5">Override Darurat</div>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <div class="font-semibold text-[#111827]"><?= htmlspecialchars($diag_txt); ?></div>
+                                    <div class="text-[9px] text-[#374151] mt-0.5">Disposisi: <?= htmlspecialchars($tindakan_txt); ?></div>
+                                    <?php if (!empty($dokter_txt)): ?>
+                                        <div class="text-[8.5px] text-[#4B5563] mt-0.5">Pemeriksa: <?= htmlspecialchars($dokter_txt); ?></div>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-center font-semibold">
+                                    <?= htmlspecialchars(label_status_antrean_formal($row['status_antrean'])); ?>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <tr>
+                                <td colspan="7" class="py-6 text-center text-[#4B5563] italic">
+                                    Tidak terdapat data kunjungan pelayanan kesehatan pada rentang tanggal yang dipilih.
+                                </td>
+                            </tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            <?php else: ?>
+                <table class="formal-table w-full text-left text-[10px]">
+                    <thead>
+                        <tr>
+                            <th class="w-8 text-center">No</th>
+                            <th class="w-28">Waktu Transaksi</th>
+                            <th class="w-24 text-center">Kode Obat</th>
+                            <th>Nama Obat &amp; Kategori</th>
+                            <th class="w-24 text-center">Jenis Mutasi</th>
+                            <th class="w-24 text-center">Jumlah</th>
+                            <th>Petugas &amp; Keterangan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (!empty($rows_obat)): $no = 1; ?>
+                            <?php foreach ($rows_obat as $mut): $is_m = ($mut['jenis_mutasi'] === 'masuk'); ?>
+                            <tr>
+                                <td class="text-center font-semibold"><?= $no++; ?></td>
+                                <td class="font-mono text-[9.5px]"><?= date('d/m/Y H:i', strtotime($mut['created_at'])); ?> WIB</td>
+                                <td class="text-center font-mono font-bold"><?= htmlspecialchars($mut['kode_obat']); ?></td>
+                                <td>
+                                    <div class="font-bold text-[#111827]"><?= htmlspecialchars($mut['nama_obat']); ?></div>
+                                    <div class="text-[9px] text-[#4B5563]"><?= htmlspecialchars($mut['nama_kategori'] ?? '-'); ?></div>
+                                </td>
+                                <td class="text-center font-bold uppercase"><?= htmlspecialchars($mut['jenis_mutasi']); ?></td>
+                                <td class="text-center font-mono font-bold">
+                                    <?= $is_m ? '+' : '-'; ?><?= (int)$mut['jumlah']; ?> <?= htmlspecialchars($mut['satuan']); ?>
+                                </td>
+                                <td>
+                                    <div class="text-[#111827]"><?= htmlspecialchars($mut['keterangan'] ?: '-'); ?></div>
+                                    <?php if (!empty($mut['nama_petugas'])): ?>
+                                        <div class="text-[9px] text-[#4B5563] mt-0.5">Oleh: <?= htmlspecialchars($mut['nama_petugas']); ?></div>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <tr>
+                                <td colspan="7" class="py-6 text-center text-[#4B5563] italic">
+                                    Tidak terdapat catatan mutasi perbekalan farmasi pada rentang tanggal yang dipilih.
+                                </td>
+                            </tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            <?php endif; ?>
+        </section>
+
+        <!-- BAGIAN III: REKAPITULASI POLA PENYAKIT & OBAT (JIKA ADA DATA) -->
+        <?php if ($jenis_laporan === 'kunjungan' && (!empty($top_diag) || !empty($top_obat))): ?>
+        <section class="mb-5">
+            <h3 class="text-[11.5px] font-bold uppercase tracking-wide text-[#0B3D2E] mb-2">
+                III. Rekapitulasi Diagnosis Dominan dan Pemakaian Obat Terbanyak
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <table class="formal-table w-full text-[10px]">
+                    <thead>
+                        <tr>
+                            <th class="w-8 text-center">No</th>
+                            <th class="text-left">Diagnosis Medis Terbanyak</th>
+                            <th class="w-20 text-center">Jumlah</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (!empty($top_diag)): $nd = 1; foreach ($top_diag as $td): ?>
+                        <tr>
+                            <td class="text-center"><?= $nd++; ?></td>
+                            <td><?= htmlspecialchars($td['diagnosa_dokter']); ?></td>
+                            <td class="text-center font-semibold"><?= (int)$td['jml']; ?> kasus</td>
+                        </tr>
+                        <?php endforeach; else: ?>
+                        <tr><td colspan="3" class="text-center text-[#4B5563] italic">Belum terdapat diagnosis spesifik tercatat.</td></tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+
+                <table class="formal-table w-full text-[10px]">
+                    <thead>
+                        <tr>
+                            <th class="w-8 text-center">No</th>
+                            <th class="text-left">Obat Paling Banyak Diresepkan</th>
+                            <th class="w-24 text-center">Total Keluar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (!empty($top_obat)): $no_o = 1; foreach ($top_obat as $to): ?>
+                        <tr>
+                            <td class="text-center"><?= $no_o++; ?></td>
+                            <td><?= htmlspecialchars($to['nama_obat']); ?></td>
+                            <td class="text-center font-semibold"><?= (int)$to['total_keluar']; ?> <?= htmlspecialchars($to['satuan']); ?></td>
+                        </tr>
+                        <?php endforeach; else: ?>
+                        <tr><td colspan="3" class="text-center text-[#4B5563] italic">Belum terdapat resep obat selesai pada periode ini.</td></tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <?php endif; ?>
+
+        <!-- PARAGRAF PENUTUP FORMAL -->
+        <section class="mb-7 text-[11.5px] leading-relaxed text-justify text-[#1F2937]">
+            <p class="mb-2">
+                Demikian laporan rekapitulasi ini disusun dengan sebenar-benarnya berdasarkan data pencatatan rekam medis elektronik Poskestren Al-Bahjah Cabang Bogor untuk dipergunakan sebagai bahan evaluasi mutu pelayanan kesehatan serta pertanggungjawaban administrasi. Atas perhatian dan arahan Bapak Pimpinan, kami haturkan terima kasih.
+            </p>
+            <p class="italic">Wassalamu&rsquo;alaikum Warahmatullahi Wabarakatuh.</p>
+        </section>
+
+        <!-- LEMBAR PENGESAHAN & TANDA TANGAN RESMI -->
+        <section class="signature-block grid grid-cols-2 gap-8 pt-2 text-[11px] text-[#111827]">
+            <div class="text-center">
+                <p>Mengetahui,</p>
+                <p class="font-bold">Kepala Poskestren Al-Bahjah Bogor</p>
+                <div class="h-20"></div>
+                <p class="font-bold underline underline-offset-4">Ust. H. Ahmad Fauzi, S.Pd.I.</p>
+                <p class="text-[10px] text-[#374151] mt-0.5">NIP. 2018.AB.BGR.004</p>
+            </div>
+            <div class="text-center">
+                <p>Bogor, <?= htmlspecialchars(tgl_indo(date('Y-m-d'), false)); ?></p>
+                <p class="font-bold">Penanggung Jawab Medis</p>
+                <div class="h-20"></div>
+                <p class="font-bold underline underline-offset-4"><?= htmlspecialchars($nama_penanggung_jawab); ?></p>
+                <p class="text-[10px] text-[#374151] mt-0.5">SIP / STR Poskestren Al-Bahjah Bogor</p>
+            </div>
+        </section>
+
+        <!-- CATATAN KAKI ARSIP -->
+        <div class="doc-footer mt-8 pt-2.5 border-t border-[#CBD5E1] flex flex-wrap items-center justify-between gap-2 text-[9px] text-[#475569]">
+            <span>Arsip Resmi Poskestren Al-Bahjah Cabang Bogor &bull; Dokumen <?= htmlspecialchars($no_surat_resmi); ?></span>
+            <span>Waktu Cetak: <?= date('d/m/Y H:i'); ?> WIB</span>
+        </div>
+    </article>
+    <?php
+}
+
+$doc_context = compact(
+    'jenis_laporan', 'no_surat_resmi', 'tgl_mulai', 'tgl_selesai',
+    'tot_periode', 'p1_periode', 'p2_periode', 'p3_periode',
+    'jalan_periode', 'inap_periode', 'rujuk_periode', 'selesai_count',
+    'tot_mutasi', 'mutasi_masuk', 'mutasi_keluar', 'mutasi_lain',
+    'rows_kunjungan', 'rows_obat', 'top_diag', 'top_obat', 'nama_penanggung_jawab'
+);
+
+// CSS shared untuk lembar dokumen resmi
+$formal_css = '
+    .formal-sheet {
+        max-width: 210mm;
+        padding: 16mm 16mm 14mm 16mm;
+        border: 1px solid #cbd5e1;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+        font-family: "Times New Roman", Georgia, serif;
+    }
+    .formal-sheet table.formal-table {
+        font-family: "Inter", Arial, sans-serif;
+        border-collapse: collapse;
+    }
+    .formal-sheet table.formal-table th {
+        background-color: #f1f5f3;
+        color: #0B3D2E;
+        font-weight: 700;
+        border: 1px solid #475569;
+        padding: 6px 8px;
+        line-height: 1.3;
+    }
+    .formal-sheet table.formal-table td {
+        border: 1px solid #64748b;
+        padding: 6px 8px;
+        vertical-align: top;
+        line-height: 1.35;
+    }
+    .kop-rule {
+        border-top: 2.5px solid #0B3D2E;
+        border-bottom: 1px solid #0B3D2E;
+        height: 3px;
+    }
+    @page {
+        size: A4 portrait;
+        margin: 12mm 14mm 12mm 14mm;
+    }
+    @media print {
+        body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+        .no-print { display: none !important; }
+        .main-content, .main-content > main { padding: 0 !important; margin: 0 !important; overflow: visible !important; }
+        .formal-sheet {
+            max-width: 100% !important;
+            width: 100% !important;
+            padding: 0 !important;
+            border: none !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+        }
+        table.formal-table { page-break-inside: auto; }
+        table.formal-table tr { page-break-inside: avoid; page-break-after: auto; }
+        table.formal-table thead { display: table-header-group; }
+        .signature-block { page-break-inside: avoid; }
+    }
+';
 
 // ==============================================================================
-// 3. FITUR CETAK LEMBAR RESMI MANDIRI (STANDALONE PRINT VIEW DENGAN KOP SURAT)
+// 3. MODE CETAK DOKUMEN MANDIRI (?print=1)
 // ==============================================================================
-if (isset($_GET['print']) && $_GET['print'] == '1') {
-    if (ob_get_length()) ob_end_clean();
+if (isset($_GET['print']) && $_GET['print'] === '1') {
+    if (ob_get_length()) {
+        ob_end_clean();
+    }
     ?>
     <!DOCTYPE html>
     <html lang="id">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Cetak Laporan Resmi - Poskestren Al-Bahjah Bogor</title>
+        <title>Cetak Laporan Resmi — Poskestren Al-Bahjah Bogor</title>
         <script src="https://cdn.tailwindcss.com"></script>
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cinzel:wght@700&display=swap" rel="stylesheet">
-        <style>
-            body { font-family: 'Inter', sans-serif; color: #1e293b; background-color: #f8fafc; }
-            @page {
-                size: A4 landscape;
-                margin: 10mm 12mm 12mm 12mm;
-            }
-            @media print {
-                body { background: white !important; font-size: 10pt; color: black !important; }
-                .no-print { display: none !important; }
-                .print-container { box-shadow: none !important; border: none !important; padding: 0 !important; margin: 0 !important; width: 100% !important; max-width: 100% !important; }
-                table { page-break-inside: auto; }
-                tr { page-break-inside: avoid; page-break-after: auto; }
-                thead { display: table-header-group; }
-                tfoot { display: table-footer-group; }
-            }
-            .border-double-custom {
-                border-bottom: 3.5px solid #0B3D2E;
-                position: relative;
-            }
-            .border-double-custom::after {
-                content: '';
-                position: absolute;
-                bottom: -5px;
-                left: 0;
-                right: 0;
-                height: 1px;
-                background-color: #0B3D2E;
-            }
-        </style>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <style><?= $formal_css; ?></style>
     </head>
-    <body class="p-4 sm:p-8">
-
-        <!-- FLOATING ACTION BAR FOR SCREEN PREVIEW -->
-        <div class="no-print max-w-7xl mx-auto mb-6 bg-slate-900 text-white p-3.5 rounded-2xl shadow-xl flex flex-wrap items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-[#16845B] flex items-center justify-center font-bold text-lg">
-                    🖨️
-                </div>
+    <body class="bg-[#eef2f0] text-[#111827] pb-10">
+        <div class="no-print bg-white border-b border-[#d8e6de] sticky top-0 z-20 mb-6">
+            <div class="max-w-[210mm] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h3 class="font-bold text-sm leading-tight">Pratinjau Lembar Cetak Dokumen Resmi Ber-Kop Surat</h3>
-                    <p class="text-xs text-slate-300">Poskestren Al-Bahjah Cabang Bogor • Dokumen Siap Cetak (A4 Landscape / Portrait)</p>
+                    <p class="text-xs font-bold text-[#0B3D2E]">Pratinjau Dokumen Siap Cetak (A4)</p>
+                    <p class="text-[11px] text-[#64756D]">Nomor: <?= htmlspecialchars($no_surat_resmi); ?> &bull; Periode <?= htmlspecialchars(tgl_indo($tgl_mulai, false)); ?> s.d. <?= htmlspecialchars(tgl_indo($tgl_selesai, false)); ?></p>
                 </div>
-            </div>
-            <div class="flex items-center gap-2.5">
-                <button onclick="window.print()" class="px-5 py-2 bg-[#16845B] hover:bg-[#0B3D2E] text-white text-xs font-bold rounded-xl shadow-md transition flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                    <span>Cetak Sekarang (Print / PDF)</span>
-                </button>
-                <a href="laporan.php?tgl_mulai=<?= urlencode($tgl_mulai); ?>&tgl_selesai=<?= urlencode($tgl_selesai); ?>&jenis=<?= urlencode($jenis_laporan); ?>" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold rounded-xl transition">
-                    ⬅️ Kembali ke Menu Laporan
-                </a>
+                <div class="flex items-center gap-2">
+                    <a href="laporan.php?tgl_mulai=<?= urlencode($tgl_mulai); ?>&tgl_selesai=<?= urlencode($tgl_selesai); ?>&jenis=<?= urlencode($jenis_laporan); ?>"
+                       class="px-3.5 py-2 rounded-lg border border-[#d1ddd7] bg-white hover:bg-[#f0f4f2] text-xs font-semibold text-[#0B3D2E] transition">
+                        Kembali ke Laporan
+                    </a>
+                    <button type="button" onclick="window.print()"
+                            class="px-4 py-2 rounded-lg bg-[#16845B] hover:bg-[#0B3D2E] text-white text-xs font-semibold transition cursor-pointer">
+                        Cetak / Simpan PDF
+                    </button>
+                </div>
             </div>
         </div>
 
-        <!-- PRINTABLE CONTAINER WITH REAL KOP SURAT -->
-        <div class="print-container max-w-7xl mx-auto bg-white border border-[#DCE7E0] shadow-sm rounded-2xl p-6 sm:p-10 text-slate-900">
-            
-            <!-- ===================== KOP SURAT RESMI ===================== -->
-            <div class="border-double-custom pb-3 mb-6">
-                <div class="flex items-center justify-between gap-4">
-                    <!-- LOGO EMBLEM RESMI AL-BAHJAH (VECTOR SVG) -->
-                    <div class="w-20 h-20 shrink-0 flex items-center justify-center">
-                        <svg class="w-20 h-20 drop-shadow-sm" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <circle cx="50" cy="50" r="47" fill="#0B3D2E" stroke="#F4C542" stroke-width="3"/>
-                            <circle cx="50" cy="50" r="41" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-dasharray="3 2"/>
-                            <!-- Bulan Sabit Keemasan -->
-                            <path d="M48 22C33 22 22 35 22 50C22 65 33 78 48 78C39 71 35 60 35 50C35 40 39 29 48 22Z" fill="#F4C542"/>
-                            <!-- Simbol Medis Palang Putih & Hijau Poskestren -->
-                            <path d="M57 34H67V44H77V56H67V66H57V56H47V44H57V34Z" fill="#FFFFFF"/>
-                            <path d="M59 36H65V46H75V54H65V64H59V54H49V46H59V36Z" fill="#16845B"/>
-                            <!-- Bintang Islam Emas -->
-                            <polygon points="50,25 52,30 57,30 53,33 55,38 50,35 45,38 47,33 43,30 48,30" fill="#F4C542"/>
-                        </svg>
-                    </div>
-
-                    <!-- IDENTITAS RESMI LEMBAGA -->
-                    <div class="text-center flex-1 px-2">
-                        <h3 class="text-xs sm:text-sm font-bold tracking-widest text-[#0B3D2E] uppercase">
-                            YAYASAN LEMBAGA PENGEMBANGAN DAKWAH AL-BAHJAH
-                        </h3>
-                        <h1 class="text-base sm:text-xl font-extrabold text-[#0B3D2E] tracking-tight uppercase mt-0.5" style="font-family:'Cinzel', serif, 'Inter';">
-                            POS KESEHATAN PESANTREN (POSKESTREN) AL-BAHJAH BOGOR
-                        </h1>
-                        <p class="text-[11px] font-semibold text-[#16845B] mt-0.5 tracking-wide">
-                            Layanan Kesehatan Pratama Santri, Triase Kegawatdaruratan SPK SAW & Observasi Rawat Inap
-                        </p>
-                        <p class="text-[9.5px] text-slate-600 mt-1 leading-snug">
-                            Jl. Raya Pondok Pesantren Al-Bahjah, Kec. Megamendung, Kab. Bogor, Jawa Barat 16770<br>
-                            Hotline Medis: 0811-2233-4455 | Telp: (0251) 824-9988 | Email: poskestren.bogor@albahjah.or.id
-                        </p>
-                    </div>
-
-                    <!-- KODE KLINIK & AKREDITASI -->
-                    <div class="w-24 text-right hidden sm:block shrink-0">
-                        <div class="border border-[#0B3D2E] rounded-lg p-1.5 text-center bg-emerald-50/40">
-                            <span class="block text-[8px] font-bold text-slate-500 uppercase">KODE POSKESTREN</span>
-                            <span class="block text-[10px] font-black font-mono text-[#0B3D2E]">PKT-32.01.24</span>
-                            <span class="inline-block mt-0.5 px-1 py-0.2 text-[7px] font-bold bg-[#16845B] text-white rounded">TERVERIFIKASI</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ===================== JUDUL LAPORAN & NOMOR RESMI ===================== -->
-            <div class="text-center my-5">
-                <h2 class="text-sm sm:text-base font-extrabold text-[#0B3D2E] uppercase underline tracking-wide">
-                    <?= $jenis_laporan === 'kunjungan' 
-                        ? 'LAPORAN REKAPITULASI PELAYANAN KLINIS & SISTEM TRIASE SANTRI' 
-                        : 'LAPORAN REKAPITULASI PENGGUNAAN & MUTASI STOK OBAT FARMASI'; ?>
-                </h2>
-                <div class="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-600 mt-1.5">
-                    <span><b>Nomor:</b> <span class="font-mono"><?= $no_surat_resmi; ?></span></span>
-                    <span>•</span>
-                    <span><b>Periode Laporan:</b> <?= tgl_indo($tgl_mulai, false); ?> s/d <?= tgl_indo($tgl_selesai, false); ?></span>
-                    <span>•</span>
-                    <span><b>Dicetak:</b> <?= date('d/m/Y H:i'); ?> WIB</span>
-                </div>
-            </div>
-
-            <!-- ===================== RINGKASAN METRIK RESMI ===================== -->
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3 mb-5 text-center text-xs">
-                <div class="p-2.5 rounded-xl border border-slate-300 bg-slate-50">
-                    <span class="text-[9.5px] uppercase font-bold text-slate-500 block">Total Berobat</span>
-                    <span class="text-lg font-black text-[#0B3D2E] block mt-0.5"><?= $tot_periode; ?></span>
-                    <span class="text-[9px] text-slate-600">Santri Terlayani</span>
-                </div>
-                <div class="p-2.5 rounded-xl border border-red-300 bg-red-50">
-                    <span class="text-[9.5px] uppercase font-bold text-red-800 block">P1 - Darurat</span>
-                    <span class="text-lg font-black text-red-700 block mt-0.5"><?= $p1_periode; ?></span>
-                    <span class="text-[9px] text-red-600">Skor SAW ≥ 0.80</span>
-                </div>
-                <div class="p-2.5 rounded-xl border border-amber-300 bg-amber-50">
-                    <span class="text-[9.5px] uppercase font-bold text-amber-800 block">P2 - Mendesak</span>
-                    <span class="text-lg font-black text-amber-700 block mt-0.5"><?= $p2_periode; ?></span>
-                    <span class="text-[9px] text-amber-700">Skor SAW 0.50–0.79</span>
-                </div>
-                <div class="p-2.5 rounded-xl border border-emerald-300 bg-emerald-50">
-                    <span class="text-[9.5px] uppercase font-bold text-emerald-800 block">P3 - Biasa</span>
-                    <span class="text-lg font-black text-emerald-700 block mt-0.5"><?= $p3_periode; ?></span>
-                    <span class="text-[9px] text-emerald-700">Skor SAW < 0.50</span>
-                </div>
-                <div class="p-2.5 rounded-xl border border-blue-300 bg-blue-50">
-                    <span class="text-[9.5px] uppercase font-bold text-blue-800 block">Rawat Inap</span>
-                    <span class="text-lg font-black text-blue-700 block mt-0.5"><?= $inap_periode; ?></span>
-                    <span class="text-[9px] text-blue-600">Observasi Poskestren</span>
-                </div>
-            </div>
-
-            <!-- ===================== TABEL DOKUMEN CETAK ===================== -->
-            <div class="overflow-x-auto">
-                <?php if ($jenis_laporan === 'kunjungan'): ?>
-                    <table class="w-full text-left text-[10.5px] border-collapse border border-slate-700">
-                        <thead>
-                            <tr class="bg-[#0B3D2E] text-white font-bold text-center">
-                                <th class="border border-slate-700 py-2 px-2 w-8">No</th>
-                                <th class="border border-slate-700 py-2 px-2.5 w-24">No. Antrean & Tgl</th>
-                                <th class="border border-slate-700 py-2 px-3">Identitas Santri</th>
-                                <th class="border border-slate-700 py-2 px-3">Keluhan & Tanda Vital</th>
-                                <th class="border border-slate-700 py-2 px-2.5 w-24">Prioritas SAW</th>
-                                <th class="border border-slate-700 py-2 px-2 w-16">Skor (V)</th>
-                                <th class="border border-slate-700 py-2 px-3">Diagnosa Dokter</th>
-                                <th class="border border-slate-700 py-2 px-2.5 w-24">Tindakan</th>
-                                <th class="border border-slate-700 py-2 px-2 w-20">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody class="text-slate-800">
-                            <?php 
-                            $no = 1;
-                            if ($res_lap_kunjungan && $res_lap_kunjungan->num_rows > 0):
-                                while ($row = $res_lap_kunjungan->fetch_assoc()):
-                                    $pr = $row['tingkat_prioritas'];
-                                    $sk = (float)$row['skor_saw_akhir'];
-                                    $is_p1 = ($pr === 'P1_Gawat_Darurat' || $sk >= 0.80);
-                                    $is_p2 = (!$is_p1 && ($pr === 'P2_Mendesak' || $sk >= 0.50));
-                            ?>
-                            <tr class="<?= $no % 2 === 0 ? 'bg-slate-50' : 'bg-white'; ?>">
-                                <td class="border border-slate-400 py-1.5 px-2 text-center font-semibold"><?= $no++; ?></td>
-                                <td class="border border-slate-400 py-1.5 px-2.5 text-center font-mono">
-                                    <span class="font-bold text-[#0B3D2E] block"><?= htmlspecialchars($row['no_antrean']); ?></span>
-                                    <span class="text-[9px] text-slate-500"><?= date('d/m/Y H:i', strtotime($row['tanggal_berobat'])); ?></span>
-                                </td>
-                                <td class="border border-slate-400 py-1.5 px-3">
-                                    <span class="font-bold text-slate-900 block"><?= htmlspecialchars($row['nama_lengkap']); ?></span>
-                                    <span class="text-[9.5px] text-slate-600">NIS: <?= $row['nis']; ?> • <?= htmlspecialchars($row['kamar_asrama'] ?? '-'); ?></span>
-                                </td>
-                                <td class="border border-slate-400 py-1.5 px-3 text-[10px]">
-                                    <span class="font-semibold block"><?= htmlspecialchars($row['keluhan_utama']); ?></span>
-                                    <?php if (!empty($row['suhu_tubuh']) || !empty($row['tensi_darah'])): ?>
-                                        <span class="text-[9px] text-slate-500 block">
-                                            S: <?= $row['suhu_tubuh'] ?: '-'; ?>°C | TD: <?= $row['tensi_darah'] ?: '-'; ?>
-                                        </span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="border border-slate-400 py-1.5 px-2 text-center">
-                                    <?php if ($is_p1): ?>
-                                        <span class="px-1.5 py-0.5 text-[9px] font-black bg-red-100 text-red-900 border border-red-300 rounded">P1 - Darurat</span>
-                                    <?php elseif ($is_p2): ?>
-                                        <span class="px-1.5 py-0.5 text-[9px] font-black bg-amber-100 text-amber-900 border border-amber-300 rounded">P2 - Mendesak</span>
-                                    <?php else: ?>
-                                        <span class="px-1.5 py-0.5 text-[9px] font-black bg-emerald-100 text-emerald-900 border border-emerald-300 rounded">P3 - Biasa</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="border border-slate-400 py-1.5 px-2 text-center font-mono font-bold">
-                                    <?= number_format($sk, 3); ?>
-                                </td>
-                                <td class="border border-slate-400 py-1.5 px-3 text-[10px] font-medium">
-                                    <?= htmlspecialchars($row['diagnosa_dokter'] ?: '-'); ?>
-                                </td>
-                                <td class="border border-slate-400 py-1.5 px-2.5 text-center text-[10px]">
-                                    <span class="font-semibold"><?= htmlspecialchars($row['rekomendasi_rawat'] ?: 'Rawat Jalan'); ?></span>
-                                </td>
-                                <td class="border border-slate-400 py-1.5 px-2 text-center text-[9.5px] uppercase font-semibold">
-                                    <?= htmlspecialchars($row['status_antrean']); ?>
-                                </td>
-                            </tr>
-                            <?php 
-                                endwhile;
-                            else:
-                            ?>
-                            <tr>
-                                <td colspan="9" class="border border-slate-400 py-6 text-center text-slate-500 italic">
-                                    Tidak ada data kunjungan klinis yang tercatat pada rentang periode ini.
-                                </td>
-                            </tr>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
-                <?php else: ?>
-                    <!-- TABEL RESMI MUTASI OBAT -->
-                    <table class="w-full text-left text-[10.5px] border-collapse border border-slate-700">
-                        <thead>
-                            <tr class="bg-[#0B3D2E] text-white font-bold text-center">
-                                <th class="border border-slate-700 py-2 px-2 w-10">No</th>
-                                <th class="border border-slate-700 py-2 px-3 w-32">Waktu Transaksi</th>
-                                <th class="border border-slate-700 py-2 px-3 w-28">Kode Obat</th>
-                                <th class="border border-slate-700 py-2 px-4">Nama Obat Farmasi</th>
-                                <th class="border border-slate-700 py-2 px-3 text-center w-24">Jenis Mutasi</th>
-                                <th class="border border-slate-700 py-2 px-3 text-center w-24">Jumlah</th>
-                                <th class="border border-slate-700 py-2 px-4">Keterangan / Keperluan</th>
-                            </tr>
-                        </thead>
-                        <tbody class="text-slate-800">
-                            <?php 
-                            $no = 1;
-                            if ($res_lap_obat && $res_lap_obat->num_rows > 0):
-                                while ($m = $res_lap_obat->fetch_assoc()):
-                                    $is_m = ($m['jenis_mutasi'] === 'masuk');
-                            ?>
-                            <tr class="<?= $no % 2 === 0 ? 'bg-slate-50' : 'bg-white'; ?>">
-                                <td class="border border-slate-400 py-1.5 px-2 text-center font-semibold"><?= $no++; ?></td>
-                                <td class="border border-slate-400 py-1.5 px-3 text-center font-mono text-[10px]">
-                                    <?= date('d/m/Y H:i', strtotime($m['created_at'])); ?>
-                                </td>
-                                <td class="border border-slate-400 py-1.5 px-3 text-center font-mono font-bold text-[#0B3D2E]">
-                                    <?= htmlspecialchars($m['kode_obat']); ?>
-                                </td>
-                                <td class="border border-slate-400 py-1.5 px-4 font-bold text-slate-900">
-                                    <?= htmlspecialchars($m['nama_obat']); ?>
-                                </td>
-                                <td class="border border-slate-400 py-1.5 px-3 text-center">
-                                    <span class="px-2 py-0.5 rounded text-[9px] font-bold uppercase <?= $is_m ? 'bg-emerald-100 text-emerald-900 border border-emerald-300' : 'bg-red-100 text-red-900 border border-red-300'; ?>">
-                                        <?= $m['jenis_mutasi']; ?>
-                                    </span>
-                                </td>
-                                <td class="border border-slate-400 py-1.5 px-3 text-center font-bold font-mono">
-                                    <span class="<?= $is_m ? 'text-[#16845B]' : 'text-red-700'; ?>">
-                                        <?= $is_m ? '+' : '-'; ?><?= $m['jumlah']; ?> <?= htmlspecialchars($m['satuan']); ?>
-                                    </span>
-                                </td>
-                                <td class="border border-slate-400 py-1.5 px-4 text-[10px] text-slate-600">
-                                    <?= htmlspecialchars($m['keterangan'] ?: '-'); ?>
-                                </td>
-                            </tr>
-                            <?php 
-                                endwhile;
-                            else:
-                            ?>
-                            <tr>
-                                <td colspan="7" class="border border-slate-400 py-6 text-center text-slate-500 italic">
-                                    Tidak ada catatan mutasi obat farmasi pada rentang periode ini.
-                                </td>
-                            </tr>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
-                <?php endif; ?>
-            </div>
-
-            <!-- ===================== LEMBAR PENGESAHAN & TANDA TANGAN RESMI ===================== -->
-            <div class="mt-10 pt-4 flex justify-between items-start text-xs text-slate-900">
-                <div class="text-center w-64">
-                    <p class="text-slate-600">Mengetahui,</p>
-                    <p class="font-bold text-slate-900 mt-0.5">Pimpinan Poskestren Al-Bahjah Bogor</p>
-                    <!-- Ruang Cap Stempel & Tanda Tangan -->
-                    <div class="h-20 flex items-center justify-center relative">
-                        <span class="text-[9px] text-slate-400 border border-dashed border-slate-300 px-3 py-1 rounded">
-                            (Cap / Stempel Resmi)
-                        </span>
-                    </div>
-                    <p class="font-bold underline text-slate-950">Ust. H. Ahmad Fauzi, S.Pd.I</p>
-                    <p class="text-[9.5px] text-slate-600">NIP: 2018-AB-BGR-004</p>
-                </div>
-
-                <div class="text-center w-64">
-                    <p class="text-slate-600">Bogor, <?= tgl_indo(date('Y-m-d'), false); ?></p>
-                    <p class="font-bold text-slate-900 mt-0.5">Dokter / Penanggung Jawab Medis</p>
-                    <!-- Ruang Tanda Tangan -->
-                    <div class="h-20 flex items-center justify-center">
-                        <span class="text-[9px] text-slate-400 border border-dashed border-slate-300 px-3 py-1 rounded">
-                            (Tanda Tangan & Paraf)
-                        </span>
-                    </div>
-                    <p class="font-bold underline text-slate-950"><?= htmlspecialchars($_SESSION['nama_lengkap'] ?? 'dr. Penanggung Jawab Medis'); ?></p>
-                    <p class="text-[9.5px] text-slate-600">SIP/STR: 446/1829/STR-DOK/BGR</p>
-                </div>
-            </div>
-
-            <!-- FOOTER RESMI DOKUMEN -->
-            <div class="mt-8 pt-3 border-t border-slate-300 flex items-center justify-between text-[9px] text-slate-500">
-                <span>Dokumen Resmi Sistem Pendukung Keputusan (SPK) Triase SAW Poskestren Al-Bahjah Cabang Bogor</span>
-                <span>Halaman 1 dari 1 • Status: Disahkan</span>
-            </div>
-
+        <div class="px-3 sm:px-6 print:px-0">
+            <?php render_dokumen_laporan_resmi($doc_context); ?>
         </div>
     </body>
     </html>
@@ -666,341 +913,70 @@ if (isset($_GET['print']) && $_GET['print'] == '1') {
 }
 
 // ==============================================================================
-// 4. TAMPILAN DASHBOARD WEB (DENGAN SIDEBAR & HEADER LENGKAP)
+// 4. TAMPILAN HALAMAN ADMIN / PETUGAS (DALAM LAYOUT HEADER.PHP)
 // ==============================================================================
 require_once 'header.php';
 ?>
 
-<!-- FILTER PERIODE & AKSI UTAMA -->
-<div class="card p-5 mb-6">
+<style><?= $formal_css; ?></style>
+
+<!-- FILTER PERIODE & EKSPOR -->
+<div class="card p-5 mb-6 no-print">
     <form method="GET" action="laporan.php" class="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
-        <div class="flex flex-wrap items-end gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-3">
             <div>
                 <label class="block text-xs font-semibold text-[#182923] mb-1">Tanggal Mulai</label>
-                <input type="date" name="tgl_mulai" value="<?= htmlspecialchars($tgl_mulai); ?>" class="px-3.5 py-2 rounded-xl border border-[#DCE7E0] bg-[#f0f4f2] text-xs font-semibold text-[#182923] focus:outline-none focus:ring-2 focus:ring-[#16845B]">
+                <input type="date" name="tgl_mulai" value="<?= htmlspecialchars($tgl_mulai); ?>" class="input-field !w-auto">
             </div>
 
             <div>
                 <label class="block text-xs font-semibold text-[#182923] mb-1">Tanggal Selesai</label>
-                <input type="date" name="tgl_selesai" value="<?= htmlspecialchars($tgl_selesai); ?>" class="px-3.5 py-2 rounded-xl border border-[#DCE7E0] bg-[#f0f4f2] text-xs font-semibold text-[#182923] focus:outline-none focus:ring-2 focus:ring-[#16845B]">
+                <input type="date" name="tgl_selesai" value="<?= htmlspecialchars($tgl_selesai); ?>" class="input-field !w-auto">
             </div>
 
             <div>
                 <label class="block text-xs font-semibold text-[#182923] mb-1">Jenis Laporan</label>
-                <select name="jenis" class="px-3.5 py-2 rounded-xl border border-[#DCE7E0] bg-[#f0f4f2] text-xs font-semibold text-[#182923] focus:outline-none focus:ring-2 focus:ring-[#16845B]">
-                    <option value="kunjungan" <?= $jenis_laporan === 'kunjungan' ? 'selected' : ''; ?>>Kunjungan & Triase SAW Santri</option>
+                <select name="jenis" class="input-field !w-auto">
+                    <option value="kunjungan" <?= $jenis_laporan === 'kunjungan' ? 'selected' : ''; ?>>Pelayanan Klinis &amp; Triase SAW</option>
                     <option value="obat" <?= $jenis_laporan === 'obat' ? 'selected' : ''; ?>>Mutasi Penggunaan Stok Obat</option>
                 </select>
             </div>
 
             <div>
-                <button type="submit" class="px-4 py-2 rounded-xl bg-[#0B3D2E] hover:bg-[#16845B] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-2xs">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
-                    <span>Filter Data</span>
+                <button type="submit" class="btn-green">
+                    <i data-lucide="filter" class="w-4 h-4"></i>
+                    <span>Tampilkan Data</span>
                 </button>
             </div>
         </div>
 
-        <!-- TOMBOL AKSI CETAK BER-KOP SURAT & EKSPOR -->
-        <div class="flex items-center gap-2.5 flex-wrap">
-            <!-- Tombol Cetak Lembar Resmi (Kop Surat) Membuka Halaman Khusus Cetak -->
-            <a href="laporan.php?tgl_mulai=<?= urlencode($tgl_mulai); ?>&tgl_selesai=<?= urlencode($tgl_selesai); ?>&jenis=<?= urlencode($jenis_laporan); ?>&print=1" 
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="laporan.php?tgl_mulai=<?= urlencode($tgl_mulai); ?>&tgl_selesai=<?= urlencode($tgl_selesai); ?>&jenis=<?= urlencode($jenis_laporan); ?>&print=1"
                target="_blank"
-               class="px-4 py-2 rounded-xl bg-[#16845B] hover:bg-[#0B3D2E] text-white text-xs font-bold transition flex items-center gap-2 shadow-sm"
-               title="Buka tampilan cetak resmi lengkap dengan Kop Surat Al-Bahjah Bogor">
-                <svg class="w-4 h-4 text-[#F4C542]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                <span>🖨️ Cetak Dokumen (Kop Surat)</span>
+               class="btn-green">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>Cetak Dokumen Resmi</span>
             </a>
 
-            <!-- Tombol Unduh Tabel Excel Berformat Kop -->
-            <a href="laporan.php?tgl_mulai=<?= urlencode($tgl_mulai); ?>&tgl_selesai=<?= urlencode($tgl_selesai); ?>&jenis=<?= urlencode($jenis_laporan); ?>&export=excel" 
-               class="px-3.5 py-2 rounded-xl border border-[#DCE7E0] bg-white hover:bg-slate-50 text-xs font-bold text-[#0B3D2E] transition flex items-center gap-1.5 shadow-2xs"
-               title="Unduh berkas Excel resmi">
-                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <a href="laporan.php?tgl_mulai=<?= urlencode($tgl_mulai); ?>&tgl_selesai=<?= urlencode($tgl_selesai); ?>&jenis=<?= urlencode($jenis_laporan); ?>&export=excel"
+               class="btn-outline">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-[#16845B]"></i>
                 <span>Unduh Excel (.xls)</span>
             </a>
 
-            <!-- Tombol Ekspor CSV (Langsung Unduh) -->
-            <a href="laporan.php?tgl_mulai=<?= urlencode($tgl_mulai); ?>&tgl_selesai=<?= urlencode($tgl_selesai); ?>&jenis=<?= urlencode($jenis_laporan); ?>&export=csv" 
+            <a href="laporan.php?tgl_mulai=<?= urlencode($tgl_mulai); ?>&tgl_selesai=<?= urlencode($tgl_selesai); ?>&jenis=<?= urlencode($jenis_laporan); ?>&export=csv"
                download="Laporan_Poskestren.csv"
-               class="px-3.5 py-2 rounded-xl border border-[#DCE7E0] bg-white hover:bg-slate-50 text-xs font-bold text-[#64756D] hover:text-[#0B3D2E] transition flex items-center gap-1.5 shadow-2xs"
-               title="Ekspor data murni CSV">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+               class="btn-outline">
+                <i data-lucide="download" class="w-4 h-4 text-[#64756D]"></i>
                 <span>Unduh CSV</span>
             </a>
         </div>
     </form>
 </div>
 
-<!-- RINGKASAN METRIK PERIODE LAPORAN -->
-<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
-    <div class="card p-4 text-center">
-        <span class="text-[10px] uppercase font-bold text-[#64756D] block">Total Kunjungan</span>
-        <span class="text-2xl font-extrabold text-[#0B3D2E] mt-1 block"><?= $tot_periode; ?></span>
-        <span class="text-[10px] text-[#64756D]">santri berobat</span>
-    </div>
-
-    <div class="card p-4 text-center border-red-200 bg-red-50/20">
-        <span class="text-[10px] uppercase font-bold text-red-700 block">P1 - Darurat</span>
-        <span class="text-2xl font-extrabold text-[#D64545] mt-1 block"><?= $p1_periode; ?></span>
-        <span class="text-[10px] text-red-600">skor SAW ≥ 0.80</span>
-    </div>
-
-    <div class="card p-4 text-center border-amber-200 bg-amber-50/20">
-        <span class="text-[10px] uppercase font-bold text-amber-800 block">P2 - Mendesak</span>
-        <span class="text-2xl font-extrabold text-amber-700 mt-1 block"><?= $p2_periode; ?></span>
-        <span class="text-[10px] text-amber-600">skor SAW 0.50–0.79</span>
-    </div>
-
-    <div class="card p-4 text-center">
-        <span class="text-[10px] uppercase font-bold text-[#64756D] block">P3 - Biasa</span>
-        <span class="text-2xl font-extrabold text-[#16845B] mt-1 block"><?= $p3_periode; ?></span>
-        <span class="text-[10px] text-[#64756D]">skor SAW < 0.50</span>
-    </div>
-</div>
-
-<!-- ============================================================================== -->
-<!-- LEMBAR DOKUMEN RESMI BER-KOP SURAT (PRATINJAU LANGSUNG DI LAYAR) -->
-<!-- ============================================================================== -->
-<div class="card p-6 sm:p-10 mb-8 border border-[#DCE7E0] bg-white shadow-sm rounded-2xl relative">
-    
-    <!-- KOP SURAT RESMI DI DALAM HALAMAN -->
-    <div class="border-b-4 border-double border-[#0B3D2E] pb-4 mb-6">
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <!-- EMBLEM LOGO VEKTOR AL-BAHJAH -->
-            <div class="w-16 h-16 shrink-0 flex items-center justify-center">
-                <svg class="w-16 h-16 drop-shadow-sm" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="50" cy="50" r="47" fill="#0B3D2E" stroke="#F4C542" stroke-width="3"/>
-                    <circle cx="50" cy="50" r="41" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-dasharray="3 2"/>
-                    <path d="M48 22C33 22 22 35 22 50C22 65 33 78 48 78C39 71 35 60 35 50C35 40 39 29 48 22Z" fill="#F4C542"/>
-                    <path d="M57 34H67V44H77V56H67V66H57V56H47V44H57V34Z" fill="#FFFFFF"/>
-                    <path d="M59 36H65V46H75V54H65V64H59V54H49V46H59V36Z" fill="#16845B"/>
-                    <polygon points="50,25 52,30 57,30 53,33 55,38 50,35 45,38 47,33 43,30 48,30" fill="#F4C542"/>
-                </svg>
-            </div>
-
-            <!-- TEKS KOP SURAT -->
-            <div class="text-center flex-1">
-                <h3 class="text-xs font-bold tracking-widest text-[#0B3D2E] uppercase">
-                    YAYASAN LEMBAGA PENGEMBANGAN DAKWAH AL-BAHJAH
-                </h3>
-                <h2 class="text-base sm:text-lg font-black text-[#0B3D2E] tracking-tight uppercase mt-0.5">
-                    POS KESEHATAN PESANTREN (POSKESTREN) AL-BAHJAH BOGOR
-                </h2>
-                <p class="text-xs font-semibold text-[#16845B] mt-0.5">
-                    Layanan Triase Kegawatdaruratan Medis Santri SPK SAW & Rawat Inap
-                </p>
-                <p class="text-[10px] text-slate-500 mt-1">
-                    Jl. Raya Pondok Pesantren Al-Bahjah, Kec. Megamendung, Kab. Bogor, Jawa Barat 16770 • Hotline Medis: 0811-2233-4455
-                </p>
-            </div>
-
-            <!-- BADGE AKREDITASI -->
-            <div class="hidden sm:block text-right shrink-0">
-                <span class="inline-block text-[9px] font-mono font-bold px-2 py-1 bg-emerald-50 text-[#0B3D2E] border border-emerald-300 rounded-lg">
-                    NO: PKT-32.01.24
-                </span>
-            </div>
-        </div>
-    </div>
-
-    <!-- JUDUL DOKUMEN & METADATA -->
-    <div class="text-center my-4">
-        <h3 class="font-extrabold text-[#0B3D2E] text-sm sm:text-base uppercase underline">
-            <?= $jenis_laporan === 'kunjungan' 
-                ? 'LAPORAN REKAPITULASI PELAYANAN KLINIS & SISTEM TRIASE SANTRI' 
-                : 'LAPORAN REKAPITULASI PENGGUNAAN & MUTASI STOK OBAT FARMASI'; ?>
-        </h3>
-        <p class="text-xs text-slate-600 mt-1">
-            Nomor: <span class="font-mono font-semibold"><?= $no_surat_resmi; ?></span> • Periode: <span class="font-semibold"><?= tgl_indo($tgl_mulai, false); ?> s/d <?= tgl_indo($tgl_selesai, false); ?></span>
-        </p>
-    </div>
-
-    <!-- TABEL DATA LAPORAN BER-BORDER TEGAS -->
-    <div class="overflow-x-auto mt-4">
-        <?php if ($jenis_laporan === 'kunjungan'): ?>
-            <table class="w-full text-left text-xs border-collapse border border-[#DCE7E0]">
-                <thead>
-                    <tr class="bg-[#0B3D2E] text-white font-bold border-b border-[#0B3D2E]">
-                        <th class="py-3 px-3 text-center w-10">No</th>
-                        <th class="py-3 px-4">No. Antrean & Tgl</th>
-                        <th class="py-3 px-4">Identitas Santri</th>
-                        <th class="py-3 px-4">Keluhan & Vital Sign</th>
-                        <th class="py-3 px-4 text-center">Prioritas SAW</th>
-                        <th class="py-3 px-4 text-center">Skor V</th>
-                        <th class="py-3 px-4">Diagnosa Medis</th>
-                        <th class="py-3 px-4 text-center">Tindakan</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-[#DCE7E0] text-[#182923]">
-                    <?php 
-                    $no_web = 1;
-                    if ($res_lap_kunjungan && $res_lap_kunjungan->num_rows > 0):
-                        // Reset pointer jika sudah terpakai
-                        $res_lap_kunjungan->data_seek(0);
-                        while ($row = $res_lap_kunjungan->fetch_assoc()):
-                    ?>
-                    <tr class="hover:bg-slate-50 transition">
-                        <td class="py-3 px-3 text-center font-bold text-slate-500"><?= $no_web++; ?></td>
-                        <td class="py-3 px-4">
-                            <span class="font-mono font-bold text-[#16845B] block"><?= htmlspecialchars($row['no_antrean']); ?></span>
-                            <span class="text-[10px] text-[#64756D]"><?= date('d/m/Y H:i', strtotime($row['tanggal_berobat'])); ?></span>
-                        </td>
-                        <td class="py-3 px-4">
-                            <span class="font-bold text-[#0B3D2E] block"><?= htmlspecialchars($row['nama_lengkap']); ?></span>
-                            <span class="text-[10px] text-[#64756D]">NIS: <?= $row['nis']; ?> • <?= htmlspecialchars($row['kamar_asrama'] ?? '-'); ?></span>
-                        </td>
-                        <td class="py-3 px-4 max-w-xs text-xs">
-                            <span class="font-medium text-slate-800 block"><?= htmlspecialchars($row['keluhan_utama']); ?></span>
-                            <?php if (!empty($row['suhu_tubuh'])): ?>
-                                <span class="text-[10px] text-slate-500">Suhu: <?= $row['suhu_tubuh']; ?>°C</span>
-                            <?php endif; ?>
-                        </td>
-                        <td class="py-3 px-4 text-center"><?= badge_triase($row['tingkat_prioritas'], $row['skor_saw_akhir']); ?></td>
-                        <td class="py-3 px-4 text-center font-black text-xs text-[#0B3D2E]">
-                            <?= number_format((float)$row['skor_saw_akhir'], 3); ?>
-                        </td>
-                        <td class="py-3 px-4 text-xs font-semibold text-[#182923]">
-                            <?= htmlspecialchars($row['diagnosa_dokter'] ?: '-'); ?>
-                        </td>
-                        <td class="py-3 px-4 text-center">
-                            <span class="px-2.5 py-1 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                <?= htmlspecialchars($row['rekomendasi_rawat'] ?: 'Rawat Jalan'); ?>
-                            </span>
-                        </td>
-                    </tr>
-                    <?php 
-                        endwhile;
-                    else:
-                    ?>
-                    <tr>
-                        <td colspan="8" class="py-8 text-center text-[#64756D]">Tidak ada data kunjungan pada rentang tanggal ini.</td>
-                    </tr>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        <?php else: ?>
-            <!-- TABEL OBAT -->
-            <table class="w-full text-left text-xs border-collapse border border-[#DCE7E0]">
-                <thead>
-                    <tr class="bg-[#0B3D2E] text-white font-bold border-b border-[#0B3D2E]">
-                        <th class="py-3 px-3 text-center w-10">No</th>
-                        <th class="py-3 px-4">Waktu Transaksi</th>
-                        <th class="py-3 px-4">Kode & Nama Obat</th>
-                        <th class="py-3 px-4 text-center">Jenis Mutasi</th>
-                        <th class="py-3 px-4 text-center">Jumlah</th>
-                        <th class="py-3 px-4">Keterangan Transaksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-[#DCE7E0] text-[#182923]">
-                    <?php 
-                    $no_web_o = 1;
-                    if ($res_lap_obat && $res_lap_obat->num_rows > 0):
-                        $res_lap_obat->data_seek(0);
-                        while ($mut = $res_lap_obat->fetch_assoc()):
-                            $is_m = ($mut['jenis_mutasi'] === 'masuk');
-                    ?>
-                    <tr class="hover:bg-slate-50 transition">
-                        <td class="py-3 px-3 text-center font-bold text-slate-500"><?= $no_web_o++; ?></td>
-                        <td class="py-3 px-4 text-[#64756D] font-mono"><?= tgl_indo($mut['created_at']); ?></td>
-                        <td class="py-3 px-4">
-                            <span class="font-mono text-[10px] text-slate-500 block"><?= htmlspecialchars($mut['kode_obat']); ?></span>
-                            <span class="font-bold text-[#0B3D2E]"><?= htmlspecialchars($mut['nama_obat']); ?></span>
-                        </td>
-                        <td class="py-3 px-4 text-center">
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase <?= $is_m ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'; ?>">
-                                <?= $mut['jenis_mutasi']; ?>
-                            </span>
-                        </td>
-                        <td class="py-3 px-4 text-center font-bold <?= $is_m ? 'text-[#16845B]' : 'text-red-600'; ?>">
-                            <?= $is_m ? '+' : '-'; ?> <?= $mut['jumlah']; ?> <?= htmlspecialchars($mut['satuan']); ?>
-                        </td>
-                        <td class="py-3 px-4 text-[#64756D]"><?= htmlspecialchars($mut['keterangan'] ?: '-'); ?></td>
-                    </tr>
-                    <?php 
-                        endwhile;
-                    else:
-                    ?>
-                    <tr>
-                        <td colspan="6" class="py-8 text-center text-[#64756D]">Tidak ada catatan mutasi obat pada rentang tanggal ini.</td>
-                    </tr>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        <?php endif; ?>
-    </div>
-
-    <!-- TANDA TANGAN DI DALAM PRATINJAU DOKUMEN -->
-    <div class="mt-8 pt-6 border-t border-slate-200 flex flex-col sm:flex-row justify-between items-center sm:items-start text-xs text-slate-800 gap-6">
-        <div class="text-center w-64">
-            <p class="text-slate-500">Mengetahui,</p>
-            <p class="font-bold text-[#0B3D2E]">Pimpinan Poskestren Al-Bahjah</p>
-            <div class="h-16 flex items-center justify-center">
-                <span class="text-[9px] text-slate-400 border border-dashed border-slate-200 px-3 py-1 rounded">
-                    (Stempel Poskestren)
-                </span>
-            </div>
-            <p class="font-bold underline text-slate-900">Ust. H. Ahmad Fauzi, S.Pd.I</p>
-            <p class="text-[9.5px] text-slate-500">NIP: 2018-AB-BGR-004</p>
-        </div>
-
-        <div class="text-center w-64">
-            <p class="text-slate-500">Bogor, <?= tgl_indo(date('Y-m-d'), false); ?></p>
-            <p class="font-bold text-[#0B3D2E]">Dokter / Penanggung Jawab Medis</p>
-            <div class="h-16 flex items-center justify-center">
-                <span class="text-[9px] text-slate-400 border border-dashed border-slate-200 px-3 py-1 rounded">
-                    (Paraf Medis)
-                </span>
-            </div>
-            <p class="font-bold underline text-slate-900"><?= htmlspecialchars($_SESSION['nama_lengkap'] ?? 'dr. Penanggung Jawab Medis'); ?></p>
-            <p class="text-[9.5px] text-slate-500">SIP/STR: 446/1829/STR-DOK/BGR</p>
-        </div>
-    </div>
-</div>
-
-<!-- SECTION STATISTIK KESEHATAN TERTINGGI (TOP 5) -->
-<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-    <!-- Top 5 Diagnosa Terbanyak -->
-    <div class="card p-5">
-        <h4 class="font-extrabold text-[#0B3D2E] text-xs uppercase tracking-wider mb-3">🩺 5 Diagnosis Terbanyak Santri</h4>
-        <div class="space-y-2 text-xs">
-            <?php 
-            if ($res_top_diag && $res_top_diag->num_rows > 0):
-                while ($td = $res_top_diag->fetch_assoc()):
-            ?>
-            <div class="p-2.5 rounded-xl bg-[#f0f4f2] border border-[#DCE7E0] flex items-center justify-between">
-                <span class="font-semibold text-[#182923]"><?= htmlspecialchars($td['diagnosa_dokter']); ?></span>
-                <span class="font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px]"><?= $td['jml']; ?> kasus</span>
-            </div>
-            <?php 
-                endwhile;
-            else:
-            ?>
-            <p class="text-[11px] text-[#64756D]">Belum ada data diagnosis tercatat pada periode ini.</p>
-            <?php endif; ?>
-        </div>
-    </div>
-
-    <!-- Top 5 Obat Terpakai -->
-    <div class="card p-5">
-        <h4 class="font-extrabold text-[#0B3D2E] text-xs uppercase tracking-wider mb-3">💊 5 Obat Paling Banyak Diresepkan</h4>
-        <div class="space-y-2 text-xs">
-            <?php 
-            if ($res_top_obat && $res_top_obat->num_rows > 0):
-                while ($to = $res_top_obat->fetch_assoc()):
-            ?>
-            <div class="p-2.5 rounded-xl bg-[#f0f4f2] border border-[#DCE7E0] flex items-center justify-between">
-                <span class="font-semibold text-[#182923]"><?= htmlspecialchars($to['nama_obat']); ?></span>
-                <span class="font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px]"><?= $to['total_keluar']; ?> <?= htmlspecialchars($to['satuan']); ?></span>
-            </div>
-            <?php 
-                endwhile;
-            else:
-            ?>
-            <p class="text-[11px] text-[#64756D]">Belum ada resep obat selesai pada periode ini.</p>
-            <?php endif; ?>
-        </div>
-    </div>
+<!-- PRATINJAU LEMBAR LAPORAN RESMI A4 -->
+<div class="mb-6 overflow-x-auto pb-2">
+    <?php render_dokumen_laporan_resmi($doc_context); ?>
 </div>
 
 <?php require_once 'footer.php'; ?>
