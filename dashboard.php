@@ -14,12 +14,37 @@ if ($user_role === 'santri_wali') {
 }
 
 $hari_ini = date('Y-m-d');
+ensure_rujukan_table($conn);
+
+// Handler: Update Status Rujukan dari Dashboard Admin
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'update_rujukan_status') {
+    $kunj_id        = (int)($_POST['kunjungan_id'] ?? 0);
+    $status_rujukan = trim($_POST['status_rujukan'] ?? 'Dirujuk');
+    if ($kunj_id > 0) {
+        $stmt_rj = $conn->prepare("UPDATE rujukan_faskes SET status_rujukan = ? WHERE kunjungan_id = ?");
+        if ($stmt_rj) {
+            $stmt_rj->bind_param("si", $status_rujukan, $kunj_id);
+            $stmt_rj->execute();
+        }
+        if ($status_rujukan === 'Selesai / Kembali ke Pesantren') {
+            $stmt_k = $conn->prepare("UPDATE kunjungan_sakit SET status_antrean = 'selesai', tanggal_selesai = NOW() WHERE id = ?");
+            if ($stmt_k) {
+                $stmt_k->bind_param("i", $kunj_id);
+                $stmt_k->execute();
+            }
+        }
+        set_flash('success', "Status rujukan pasien berhasil diperbarui menjadi '{$status_rujukan}'.");
+        header("Location: dashboard.php#panel-rujukan");
+        exit();
+    }
+}
 
 $tot_kunjungan    = $conn->query("SELECT COUNT(*) as c FROM kunjungan_sakit WHERE DATE(tanggal_berobat) = '$hari_ini'")->fetch_assoc()['c'];
 $p1_count         = $conn->query("SELECT COUNT(*) as c FROM kunjungan_sakit WHERE status_antrean IN ('menunggu_triase','pemeriksaan') AND (tingkat_prioritas = 'P1_Gawat_Darurat' OR skor_saw_akhir >= 0.80)")->fetch_assoc()['c'];
 $p2_count         = $conn->query("SELECT COUNT(*) as c FROM kunjungan_sakit WHERE status_antrean IN ('menunggu_triase','pemeriksaan') AND (tingkat_prioritas = 'P2_Mendesak' OR (skor_saw_akhir >= 0.50 AND skor_saw_akhir < 0.80))")->fetch_assoc()['c'];
 $p3_count         = $conn->query("SELECT COUNT(*) as c FROM kunjungan_sakit WHERE status_antrean IN ('menunggu_triase','pemeriksaan') AND (tingkat_prioritas = 'P3_Biasa' AND skor_saw_akhir < 0.50)")->fetch_assoc()['c'];
 $rawat_inap_count = $conn->query("SELECT COUNT(*) as c FROM rawat_inap WHERE status_rawat = 'Dirawat'")->fetch_assoc()['c'];
+$rujukan_count    = $conn->query("SELECT COUNT(DISTINCT k.id) as c FROM kunjungan_sakit k LEFT JOIN pemeriksaan_klinis pk ON pk.kunjungan_id = k.id LEFT JOIN rujukan_faskes rf ON rf.kunjungan_id = k.id WHERE (pk.rekomendasi_rawat = 'Rujuk RS' OR k.status_antrean = 'rujuk_faskes' OR rf.id IS NOT NULL) AND k.status_antrean != 'selesai'")->fetch_assoc()['c'] ?? 0;
 $stok_kritis      = $conn->query("SELECT COUNT(*) as c FROM obat WHERE stok_sekarang <= stok_minimal")->fetch_assoc()['c'];
 $sembuh_hari_ini  = $conn->query("SELECT COUNT(*) as c FROM kunjungan_sakit WHERE status_antrean = 'selesai' AND (DATE(tanggal_selesai) = '$hari_ini' OR DATE(tanggal_berobat) = '$hari_ini')")->fetch_assoc()['c'];
 $sembuh_total     = $conn->query("SELECT COUNT(*) as c FROM kunjungan_sakit WHERE status_antrean = 'selesai'")->fetch_assoc()['c'];
@@ -29,6 +54,22 @@ $res_antrean = $conn->query(
      FROM kunjungan_sakit k JOIN santri s ON k.santri_id = s.id
      WHERE k.status_antrean IN ('menunggu_triase','pemeriksaan')
      ORDER BY CASE WHEN k.tingkat_prioritas='P1_Gawat_Darurat' THEN 1 ELSE 2 END, k.skor_saw_akhir DESC, k.id ASC"
+);
+
+$res_rujukan = $conn->query(
+    "SELECT k.id, k.no_antrean, k.tanggal_berobat, k.keluhan_utama, k.status_antrean,
+            k.tingkat_prioritas, k.skor_saw_akhir, k.dokter_pemeriksa,
+            s.nama_lengkap, s.nis, s.kamar_asrama,
+            pk.diagnosa_dokter, pk.rekomendasi_rawat,
+            rf.no_rujukan, rf.faskes_tujuan, rf.poli_tujuan, rf.alasan_rujukan, rf.pendamping, rf.status_rujukan,
+            u.nama_lengkap AS nama_pemeriksa
+     FROM kunjungan_sakit k
+     JOIN santri s ON k.santri_id = s.id
+     LEFT JOIN pemeriksaan_klinis pk ON pk.kunjungan_id = k.id
+     LEFT JOIN rujukan_faskes rf ON rf.kunjungan_id = k.id
+     LEFT JOIN users u ON pk.petugas_id = u.id
+     WHERE (pk.rekomendasi_rawat = 'Rujuk RS' OR k.status_antrean = 'rujuk_faskes' OR rf.id IS NOT NULL)
+     ORDER BY k.tanggal_berobat DESC, k.id DESC LIMIT 10"
 );
 
 $res_sembuh = $conn->query(
@@ -90,7 +131,7 @@ $res_obat = $conn->query(
 </div>
 
 <!-- STAT CARDS -->
-<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mb-6">
+<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 mb-6">
     <?php
     $stats = [
         ['label' => 'Kunjungan Hari Ini', 'value' => $tot_kunjungan,    'sub' => 'santri',           'color' => '#0B3D2E', 'border' => ''],
@@ -99,6 +140,7 @@ $res_obat = $conn->query(
         ['label' => 'P2 — Mendesak',       'value' => $p2_count,         'sub' => 'dalam pantau',      'color' => '#b45309', 'border' => 'border-amber-200'],
         ['label' => 'P3 — Biasa',          'value' => $p3_count,         'sub' => 'kondisi stabil',    'color' => '#16845B', 'border' => ''],
         ['label' => 'Rawat Inap',          'value' => $rawat_inap_count, 'sub' => 'bed terisi',        'color' => '#0B3D2E', 'border' => ''],
+        ['label' => 'Rujukan RS',          'value' => $rujukan_count,    'sub' => 'dirujuk aktif',     'color' => $rujukan_count > 0 ? '#991B1B' : '#0B3D2E', 'border' => $rujukan_count > 0 ? 'border-red-200 bg-red-50/20' : ''],
         ['label' => 'Stok Kritis',         'value' => $stok_kritis,      'sub' => 'item obat',         'color' => $stok_kritis > 0 ? '#D64545' : '#0B3D2E', 'border' => $stok_kritis > 0 ? 'border-red-200' : ''],
     ];
     foreach ($stats as $s):
@@ -262,6 +304,89 @@ $res_obat = $conn->query(
                         <tr>
                             <td colspan="7" class="px-4 py-8 text-center text-sm text-gray-400">
                                 Belum ada data santri yang dinyatakan sembuh.
+                            </td>
+                        </tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TABEL MONITORING RUJUKAN RUMAH SAKIT / FASKES LANJUTAN -->
+        <div id="panel-rujukan" class="card">
+            <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between flex-wrap gap-2">
+                <div>
+                    <h2 class="text-sm font-bold text-[#0B3D2E]">Daftar Rujukan Rumah Sakit / Faskes Lanjutan</h2>
+                    <p class="text-xs text-gray-400 mt-0.5">Pemantauan santri yang dirujuk ke rumah sakit atau klinik mitra</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a href="laporan.php?jenis=rujukan" class="text-xs font-semibold text-[#16845B] hover:underline">
+                        Laporan Rujukan →
+                    </a>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="bg-gray-50 text-xs text-gray-500 font-semibold border-b border-gray-100">
+                            <th class="px-4 py-3 text-left">No. Rujukan</th>
+                            <th class="px-4 py-3 text-left">Santri</th>
+                            <th class="px-4 py-3 text-left">Diagnosis &amp; Indikasi</th>
+                            <th class="px-4 py-3 text-left">Faskes &amp; Poli Tujuan</th>
+                            <th class="px-4 py-3 text-center">Status Rujukan</th>
+                            <th class="px-4 py-3 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        <?php if ($res_rujukan && $res_rujukan->num_rows > 0):
+                            while ($rj = $res_rujukan->fetch_assoc()):
+                                $no_rjk = $rj['no_rujukan'] ?: $rj['no_antrean'];
+                                $st_rjk = $rj['status_rujukan'] ?: ($rj['status_antrean'] === 'selesai' ? 'Selesai / Kembali ke Pesantren' : 'Dirujuk');
+                        ?>
+                        <tr class="hover:bg-gray-50 transition">
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <div class="font-mono font-bold text-xs text-[#991B1B]"><?= htmlspecialchars($no_rjk); ?></div>
+                                <div class="text-[11px] text-gray-400"><?= tgl_indo($rj['tanggal_berobat'], true); ?></div>
+                            </td>
+                            <td class="px-4 py-3">
+                                <div class="font-semibold text-gray-800 text-xs"><?= htmlspecialchars($rj['nama_lengkap']); ?></div>
+                                <div class="text-[11px] text-gray-400"><?= htmlspecialchars($rj['nis']); ?> &bull; <?= htmlspecialchars($rj['kamar_asrama']); ?></div>
+                            </td>
+                            <td class="px-4 py-3 max-w-[200px]">
+                                <div class="text-xs font-medium text-[#0B3D2E]"><?= htmlspecialchars(($rj['diagnosa_dokter'] && $rj['diagnosa_dokter'] !== '-') ? $rj['diagnosa_dokter'] : $rj['keluhan_utama']); ?></div>
+                                <?php if (!empty($rj['alasan_rujukan'])): ?>
+                                <div class="text-[11px] text-gray-500 truncate" title="<?= htmlspecialchars($rj['alasan_rujukan']); ?>"><?= htmlspecialchars($rj['alasan_rujukan']); ?></div>
+                                <?php endif; ?>
+                            </td>
+                            <td class="px-4 py-3">
+                                <div class="text-xs font-bold text-gray-800"><?= htmlspecialchars($rj['faskes_tujuan'] ?: 'Rumah Sakit Rujukan'); ?></div>
+                                <div class="text-[11px] text-gray-500"><?= htmlspecialchars($rj['poli_tujuan'] ?: 'IGD / Umum'); ?></div>
+                            </td>
+                            <td class="px-4 py-3 text-center">
+                                <?php if (!empty($rj['no_rujukan'])): ?>
+                                <form method="POST" action="dashboard.php" class="inline-flex items-center gap-1">
+                                    <input type="hidden" name="action" value="update_rujukan_status">
+                                    <input type="hidden" name="kunjungan_id" value="<?= (int)$rj['id']; ?>">
+                                    <select name="status_rujukan" onchange="this.form.submit()" class="text-[11px] font-semibold px-2 py-1 rounded border border-gray-200 bg-white text-gray-700 cursor-pointer">
+                                        <?php foreach (['Dirujuk', 'Dalam Penanganan', 'Selesai / Kembali ke Pesantren'] as $opt_rj): ?>
+                                        <option value="<?= $opt_rj; ?>" <?= $st_rjk === $opt_rj ? 'selected' : ''; ?>><?= $opt_rj; ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </form>
+                                <?php else: ?>
+                                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-red-100 text-red-800">Dirujuk</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="px-4 py-3 text-right whitespace-nowrap">
+                                <a href="rekam_medis_admin.php?detail_id=<?= (int)$rj['id']; ?>" class="text-xs font-semibold text-[#16845B] hover:underline">
+                                    Detail EMR →
+                                </a>
+                            </td>
+                        </tr>
+                        <?php endwhile; else: ?>
+                        <tr>
+                            <td colspan="6" class="px-4 py-8 text-center text-xs text-gray-400">
+                                Belum ada santri yang dirujuk ke rumah sakit atau faskes lanjutan.
                             </td>
                         </tr>
                         <?php endif; ?>

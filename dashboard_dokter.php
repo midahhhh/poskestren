@@ -36,6 +36,79 @@ $user_role_label  = 'Dokter Pemeriksa / SIP Terdaftar';
 $logo_target_url  = 'dashboard_dokter.php';
 
 $hari_ini = date('Y-m-d');
+ensure_rujukan_table($conn);
+
+// ════════════════════════════════════════════════════════════════════
+// HANDLER: PENETAPAN RUJUKAN RS CEPAT OLEH DOKTER
+// ════════════════════════════════════════════════════════════════════
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action']) && $_POST['action'] === 'simpan_rujukan_cepat') {
+    $kunjungan_id   = (int)($_POST['kunjungan_id'] ?? 0);
+    $faskes_tujuan  = trim($_POST['faskes_tujuan'] ?? '');
+    $poli_tujuan    = trim($_POST['poli_tujuan'] ?? 'IGD / Poli Umum');
+    $diagnosa_kerja = trim($_POST['diagnosa_dokter'] ?? '');
+    $alasan_rujukan = trim($_POST['alasan_rujukan'] ?? '');
+    $pendamping     = trim($_POST['pendamping'] ?? 'Petugas Medis / Musyrif Asrama');
+    $nama_dokter    = !empty($user_name) ? $user_name : 'Dokter Poskestren';
+
+    if ($kunjungan_id > 0 && !empty($faskes_tujuan)) {
+        $conn->begin_transaction();
+        try {
+            // 1. Pastikan pemeriksaan_klinis tercatat dengan rekomendasi 'Rujuk RS'
+            $cek_pk = $conn->prepare("SELECT id, diagnosa_dokter FROM pemeriksaan_klinis WHERE kunjungan_id = ? LIMIT 1");
+            $cek_pk->bind_param("i", $kunjungan_id);
+            $cek_pk->execute();
+            $res_pk = $cek_pk->get_result();
+            $dx_final = $diagnosa_kerja ?: 'Kondisi memerlukan evaluasi Faskes Lanjutan';
+
+            if ($res_pk->num_rows > 0) {
+                $pk_row = $res_pk->fetch_assoc();
+                $dx_save = !empty($diagnosa_kerja) ? $diagnosa_kerja : ($pk_row['diagnosa_dokter'] ?: $dx_final);
+                $st_pk = $conn->prepare("UPDATE pemeriksaan_klinis SET petugas_id = ?, diagnosa_dokter = ?, rekomendasi_rawat = 'Rujuk RS' WHERE id = ?");
+                $st_pk->bind_param("isi", $user_id, $dx_save, $pk_row['id']);
+                $st_pk->execute();
+            } else {
+                $tindakan_def = "Stabilisasi awal & pengiriman rujukan ke {$faskes_tujuan}";
+                $st_pk = $conn->prepare("INSERT INTO pemeriksaan_klinis (kunjungan_id, petugas_id, diagnosa_dokter, tindakan_pertama, rekomendasi_rawat) VALUES (?, ?, ?, ?, 'Rujuk RS')");
+                $st_pk->bind_param("iiss", $kunjungan_id, $user_id, $dx_final, $tindakan_def);
+                $st_pk->execute();
+            }
+
+            // 2. Update status antrean menjadi 'rujuk_faskes'
+            $catatan_rj = "Rujukan RS ke {$faskes_tujuan} ({$poli_tujuan}). Diagnosis: {$dx_final}.";
+            $st_kj = $conn->prepare("UPDATE kunjungan_sakit SET status_antrean = 'rujuk_faskes', catatan_dokter = ?, dokter_pemeriksa = ? WHERE id = ?");
+            $st_kj->bind_param("ssi", $catatan_rj, $nama_dokter, $kunjungan_id);
+            $st_kj->execute();
+
+            // 3. Simpan/update ke tabel rujukan_faskes
+            $no_rujukan = 'RJK-' . date('Ymd') . '-' . str_pad((string)$kunjungan_id, 4, '0', STR_PAD_LEFT);
+            $alasan_save = $alasan_rujukan ?: 'Memerlukan pemeriksaan lanjutan dan penanganan dokter spesialis.';
+            $cek_rjk = $conn->prepare("SELECT id FROM rujukan_faskes WHERE kunjungan_id = ? LIMIT 1");
+            $cek_rjk->bind_param("i", $kunjungan_id);
+            $cek_rjk->execute();
+            $res_rjk = $cek_rjk->get_result();
+            if ($res_rjk->num_rows > 0) {
+                $rjk_id = (int)$res_rjk->fetch_assoc()['id'];
+                $st_rj = $conn->prepare("UPDATE rujukan_faskes SET faskes_tujuan = ?, poli_tujuan = ?, alasan_rujukan = ?, pendamping = ?, status_rujukan = 'Dirujuk', petugas_id = ? WHERE id = ?");
+                $st_rj->bind_param("ssssii", $faskes_tujuan, $poli_tujuan, $alasan_save, $pendamping, $user_id, $rjk_id);
+                $st_rj->execute();
+            } else {
+                $st_rj = $conn->prepare("INSERT INTO rujukan_faskes (kunjungan_id, no_rujukan, faskes_tujuan, poli_tujuan, alasan_rujukan, pendamping, status_rujukan, petugas_id) VALUES (?, ?, ?, ?, ?, ?, 'Dirujuk', ?)");
+                $st_rj->bind_param("isssssi", $kunjungan_id, $no_rujukan, $faskes_tujuan, $poli_tujuan, $alasan_save, $pendamping, $user_id);
+                $st_rj->execute();
+            }
+
+            $conn->commit();
+            set_flash('success', "Rujukan medis ke {$faskes_tujuan} berhasil dicatat (No. {$no_rujukan}).");
+        } catch (Exception $e) {
+            $conn->rollback();
+            set_flash('error', "Gagal memproses rujukan: " . $e->getMessage());
+        }
+    } else {
+        set_flash('error', "Nama Rumah Sakit / Faskes tujuan wajib diisi.");
+    }
+    header("Location: dashboard_dokter.php#panel-rujukan");
+    exit();
+}
 
 // ════════════════════════════════════════════════════════════════════
 // HANDLER: PENETAPAN PASIEN SEMBUH / SELESAI OLEH DOKTER
@@ -77,6 +150,7 @@ $p1_count        = $conn->query("SELECT COUNT(*) c FROM kunjungan_sakit WHERE st
 $p2_count        = $conn->query("SELECT COUNT(*) c FROM kunjungan_sakit WHERE status_antrean IN ('menunggu_triase','pemeriksaan') AND (tingkat_prioritas='P2_Mendesak' OR (skor_saw_akhir >= 0.50 AND skor_saw_akhir < 0.80))")->fetch_assoc()['c'];
 $p3_count        = $conn->query("SELECT COUNT(*) c FROM kunjungan_sakit WHERE status_antrean IN ('menunggu_triase','pemeriksaan') AND (tingkat_prioritas='P3_Biasa' AND skor_saw_akhir < 0.50)")->fetch_assoc()['c'];
 $rawat_inap      = $conn->query("SELECT COUNT(*) c FROM rawat_inap WHERE status_rawat = 'Dirawat'")->fetch_assoc()['c'];
+$rujukan_aktif   = $conn->query("SELECT COUNT(DISTINCT k.id) c FROM kunjungan_sakit k LEFT JOIN pemeriksaan_klinis pk ON pk.kunjungan_id = k.id LEFT JOIN rujukan_faskes rf ON rf.kunjungan_id = k.id WHERE (pk.rekomendasi_rawat = 'Rujuk RS' OR k.status_antrean = 'rujuk_faskes' OR rf.id IS NOT NULL) AND k.status_antrean != 'selesai'")->fetch_assoc()['c'] ?? 0;
 $sembuh_hari_ini = $conn->query("SELECT COUNT(*) c FROM kunjungan_sakit WHERE status_antrean = 'selesai' AND (DATE(tanggal_selesai) = '$hari_ini' OR DATE(tanggal_berobat) = '$hari_ini')")->fetch_assoc()['c'];
 
 // Pasien Aktif dalam Antrean Medis (Menunggu Pemeriksaan Dokter)
@@ -110,6 +184,21 @@ $res_sembuh = $conn->query(
      WHERE k.status_antrean = 'selesai'
      AND (DATE(k.tanggal_selesai) = '$hari_ini' OR DATE(k.tanggal_berobat) = '$hari_ini')
      ORDER BY k.tanggal_selesai DESC, k.id DESC LIMIT 15"
+);
+
+// Daftar Pasien Rujukan RS / Faskes Lanjutan
+$res_rujukan_dok = $conn->query(
+    "SELECT k.id as kunjungan_id, k.no_antrean, k.keluhan_utama, k.tanggal_berobat,
+            k.status_antrean, k.dokter_pemeriksa,
+            s.nama_lengkap, s.nis, s.kamar_asrama, s.kompleks_asrama,
+            pk.diagnosa_dokter, pk.rekomendasi_rawat,
+            rf.no_rujukan, rf.faskes_tujuan, rf.poli_tujuan, rf.alasan_rujukan, rf.pendamping, rf.status_rujukan
+     FROM kunjungan_sakit k
+     JOIN santri s ON k.santri_id = s.id
+     LEFT JOIN pemeriksaan_klinis pk ON pk.kunjungan_id = k.id
+     LEFT JOIN rujukan_faskes rf ON rf.kunjungan_id = k.id
+     WHERE (pk.rekomendasi_rawat = 'Rujuk RS' OR k.status_antrean = 'rujuk_faskes' OR rf.id IS NOT NULL)
+     ORDER BY k.tanggal_berobat DESC, k.id DESC LIMIT 15"
 );
 ?>
 <!DOCTYPE html>
@@ -185,6 +274,9 @@ $res_sembuh = $conn->query(
                     <a href="rekam_medis.php" class="px-3 py-2 rounded-lg hover:text-[#0B3D2E] hover:bg-slate-100 transition">
                         Rekam Medis (EMR)
                     </a>
+                    <a href="laporan.php?jenis=rujukan" class="px-3 py-2 rounded-lg hover:text-[#0B3D2E] hover:bg-slate-100 transition">
+                        Laporan Rujukan
+                    </a>
                     
                     <a href="index.php" class="px-3 py-2 rounded-lg hover:text-[#0B3D2E] hover:bg-slate-100 transition">
                         Beranda Publik
@@ -224,6 +316,9 @@ $res_sembuh = $conn->query(
             </a>
             <a href="rekam_medis.php" class="block px-3 py-2 rounded-lg text-[#64756D] hover:bg-slate-100 font-semibold text-xs">
                 Rekam Medis (EMR)
+            </a>
+            <a href="laporan.php?jenis=rujukan" class="block px-3 py-2 rounded-lg text-[#64756D] hover:bg-slate-100 font-semibold text-xs">
+                Laporan Rujukan
             </a>
             <a href="index.php" class="block px-3 py-2 rounded-lg text-[#64756D] hover:bg-slate-100 font-semibold text-xs">
                 Beranda Publik
@@ -330,9 +425,9 @@ $res_sembuh = $conn->query(
         <?php endif; ?>
 
         <!-- ============================================================== -->
-        <!-- 4 CLINICAL KEY METRICS                                         -->
+        <!-- 5 CLINICAL KEY METRICS                                         -->
         <!-- ============================================================== -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
             <div class="card-panel p-3.5">
                 <div class="text-[11px] font-semibold text-[#64756D] uppercase">Menunggu Pemeriksaan</div>
                 <div class="text-2xl font-bold mt-1 text-[#0B3D2E] mono-num"><?= $res_pasien ? $res_pasien->num_rows : 0; ?></div>
@@ -349,13 +444,19 @@ $res_sembuh = $conn->query(
                 <div class="text-[11px] text-[#64756D] mt-0.5">Kamar Rawat Poskestren</div>
             </div>
 
+            <a href="#panel-rujukan" class="card-panel p-3.5 hover:border-red-300 transition block">
+                <div class="text-[11px] font-semibold text-[#64756D] uppercase">Rujukan RS / Faskes</div>
+                <div class="text-2xl font-bold mt-1 <?= $rujukan_aktif > 0 ? 'text-[#991B1B]' : 'text-[#0B3D2E]'; ?> mono-num"><?= $rujukan_aktif; ?></div>
+                <div class="text-[11px] text-[#64756D] mt-0.5">Dirujuk ke faskes lanjutan</div>
+            </a>
+
             <div class="card-panel p-3.5">
                 <div class="text-[11px] font-semibold text-[#64756D] uppercase">Selesai / Sembuh Hari Ini</div>
                 <div class="text-2xl font-bold mt-1 text-[#16845B] mono-num"><?= $sembuh_hari_ini; ?></div>
                 <div class="text-[11px] text-[#64756D] mt-0.5">Kembali ke asrama & KBM</div>
             </div>
 
-            <div class="card-panel p-3.5">
+            <div class="card-panel p-3.5 col-span-2 md:col-span-1">
                 <div class="text-[11px] font-semibold text-[#64756D] uppercase">Total Registrasi Hari Ini</div>
                 <div class="text-2xl font-bold mt-1 text-[#182923] mono-num"><?= $tot_hari; ?></div>
                 <div class="text-[11px] text-[#64756D] mt-0.5">Semua tingkat triase</div>
@@ -446,11 +547,16 @@ $res_sembuh = $conn->query(
                                 <?= badge_triase($p['tingkat_prioritas'], $p['skor_saw_akhir']); ?>
                             </td>
                             <td class="py-2.5 px-3 text-right">
-                                <div class="inline-flex items-center gap-1.5">
+                                <div class="inline-flex items-center gap-1.5 flex-wrap justify-end">
                                     <a href="rekam_medis.php?kunjungan_id=<?= $p['kunjungan_id']; ?>&action=periksa" 
                                        class="px-2.5 py-1.5 rounded bg-[#0B3D2E] hover:bg-[#16845B] text-white font-semibold text-xs transition">
                                         Periksa (SOAP)
                                     </a>
+                                    <button type="button"
+                                            onclick="bukaModalRujuk(<?= $p['kunjungan_id']; ?>, '<?= addslashes($p['nama_lengkap']); ?>', '<?= addslashes($p['nis']); ?>', '<?= addslashes($p['diagnosa_dokter'] ?: $p['keluhan_utama']); ?>')"
+                                            class="px-2.5 py-1.5 rounded border border-red-200 bg-red-50/70 hover:bg-red-100 text-[#991B1B] font-semibold text-xs transition">
+                                        Rujuk RS
+                                    </button>
                                     <button type="button" 
                                             onclick="bukaModalSembuh(<?= $p['kunjungan_id']; ?>, '<?= addslashes($p['nama_lengkap']); ?>', '<?= addslashes($p['nis']); ?>', '<?= addslashes($p['keluhan_utama']); ?>')"
                                             class="px-2.5 py-1.5 rounded border border-[#DCE7E0] hover:bg-emerald-50 text-[#16845B] font-semibold text-xs transition">
@@ -531,6 +637,84 @@ $res_sembuh = $conn->query(
             <?php endif; ?>
         </div>
 
+        <!-- ============================================================== -->
+        <!-- TABEL DAFTAR PASIEN RUJUKAN RUMAH SAKIT / FASKES LANJUTAN      -->
+        <!-- ============================================================== -->
+        <div id="panel-rujukan" class="card-panel p-4 space-y-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#DCE7E0] gap-2">
+                <div>
+                    <h2 class="font-bold text-sm text-[#0B3D2E]">Daftar Pasien Rujukan Rumah Sakit / Faskes Lanjutan</h2>
+                    <p class="text-xs text-[#64756D]">Santri yang memerlukan penanganan medis lanjut di RS atau klinik rujukan.</p>
+                </div>
+                <a href="laporan.php?jenis=rujukan" class="text-xs font-semibold text-[#16845B] hover:text-[#0B3D2E] hover:underline whitespace-nowrap">
+                    Rekap &amp; Cetak Laporan Rujukan →
+                </a>
+            </div>
+
+            <?php if ($res_rujukan_dok && $res_rujukan_dok->num_rows > 0): ?>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead>
+                        <tr class="bg-[#F5F8F6] text-[#0B3D2E] font-bold border-b border-[#DCE7E0]">
+                            <th class="py-2.5 px-3">No. Rujukan &amp; Tgl</th>
+                            <th class="py-2.5 px-3">Identitas Santri</th>
+                            <th class="py-2.5 px-3">Diagnosis Kerja</th>
+                            <th class="py-2.5 px-3">Faskes &amp; Poli Tujuan</th>
+                            <th class="py-2.5 px-3">Alasan &amp; Pendamping</th>
+                            <th class="py-2.5 px-3 text-center">Status</th>
+                            <th class="py-2.5 px-3 text-right">Surat Rujukan</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#DCE7E0] text-[#182923]">
+                        <?php while ($rj = $res_rujukan_dok->fetch_assoc()):
+                            $no_rjk = $rj['no_rujukan'] ?: $rj['no_antrean'];
+                            $st_rjk = $rj['status_rujukan'] ?: ($rj['status_antrean'] === 'selesai' ? 'Selesai / Kembali ke Pesantren' : 'Dirujuk');
+                        ?>
+                        <tr class="hover:bg-slate-50/70 transition">
+                            <td class="py-2.5 px-3">
+                                <span class="mono-num font-bold text-[#991B1B] block"><?= htmlspecialchars($no_rjk); ?></span>
+                                <span class="text-[10px] text-[#64756D]"><?= date('d/m/Y H:i', strtotime($rj['tanggal_berobat'])); ?> WIB</span>
+                            </td>
+                            <td class="py-2.5 px-3">
+                                <div class="font-bold text-[#0B3D2E]"><?= htmlspecialchars($rj['nama_lengkap']); ?></div>
+                                <span class="mono-num text-[10px] text-[#64756D]"><?= htmlspecialchars($rj['nis']); ?> • <?= htmlspecialchars($rj['kamar_asrama'] ?? '-'); ?></span>
+                            </td>
+                            <td class="py-2.5 px-3 font-medium text-[#182923]">
+                                <?= htmlspecialchars(($rj['diagnosa_dokter'] && $rj['diagnosa_dokter'] !== '-') ? $rj['diagnosa_dokter'] : $rj['keluhan_utama']); ?>
+                            </td>
+                            <td class="py-2.5 px-3">
+                                <div class="font-bold text-[#991B1B]"><?= htmlspecialchars($rj['faskes_tujuan'] ?: 'Rumah Sakit Rujukan'); ?></div>
+                                <span class="text-[10px] text-[#64756D]"><?= htmlspecialchars($rj['poli_tujuan'] ?: 'IGD / Umum'); ?></span>
+                            </td>
+                            <td class="py-2.5 px-3 max-w-[240px] text-[11px] text-[#64756D]">
+                                <div class="text-[#182923]"><?= htmlspecialchars($rj['alasan_rujukan'] ?: 'Penanganan spesialis / pemeriksaan lanjutan'); ?></div>
+                                <?php if (!empty($rj['pendamping'])): ?>
+                                <div class="text-[10px] mt-0.5">Pendamping: <?= htmlspecialchars($rj['pendamping']); ?></div>
+                                <?php endif; ?>
+                            </td>
+                            <td class="py-2.5 px-3 text-center">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold border <?= $st_rjk === 'Selesai / Kembali ke Pesantren' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-red-50 text-red-800 border-red-200'; ?>">
+                                    <?= htmlspecialchars($st_rjk); ?>
+                                </span>
+                            </td>
+                            <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                                <a href="rekam_medis.php?kunjungan_id=<?= (int)$rj['kunjungan_id']; ?>&action=lihat"
+                                   class="px-2.5 py-1 rounded bg-[#0B3D2E] hover:bg-[#16845B] text-white font-semibold text-[11px] transition inline-block">
+                                    Surat Rujukan →
+                                </a>
+                            </td>
+                        </tr>
+                        <?php endwhile; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php else: ?>
+            <div class="py-6 text-center text-[#64756D]">
+                <p class="text-xs">Belum ada catatan rujukan pasien ke rumah sakit atau faskes lanjutan.</p>
+            </div>
+            <?php endif; ?>
+        </div>
+
     </main>
 
     <!-- ============================================================== -->
@@ -545,6 +729,70 @@ $res_sembuh = $conn->query(
             <div>&copy; <?= date('Y'); ?> Lembaga Pengembangan Dakwah Al-Bahjah.</div>
         </div>
     </footer>
+
+    <!-- ============================================================== -->
+    <!-- MODAL RUJUKAN RS CEPAT                                         -->
+    <!-- ============================================================== -->
+    <div id="modal-rujuk" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-4 border border-[#DCE7E0] shadow-xl">
+            <div class="flex items-center justify-between pb-2.5 border-b border-[#DCE7E0]">
+                <h3 class="font-bold text-sm text-[#991B1B]">Rujuk Santri ke Rumah Sakit / Faskes</h3>
+                <button type="button" onclick="tutupModalRujuk()" class="text-[#64756D] hover:text-black font-bold">&times;</button>
+            </div>
+
+            <form method="POST" action="dashboard_dokter.php" class="space-y-3 text-xs">
+                <input type="hidden" name="action" value="simpan_rujukan_cepat">
+                <input type="hidden" name="kunjungan_id" id="rujuk-kunjungan-id">
+
+                <div class="p-3 rounded-lg bg-[#F5F8F6] border border-[#DCE7E0] space-y-0.5">
+                    <span class="text-[10px] uppercase font-bold text-[#64756D]">Identitas Santri:</span>
+                    <div class="font-bold text-[#0B3D2E] text-sm" id="rujuk-nama-santri">-</div>
+                    <div class="text-[11px] text-[#64756D]">NIS: <span id="rujuk-nis" class="mono-num font-semibold text-[#182923]">-</span></div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-[#0B3D2E] mb-1">Rumah Sakit / Faskes Tujuan *</label>
+                    <input type="text" name="faskes_tujuan" required placeholder="Contoh: RSUD Ciawi / RS PMI Bogor"
+                           class="w-full p-2 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] text-xs">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block font-semibold text-[#0B3D2E] mb-1">Poli / Unit Tujuan</label>
+                        <input type="text" name="poli_tujuan" value="IGD / Poli Umum"
+                               class="w-full p-2 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] text-xs">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-[#0B3D2E] mb-1">Pendamping</label>
+                        <input type="text" name="pendamping" value="Petugas Medis / Musyrif"
+                               class="w-full p-2 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] text-xs">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-[#0B3D2E] mb-1">Diagnosis Kerja *</label>
+                    <input type="text" name="diagnosa_dokter" id="rujuk-diagnosa" required
+                           class="w-full p-2 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] text-xs">
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-[#0B3D2E] mb-1">Alasan / Indikasi Rujukan *</label>
+                    <textarea name="alasan_rujukan" rows="2" required
+                              class="w-full p-2 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] text-xs"
+                              placeholder="Contoh: Memerlukan pemeriksaan laboratorium/penunjang dan evaluasi spesialis..."></textarea>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="tutupModalRujuk()" class="px-3.5 py-1.5 rounded-lg border border-[#DCE7E0] text-[#64756D] font-semibold">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-4 py-1.5 rounded-lg bg-[#991B1B] hover:bg-red-800 text-white font-semibold transition">
+                        Terbitkan Rujukan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- ============================================================== -->
     <!-- MODAL PENETAPAN PASIEN SEMBUH                                  -->
@@ -616,6 +864,18 @@ $res_sembuh = $conn->query(
 
         function tutupModalSembuh() {
             document.getElementById('modal-sembuh').classList.add('hidden');
+        }
+
+        function bukaModalRujuk(kunjunganId, nama, nis, diagnosa) {
+            document.getElementById('rujuk-kunjungan-id').value = kunjunganId;
+            document.getElementById('rujuk-nama-santri').textContent = nama;
+            document.getElementById('rujuk-nis').textContent = nis;
+            document.getElementById('rujuk-diagnosa').value = diagnosa || '';
+            document.getElementById('modal-rujuk').classList.remove('hidden');
+        }
+
+        function tutupModalRujuk() {
+            document.getElementById('modal-rujuk').classList.add('hidden');
         }
     </script>
 </body>
