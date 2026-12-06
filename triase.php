@@ -14,55 +14,101 @@ $err = "";
 $santri_dipilih = (int)($_GET['santri_id'] ?? 0);
 
 // PROSES TAMBAH KUNJUNGAN & SKRINING TRIASE BARU
-if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['action']) && $_POST['action'] == 'simpan_triase') {
-    $santri_id     = (int)$_POST['santri_id'];
-    $keluhan_utama = trim($_POST['keluhan_utama']);
+if (($_SERVER["REQUEST_METHOD"] ?? '') == "POST" && isset($_POST['action']) && $_POST['action'] == 'simpan_triase') {
+    $santri_id     = (int)($_POST['santri_id'] ?? 0);
+    $keluhan_utama = trim($_POST['keluhan_utama'] ?? '');
     $is_override   = isset($_POST['emergency_override']) && $_POST['emergency_override'] == '1';
 
-    // Ambil nilai crisp kriteria 1 - 5
-    $c1_sub = (int)$_POST['kriteria_c1'];
-    $c2_sub = (int)$_POST['kriteria_c2'];
-    $c3_sub = (int)$_POST['kriteria_c3'];
-    $c4_sub = (int)$_POST['kriteria_c4'];
-    $c5_sub = (int)$_POST['kriteria_c5'];
+    // Ambil ID sub-kriteria 1 - 5
+    $c1_sub = (int)($_POST['kriteria_c1'] ?? 0);
+    $c2_sub = (int)($_POST['kriteria_c2'] ?? 0);
+    $c3_sub = (int)($_POST['kriteria_c3'] ?? 0);
+    $c4_sub = (int)($_POST['kriteria_c4'] ?? 0);
+    $c5_sub = (int)($_POST['kriteria_c5'] ?? 0);
 
     if ($santri_id <= 0 || empty($keluhan_utama)) {
         $err = "Silakan pilih santri dan isi keluhan utama santri!";
+    } elseif ($c1_sub <= 0 || $c2_sub <= 0 || $c3_sub <= 0 || $c4_sub <= 0 || $c5_sub <= 0) {
+        $err = "Seluruh parameter kriteria SAW (C1–C5) wajib dipilih.";
     } else {
-        // Generate Nomor Antrean Baru
-        $tgl_today = date('Y-m-d');
-        $q_count = $conn->query("SELECT COUNT(*) as c FROM kunjungan_sakit WHERE DATE(tanggal_berobat) = '$tgl_today'")->fetch_assoc()['c'];
-        $no_antrean = "ANT-" . str_pad($q_count + 1, 3, '0', STR_PAD_LEFT);
+        // Generate Nomor Antrean Unik (aman lintas tanggal & penghapusan data)
+        $max_num = 0;
+        $q_nums = $conn->query("SELECT no_antrean FROM kunjungan_sakit");
+        if ($q_nums) {
+            while ($rn = $q_nums->fetch_assoc()) {
+                if (preg_match('/(\d+)$/', (string)$rn['no_antrean'], $m)) {
+                    $num = (int)$m[1];
+                    if ($num > $max_num) {
+                        $max_num = $num;
+                    }
+                }
+            }
+        }
+        $next_num = $max_num + 1;
+        $stmt_cek_ant = $conn->prepare("SELECT id FROM kunjungan_sakit WHERE no_antrean = ? LIMIT 1");
+        do {
+            $no_antrean = "ANT-" . str_pad((string)$next_num, 3, '0', STR_PAD_LEFT);
+            $exists = false;
+            if ($stmt_cek_ant) {
+                $stmt_cek_ant->bind_param("s", $no_antrean);
+                $stmt_cek_ant->execute();
+                $exists = $stmt_cek_ant->get_result()->num_rows > 0;
+            }
+            if ($exists) {
+                $next_num++;
+            }
+        } while ($exists);
 
         $prioritas_awal = $is_override ? 'P1_Gawat_Darurat' : 'P3_Biasa';
         $override_int   = $is_override ? 1 : 0;
 
-        // Simpan Kunjungan Sakit dengan status emergency override yang valid
-        $stmt_k = $conn->prepare("INSERT INTO kunjungan_sakit (no_antrean, santri_id, keluhan_utama, status_antrean, skor_saw_akhir, tingkat_prioritas, is_emergency_override) VALUES (?, ?, ?, 'menunggu_triase', 0.0000, ?, ?)");
-        $stmt_k->bind_param("sissi", $no_antrean, $santri_id, $keluhan_utama, $prioritas_awal, $override_int);
-        
-        if ($stmt_k->execute()) {
-            $kunjungan_id = $conn->insert_id;
+        $conn->begin_transaction();
+        try {
+            // Simpan Kunjungan Sakit dengan status emergency override yang valid
+            $stmt_k = $conn->prepare("INSERT INTO kunjungan_sakit (no_antrean, santri_id, keluhan_utama, status_antrean, skor_saw_akhir, tingkat_prioritas, is_emergency_override) VALUES (?, ?, ?, 'menunggu_triase', 0.0000, ?, ?)");
+            if (!$stmt_k) {
+                throw new Exception($conn->error);
+            }
+            $stmt_k->bind_param("sissi", $no_antrean, $santri_id, $keluhan_utama, $prioritas_awal, $override_int);
+            if (!$stmt_k->execute()) {
+                throw new Exception($stmt_k->error ?: $conn->error);
+            }
+            $kunjungan_id = (int)$conn->insert_id;
 
-            // Simpan detail nilai pemeriksaan saw
+            // Simpan detail nilai pemeriksaan SAW
             $arr_subs = [1 => $c1_sub, 2 => $c2_sub, 3 => $c3_sub, 4 => $c4_sub, 5 => $c5_sub];
-            $stmt_np = $conn->prepare("INSERT INTO saw_nilai_pemeriksaan (kunjungan_id, kriteria_id, sub_kriteria_id, nilai_raw, nilai_normalisasi, nilai_terbobot) VALUES (?, ?, ?, ?, 0.0000, 0.0000)");
+            $stmt_sub_q = $conn->prepare("SELECT nilai_crisp FROM saw_sub_kriteria WHERE id = ? LIMIT 1");
+            $stmt_np    = $conn->prepare("INSERT INTO saw_nilai_pemeriksaan (kunjungan_id, kriteria_id, sub_kriteria_id, nilai_raw, nilai_normalisasi, nilai_terbobot) VALUES (?, ?, ?, ?, 0.0000, 0.0000)");
+            if (!$stmt_sub_q || !$stmt_np) {
+                throw new Exception($conn->error);
+            }
 
             foreach ($arr_subs as $crit_id => $sub_id) {
-                // Ambil nilai crisp dari sub kriteria
-                $crisp_val = $conn->query("SELECT nilai_crisp FROM saw_sub_kriteria WHERE id = $sub_id")->fetch_assoc()['nilai_crisp'] ?? 1;
+                $stmt_sub_q->bind_param("i", $sub_id);
+                $stmt_sub_q->execute();
+                $res_sub = $stmt_sub_q->get_result();
+                $crisp_val = ($res_sub && $res_sub->num_rows > 0) ? (float)$res_sub->fetch_assoc()['nilai_crisp'] : 1.0;
+
                 $stmt_np->bind_param("iiid", $kunjungan_id, $crit_id, $sub_id, $crisp_val);
-                $stmt_np->execute();
+                if (!$stmt_np->execute()) {
+                    throw new Exception($stmt_np->error ?: $conn->error);
+                }
             }
+
+            $conn->commit();
 
             // Jalankan Kalkulasi Ulang SAW untuk seluruh antrean aktif
             jalankan_kalkulasi_saw($conn);
 
             set_flash('success', "Skrining triase untuk no antrean {$no_antrean} berhasil disimpan dan dikalkulasi.");
+            if (ob_get_length()) {
+                ob_end_clean();
+            }
             header("Location: triase.php");
             exit();
-        } else {
-            $err = "Gagal menyimpan pemeriksaan triase: " . $conn->error;
+        } catch (Throwable $e) {
+            $conn->rollback();
+            $err = "Gagal menyimpan pemeriksaan triase: " . $e->getMessage();
         }
     }
 }
@@ -71,6 +117,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['action']) && $_POST['a
 if (isset($_GET['recalculate'])) {
     jalankan_kalkulasi_saw($conn);
     set_flash('success', "Kalkulasi matriks SAW berhasil diperbarui secara real-time.");
+    if (ob_get_length()) {
+        ob_end_clean();
+    }
     header("Location: triase.php");
     exit();
 }
@@ -379,8 +428,8 @@ $res_hasil_saw = $conn->query($sql_hasil);
         <!-- Kartu Jejak Transparansi Perhitungan Matematis SAW -->
         <div class="card p-5">
             <div class="pb-3 border-b border-[#DCE7E0] mb-3">
-                <h4 class="font-bold text-[#0B3D2E] text-xs uppercase tracking-wider">Jejak Rumus & Matriks Normalisasi SAW</h4>
-                <p class="text-[11px] text-[#64756D] mt-0.5">Rumus: $R_{ij} = \frac{X_{ij}}{\max(X_j)}$ dan Skor Preferensi $V_i = \sum (W_j \times R_{ij})$.</p>
+                <h4 class="font-bold text-[#0B3D2E] text-xs uppercase tracking-wider">Jejak Rumus &amp; Matriks Normalisasi SAW</h4>
+                <p class="text-[11px] text-[#64756D] mt-0.5">Rumus: <span class="font-mono font-semibold text-[#182923]">R<sub>ij</sub> = X<sub>ij</sub> / max(X<sub>j</sub>)</span> dan Skor Preferensi <span class="font-mono font-semibold text-[#182923]">V<sub>i</sub> = &Sigma;(W<sub>j</sub> &times; R<sub>ij</sub>)</span>.</p>
             </div>
 
             <div class="p-3 bg-[#f0f4f2] rounded-xl text-[11px] text-[#182923] space-y-2 border border-[#DCE7E0]">
