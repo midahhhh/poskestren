@@ -273,6 +273,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
             animation: pulse-ring 2.5s infinite ease-in-out;
         }
     </style>
+<?php include_once __DIR__ . '/motion_head.php'; ?>
 </head>
 <body class="min-h-screen flex flex-col bg-app-bg text-text-main selection:bg-primary-green selection:text-white">
 

@@ -58,6 +58,7 @@ $riwayat_santri = $all_medical_records[$nama_santri] ?? [
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>body { font-family: 'Inter', sans-serif; background-color: #F5F8F6; color: #182923; }</style>
+<?php include_once __DIR__ . '/motion_head.php'; ?>
 </head>
 <body class="bg-app-bg text-text-main min-h-screen flex flex-col justify-between">
 

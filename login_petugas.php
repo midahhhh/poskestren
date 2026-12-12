@@ -128,6 +128,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         .btn-primary:hover { background: #0B3D2E; }
     </style>
+<?php include_once __DIR__ . '/motion_head.php'; ?>
 </head>
 <body class="min-h-screen flex items-center justify-center p-4">
 

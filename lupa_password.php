@@ -112,6 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         .btn-primary { width:100%; padding:11px; background:#16845B; color:#fff; border:none; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; transition:background .15s; }
         .btn-primary:hover { background:#0B3D2E; }
     </style>
+<?php include_once __DIR__ . '/motion_head.php'; ?>
 </head>
 <body class="min-h-screen flex items-center justify-center p-4">
 <div class="w-full max-w-md">

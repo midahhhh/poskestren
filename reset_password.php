@@ -100,6 +100,7 @@ if ($user) {
         .btn-primary:disabled { background:#9ca3af; cursor:not-allowed; }
         .strength-bar { height:4px; border-radius:2px; transition:all .3s; }
     </style>
+<?php include_once __DIR__ . '/motion_head.php'; ?>
 </head>
 <body class="min-h-screen flex items-center justify-center p-4">
 <div class="w-full max-w-md">

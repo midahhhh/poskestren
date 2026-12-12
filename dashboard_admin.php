@@ -237,6 +237,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             #tab-laporan { display: block !important; }
         }
     </style>
+<?php include_once __DIR__ . '/motion_head.php'; ?>
 </head>
 <body class="bg-app-bg text-text-main min-h-screen flex">
 

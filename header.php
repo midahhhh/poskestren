@@ -264,6 +264,7 @@ $role_map = [
             .main-content { background: white !important; padding: 0 !important; max-width: 100% !important; }
         }
     </style>
+<?php include_once __DIR__ . '/motion_head.php'; ?>
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row bg-[#f0f4f2] text-[#182923]">
 

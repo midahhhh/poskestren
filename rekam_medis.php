@@ -317,6 +317,7 @@ $cnt_selesai = $q_selesai ? $q_selesai->num_rows : 0;
             }
         }
     </style>
+<?php include_once __DIR__ . '/motion_head.php'; ?>
 </head>
 <body class="min-h-screen flex flex-col bg-[#F5F8F6] text-[#182923]">
 

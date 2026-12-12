@@ -232,6 +232,7 @@ $res_rujukan_dok = $conn->query(
             border-color: #0B3D2E;
         }
     </style>
+<?php include_once __DIR__ . '/motion_head.php'; ?>
 </head>
 <body class="min-h-screen flex flex-col bg-[#F5F8F6] text-[#182923]">
 

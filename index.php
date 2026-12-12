@@ -37,6 +37,7 @@ require_once 'koneksi.php';
         body { font-family: 'Inter', sans-serif; background-color: #F5F8F6; color: #182923; }
         .chat-drawer { transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out; }
     </style>
+<?php include_once __DIR__ . '/motion_head.php'; ?>
 </head>
 <body class="bg-app-bg text-text-main flex flex-col min-h-screen scroll-smooth">
 
