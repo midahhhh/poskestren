@@ -246,7 +246,7 @@ $res_hasil_saw = $conn->query($sql_hasil);
             <div class="pb-3 border-b border-[#DCE7E0] mb-4">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-[#16845B] block">Formulir Skrining Klinis</span>
                 <h3 class="font-extrabold text-[#0B3D2E] text-base">Input Pemeriksaan Triase Santri</h3>
-                <p class="text-xs text-[#64756D]">Sistem akan memetakan parameter ke skala crisp dan menghitung skor SAW.</p>
+                <p class="text-xs text-[#64756D]">Pilih kondisi klinis santri untuk menentukan prioritas penanganan antrean.</p>
             </div>
 
             <form method="POST" action="triase.php" class="space-y-4">
@@ -278,50 +278,50 @@ $res_hasil_saw = $conn->query($sql_hasil);
 
                     <!-- C1 Suhu Tubuh -->
                     <div>
-                        <label class="block text-[11px] font-bold text-[#182923] mb-1">C1: Suhu Tubuh (Bobot 30%)</label>
+                        <label class="block text-[11px] font-bold text-[#182923] mb-1">C1: Suhu Tubuh</label>
                         <select name="kriteria_c1" required class="input-field">
                             <?php while ($c1 = $sub_kriteria_c1->fetch_assoc()): ?>
-                                <option value="<?= $c1['id']; ?>"><?= htmlspecialchars($c1['deskripsi']); ?> (Crisp: <?= $c1['nilai_crisp']; ?>)</option>
+                                <option value="<?= $c1['id']; ?>"><?= htmlspecialchars($c1['deskripsi']); ?></option>
                             <?php endwhile; ?>
                         </select>
                     </div>
 
                     <!-- C2 Skala Nyeri -->
                     <div>
-                        <label class="block text-[11px] font-bold text-[#182923] mb-1">C2: Skala Nyeri / Keparahan (Bobot 25%)</label>
+                        <label class="block text-[11px] font-bold text-[#182923] mb-1">C2: Skala Nyeri / Keparahan</label>
                         <select name="kriteria_c2" required class="input-field">
                             <?php while ($c2 = $sub_kriteria_c2->fetch_assoc()): ?>
-                                <option value="<?= $c2['id']; ?>"><?= htmlspecialchars($c2['deskripsi']); ?> (Crisp: <?= $c2['nilai_crisp']; ?>)</option>
+                                <option value="<?= $c2['id']; ?>"><?= htmlspecialchars($c2['deskripsi']); ?></option>
                             <?php endwhile; ?>
                         </select>
                     </div>
 
                     <!-- C3 Riwayat Komorbid -->
                     <div>
-                        <label class="block text-[11px] font-bold text-[#182923] mb-1">C3: Riwayat Komorbid / Alergi (Bobot 20%)</label>
+                        <label class="block text-[11px] font-bold text-[#182923] mb-1">C3: Riwayat Komorbid / Alergi</label>
                         <select name="kriteria_c3" required class="input-field">
                             <?php while ($c3 = $sub_kriteria_c3->fetch_assoc()): ?>
-                                <option value="<?= $c3['id']; ?>"><?= htmlspecialchars($c3['deskripsi']); ?> (Crisp: <?= $c3['nilai_crisp']; ?>)</option>
+                                <option value="<?= $c3['id']; ?>"><?= htmlspecialchars($c3['deskripsi']); ?></option>
                             <?php endwhile; ?>
                         </select>
                     </div>
 
                     <!-- C4 Durasi Sakit -->
                     <div>
-                        <label class="block text-[11px] font-bold text-[#182923] mb-1">C4: Durasi Sakit Berlangsung (Bobot 15%)</label>
+                        <label class="block text-[11px] font-bold text-[#182923] mb-1">C4: Durasi Sakit Berlangsung</label>
                         <select name="kriteria_c4" required class="input-field">
                             <?php while ($c4 = $sub_kriteria_c4->fetch_assoc()): ?>
-                                <option value="<?= $c4['id']; ?>"><?= htmlspecialchars($c4['deskripsi']); ?> (Crisp: <?= $c4['nilai_crisp']; ?>)</option>
+                                <option value="<?= $c4['id']; ?>"><?= htmlspecialchars($c4['deskripsi']); ?></option>
                             <?php endwhile; ?>
                         </select>
                     </div>
 
                     <!-- C5 Kesadaran & TTV -->
                     <div>
-                        <label class="block text-[11px] font-bold text-[#182923] mb-1">C5: Status Kesadaran & Tanda Vital (Bobot 10%)</label>
+                        <label class="block text-[11px] font-bold text-[#182923] mb-1">C5: Status Kesadaran &amp; Tanda Vital</label>
                         <select name="kriteria_c5" required class="input-field">
                             <?php while ($c5 = $sub_kriteria_c5->fetch_assoc()): ?>
-                                <option value="<?= $c5['id']; ?>"><?= htmlspecialchars($c5['deskripsi']); ?> (Crisp: <?= $c5['nilai_crisp']; ?>)</option>
+                                <option value="<?= $c5['id']; ?>"><?= htmlspecialchars($c5['deskripsi']); ?></option>
                             <?php endwhile; ?>
                         </select>
                     </div>
@@ -372,7 +372,6 @@ $res_hasil_saw = $conn->query($sql_hasil);
                             <th class="py-2.5 px-3">Identitas Santri</th>
                             <th class="py-2.5 px-3">Keluhan</th>
                             <th class="py-2.5 px-3 text-center">Status Triase</th>
-                            <th class="py-2.5 px-3 text-center">Skor V</th>
                             <th class="py-2.5 px-3 text-right">Tindakan</th>
                         </tr>
                     </thead>
@@ -400,9 +399,6 @@ $res_hasil_saw = $conn->query($sql_hasil);
                             <td class="py-3 px-3 text-center">
                                 <?= badge_triase($h['tingkat_prioritas'], $h['skor_saw_akhir']); ?>
                             </td>
-                            <td class="py-3 px-3 text-center font-black text-sm <?= $h['skor_saw_akhir'] >= 0.80 ? 'text-[#D64545]' : 'text-[#16845B]'; ?>">
-                                <?= number_format($h['skor_saw_akhir'], 3); ?>
-                            </td>
                             <td class="py-3 px-3 text-right">
                                 <?php $rm_target = ($user_role === 'admin') ? "rekam_medis_admin.php?detail_id={$h['id']}" : "rekam_medis.php?kunjungan_id={$h['id']}"; ?>
                                 <a href="<?= $rm_target; ?>" class="px-2.5 py-1.5 rounded-lg bg-[#16845B] hover:bg-[#0B3D2E] text-white font-bold text-[10px] transition shadow-2xs">
@@ -415,7 +411,7 @@ $res_hasil_saw = $conn->query($sql_hasil);
                         else:
                         ?>
                         <tr>
-                            <td colspan="6" class="py-6 text-center text-[#64756D]">
+                            <td colspan="5" class="py-6 text-center text-[#64756D]">
                                 Tidak ada antrean santri aktif yang menunggu.
                             </td>
                         </tr>
