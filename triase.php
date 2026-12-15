@@ -425,29 +425,6 @@ $res_hasil_saw = $conn->query($sql_hasil);
             </div>
         </div>
 
-        <!-- Kartu Jejak Transparansi Perhitungan Matematis SAW -->
-        <div class="card p-5">
-            <div class="pb-3 border-b border-[#DCE7E0] mb-3">
-                <h4 class="font-bold text-[#0B3D2E] text-xs uppercase tracking-wider">Jejak Rumus &amp; Matriks Normalisasi SAW</h4>
-                <p class="text-[11px] text-[#64756D] mt-0.5">Rumus: <span class="font-mono font-semibold text-[#182923]">R<sub>ij</sub> = X<sub>ij</sub> / max(X<sub>j</sub>)</span> dan Skor Preferensi <span class="font-mono font-semibold text-[#182923]">V<sub>i</sub> = &Sigma;(W<sub>j</sub> &times; R<sub>ij</sub>)</span>.</p>
-            </div>
-
-            <div class="p-3 bg-[#f0f4f2] rounded-xl text-[11px] text-[#182923] space-y-2 border border-[#DCE7E0]">
-                <div class="flex items-center justify-between border-b border-[#DCE7E0]/60 pb-1.5">
-                    <span class="font-bold text-[#0B3D2E]">Matriks Keputusan (X):</span>
-                    <span class="text-[#64756D]">Nilai Crisp 1–5 dari pemeriksaan C1–C5</span>
-                </div>
-                <div class="flex items-center justify-between border-b border-[#DCE7E0]/60 pb-1.5">
-                    <span class="font-bold text-[#0B3D2E]">Matriks Ternormalisasi (R):</span>
-                    <span class="text-[#64756D]">Nilai relatif terhadap pasien dengan kondisi tertinggi</span>
-                </div>
-                <div class="flex items-center justify-between">
-                    <span class="font-bold text-[#0B3D2E]">Nilai Preferensi (V):</span>
-                    <span class="font-mono text-[#16845B] font-extrabold">V = (0.30×R1) + (0.25×R2) + (0.20×R3) + (0.15×R4) + (0.10×R5)</span>
-                </div>
-            </div>
-        </div>
-
     </div>
 
 </div>
