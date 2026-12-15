@@ -32,8 +32,13 @@ $user_hp   = $_SESSION['no_hp'] ?? '';
 
 // 1. Ambil seluruh data santri yang diasuh oleh wali ini (Mendukung wali dengan >1 santri)
 $daftar_anak_wali = [];
-$stmt_anak = $conn->prepare("SELECT * FROM santri WHERE user_id_wali = ? OR no_hp_wali = ? OR nis = ? ORDER BY nama_lengkap ASC");
-$stmt_anak->bind_param("iss", $user_id, $user_hp, $_SESSION['username']);
+if (!empty($user_hp)) {
+    $stmt_anak = $conn->prepare("SELECT * FROM santri WHERE user_id_wali = ? OR no_hp_wali = ? OR nis = ? ORDER BY nama_lengkap ASC");
+    $stmt_anak->bind_param("iss", $user_id, $user_hp, $_SESSION['username']);
+} else {
+    $stmt_anak = $conn->prepare("SELECT * FROM santri WHERE user_id_wali = ? OR nis = ? ORDER BY nama_lengkap ASC");
+    $stmt_anak->bind_param("is", $user_id, $_SESSION['username']);
+}
 $stmt_anak->execute();
 $res_anak = $stmt_anak->get_result();
 while ($row_a = $res_anak->fetch_assoc()) {

@@ -87,7 +87,62 @@ try {
     $db_error = $e->getMessage();
 }
 
-// Helper: Memastikan koneksi database aktif pada halaman yang membutuhkan query
+// Helper: Ambil variabel konfigurasi dari environment atau file .env lokal
+if (!function_exists('load_env_var')) {
+    function load_env_var($key, $default = '') {
+        $val = getenv($key);
+        if ($val !== false && $val !== '') {
+            return $val;
+        }
+        if (isset($_ENV[$key]) && $_ENV[$key] !== '') {
+            return $_ENV[$key];
+        }
+        static $parsed_env = null;
+        if ($parsed_env === null) {
+            $parsed_env = [];
+            $env_file = __DIR__ . '/.env';
+            if (is_file($env_file) && is_readable($env_file)) {
+                $lines = @file($env_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+                if (is_array($lines)) {
+                    foreach ($lines as $line) {
+                        $line = trim($line);
+                        if ($line === '' || $line[0] === '#' || strpos($line, '=') === false) {
+                            continue;
+                        }
+                        list($k, $v) = explode('=', $line, 2);
+                        $k = trim($k);
+                        $v = trim($v);
+                        if ((strlen($v) >= 2) && (($v[0] === '"' && substr($v, -1) === '"') || ($v[0] === "'" && substr($v, -1) === "'"))) {
+                            $v = substr($v, 1, -1);
+                        }
+                        $parsed_env[$k] = $v;
+                    }
+                }
+            }
+        }
+        return isset($parsed_env[$key]) && $parsed_env[$key] !== '' ? $parsed_env[$key] : $default;
+    }
+}
+
+// Helper: Pastikan kolom email & google_sub tersedia di tabel users untuk login Google
+if (!function_exists('ensure_google_auth_schema')) {
+    function ensure_google_auth_schema($conn) {
+        if (!$conn || !($conn instanceof mysqli) || !empty($conn->connect_error)) {
+            return false;
+        }
+        $has_email = $conn->query("SHOW COLUMNS FROM users LIKE 'email'");
+        if ($has_email && $has_email->num_rows === 0) {
+            @$conn->query("ALTER TABLE users ADD COLUMN email VARCHAR(150) DEFAULT NULL AFTER no_hp");
+        }
+        $has_sub = $conn->query("SHOW COLUMNS FROM users LIKE 'google_sub'");
+        if ($has_sub && $has_sub->num_rows === 0) {
+            @$conn->query("ALTER TABLE users ADD COLUMN google_sub VARCHAR(100) DEFAULT NULL AFTER email");
+        }
+        return true;
+    }
+}
+
+// Helper: Pastikan koneksi database aktif pada halaman yang membutuhkan query
 function require_db() {
     global $conn, $db_connected, $db_error, $host, $database, $port;
     if (!$db_connected || !$conn) {
