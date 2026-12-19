@@ -247,14 +247,30 @@ if ($res_semua_sakit) {
             </div>
 
             <!-- Status Terkini -->
+            <?php
+            $st_terkini = $antrean_aktif['status_antrean'] ?? '';
+            $is_portal_sakit  = !empty($antrean_aktif) && $st_terkini !== 'selesai';
+            $is_portal_sembuh = !empty($antrean_aktif) && $st_terkini === 'selesai';
+            ?>
             <div class="text-left sm:text-right">
-                <span class="text-[10px] uppercase font-bold text-[#64756D] block">Status Penanganan Saat Ini:</span>
-                <?php if ($antrean_aktif): ?>
-                    <div class="mt-1">
+                <span class="text-[10px] uppercase font-bold text-[#64756D] block">Status Kesehatan Saat Ini:</span>
+                <?php if ($is_portal_sakit): ?>
+                    <div class="mt-1 flex flex-wrap sm:justify-end items-center gap-1.5">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-red-100 text-red-900 border border-red-300">
+                            <span class="w-2 h-2 rounded-full bg-red-600"></span>
+                            <span><?= $st_terkini === 'rujuk_faskes' ? 'Sedang Sakit (Dirujuk RS)' : 'Sedang Sakit'; ?></span>
+                        </span>
                         <?= badge_triase($antrean_aktif['tingkat_prioritas'], $antrean_aktif['skor_saw_akhir']); ?>
                     </div>
+                <?php elseif ($is_portal_sembuh): ?>
+                    <span class="inline-flex items-center gap-1.5 mt-1 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                        <span>Sudah Sembuh (Sehat)</span>
+                    </span>
+                    <span class="text-[11px] text-[#64756D] block mt-1">
+                        Dinyatakan sembuh oleh <?= htmlspecialchars($antrean_aktif['dokter_pemeriksa'] ?: 'Dokter Poskestren'); ?>
+                    </span>
                 <?php else: ?>
-                    <span class="inline-block mt-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                    <span class="inline-block mt-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                         Alhamdulillah Sehat / Bebas Rawat
                     </span>
                 <?php endif; ?>
@@ -262,8 +278,24 @@ if ($res_semua_sakit) {
         </div>
     </div>
 
-    <!-- STATUS KUNJUNGAN AKTIF TERBARU DENGAN TOMBOL TELEPON WA -->
-    <?php if ($antrean_aktif): ?>
+    <!-- STATUS KUNJUNGAN TERKINI -->
+    <?php if ($is_portal_sembuh): ?>
+        <div class="card-custom p-5 mb-6 border-emerald-300 bg-emerald-50/40">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-200 text-emerald-900">Keterangan Dokter: Sudah Sembuh</span>
+                    <h3 class="font-extrabold text-[#0B3D2E] text-base mt-1.5">Ananda <?= htmlspecialchars($santri_data['nama_lengkap']); ?> Telah Dinyatakan Sembuh</h3>
+                    <p class="text-xs text-[#64756D] mt-1">
+                        Keluhan sebelumnya (<?= htmlspecialchars($antrean_aktif['keluhan_utama']); ?>) telah selesai ditangani.
+                        <?= !empty($antrean_aktif['catatan_dokter']) ? 'Catatan dokter: ' . htmlspecialchars($antrean_aktif['catatan_dokter']) : 'Santri diperbolehkan kembali ke asrama & KBM.'; ?>
+                    </p>
+                </div>
+                <span class="text-xs font-mono font-bold text-[#16845B] bg-white px-3 py-1.5 rounded-lg border border-emerald-200 shrink-0">
+                    <?= htmlspecialchars($antrean_aktif['no_antrean']); ?> &bull; Selesai
+                </span>
+            </div>
+        </div>
+    <?php elseif ($is_portal_sakit): ?>
         <div class="card-custom p-6 mb-6 border-emerald-300 bg-white">
             <div class="flex items-center justify-between pb-3 border-b border-[#DCE7E0] mb-4">
                 <div class="flex items-center gap-2">
@@ -345,6 +377,7 @@ if ($res_semua_sakit) {
                         <th class="py-3 px-4">Keluhan yang Dirasakan</th>
                         <th class="py-3 px-4">Diagnosis Nakes</th>
                         <th class="py-3 px-4 text-center">Tindakan / Rawat</th>
+                        <th class="py-3 px-4 text-center">Status Kondisi</th>
                         <th class="py-3 px-4 text-center">Resep Obat</th>
                     </tr>
                 </thead>
@@ -361,6 +394,15 @@ if ($res_semua_sakit) {
                                 </span>
                             </td>
                             <td class="py-3 px-4 text-center">
+                                <?php if (($rk['status_antrean'] ?? '') === 'selesai'): ?>
+                                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Sudah Sembuh</span>
+                                <?php elseif (($rk['status_antrean'] ?? '') === 'rujuk_faskes'): ?>
+                                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800">Sedang Sakit (Dirujuk RS)</span>
+                                <?php else: ?>
+                                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Sedang Sakit</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="py-3 px-4 text-center">
                                 <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">
                                     <?= $rk['status_resep'] ? ucfirst(str_replace('_', ' ', $rk['status_resep'])) : 'Selesai'; ?>
                                 </span>
@@ -369,7 +411,7 @@ if ($res_semua_sakit) {
                         <?php endforeach; ?>
                     <?php else: ?>
                         <tr>
-                            <td colspan="5" class="py-6 text-center text-[#64756D]">
+                            <td colspan="6" class="py-6 text-center text-[#64756D]">
                                 Belum ada riwayat berobat untuk santri ini.
                             </td>
                         </tr>

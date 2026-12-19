@@ -30,10 +30,19 @@ $user_role = $_SESSION['role'] ?? 'santri_wali';
 $user_name = $_SESSION['nama_lengkap'] ?? ($_SESSION['username'] ?? 'Wali Santri');
 $user_hp   = $_SESSION['no_hp'] ?? '';
 
-// 1. Ambil seluruh data santri yang diasuh oleh wali ini (Mendukung wali dengan >1 santri)
+// 1. Ambil seluruh data santri yang diasuh oleh wali ini (atau milik santri itu sendiri bila login dengan NIS)
 $daftar_anak_wali = [];
-$stmt_anak = $conn->prepare("SELECT * FROM santri WHERE user_id_wali = ? OR no_hp_wali = ? OR nis = ? ORDER BY nama_lengkap ASC");
-$stmt_anak->bind_param("iss", $user_id, $user_hp, $_SESSION['username']);
+if (!empty($_SESSION['santri_id'])) {
+    $sid_sess = (int)$_SESSION['santri_id'];
+    $stmt_anak = $conn->prepare("SELECT * FROM santri WHERE id = ? OR nis = ? ORDER BY nama_lengkap ASC");
+    $stmt_anak->bind_param("is", $sid_sess, $_SESSION['username']);
+} elseif (!empty($user_hp)) {
+    $stmt_anak = $conn->prepare("SELECT * FROM santri WHERE user_id_wali = ? OR no_hp_wali = ? OR nis = ? ORDER BY nama_lengkap ASC");
+    $stmt_anak->bind_param("iss", $user_id, $user_hp, $_SESSION['username']);
+} else {
+    $stmt_anak = $conn->prepare("SELECT * FROM santri WHERE user_id_wali = ? OR nis = ? ORDER BY nama_lengkap ASC");
+    $stmt_anak->bind_param("is", $user_id, $_SESSION['username']);
+}
 $stmt_anak->execute();
 $res_anak = $stmt_anak->get_result();
 while ($row_a = $res_anak->fetch_assoc()) {
@@ -71,15 +80,18 @@ $antrean_aktif      = null;
 $klinis_aktif       = null;
 $resep_detail_aktif = [];
 $rawat_aktif        = null;
+$rujukan_aktif      = null;
+$kunjungan_terakhir = null;
 $riwayat_kunjungan  = [];
+ensure_rujukan_table($conn);
 
 if ($santri_data) {
     $sid = (int)$santri_data['id'];
 
-    // Ambil antrean aktif terbaru (yang belum selesai / sedang dirawat / dalam antrean)
+    // Ambil antrean aktif terbaru (yang belum selesai / sedang dirawat / dirujuk / dalam antrean)
     $stmt_a = $conn->prepare("SELECT * FROM kunjungan_sakit 
                               WHERE santri_id = ? 
-                              AND status_antrean IN ('menunggu_triase', 'pemeriksaan', 'observasi', 'rawat_inap', 'rawat_jalan')
+                              AND status_antrean IN ('menunggu_triase', 'pemeriksaan', 'observasi', 'rawat_inap', 'rawat_jalan', 'rujuk_faskes')
                               ORDER BY id DESC LIMIT 1");
     $stmt_a->bind_param("i", $sid);
     $stmt_a->execute();
@@ -112,6 +124,14 @@ if ($santri_data) {
         $stmt_rw->bind_param("i", $kid);
         $stmt_rw->execute();
         $rawat_aktif = $stmt_rw->get_result()->fetch_assoc();
+
+        // Detail rujukan RS jika ada
+        $stmt_rj = $conn->prepare("SELECT * FROM rujukan_faskes WHERE kunjungan_id = ? ORDER BY id DESC LIMIT 1");
+        if ($stmt_rj) {
+            $stmt_rj->bind_param("i", $kid);
+            $stmt_rj->execute();
+            $rujukan_aktif = $stmt_rj->get_result()->fetch_assoc();
+        }
     }
 
     // Riwayat kunjungan medis sebelumnya
@@ -127,6 +147,9 @@ if ($santri_data) {
     while ($row = $res_r->fetch_assoc()) {
         $riwayat_kunjungan[] = $row;
     }
+    if (!empty($riwayat_kunjungan)) {
+        $kunjungan_terakhir = $riwayat_kunjungan[0];
+    }
 }
 
 // 3. Kueri ananda milik wali yang saat ini sedang dalam penanganan medis
@@ -134,13 +157,13 @@ $daftar_ananda_sakit = [];
 if (!empty($wali_santri_ids)) {
     $ids_str = implode(',', array_map('intval', $wali_santri_ids));
     $sql_sakit = "SELECT k.*, s.nama_lengkap, s.nis, s.kamar_asrama, s.kompleks_asrama, s.nama_wali, s.no_hp_wali,
-                         pk.diagnosa_dokter, pk.rekomendasi_rawat, pk.suhu_tubuh, pk.tekanan_darah, pk.keluhan_fisik,
+                         pk.diagnosa_dokter, pk.rekomendasi_rawat, pk.suhu_tubuh, pk.tekanan_darah, pk.tindakan_pertama,
                          r.status_resep
                   FROM kunjungan_sakit k
                   JOIN santri s ON s.id = k.santri_id
                   LEFT JOIN pemeriksaan_klinis pk ON pk.kunjungan_id = k.id
                   LEFT JOIN resep_obat r ON r.kunjungan_id = k.id
-                  WHERE k.status_antrean IN ('menunggu_triase', 'pemeriksaan', 'observasi', 'rawat_inap', 'rawat_jalan')
+                  WHERE k.status_antrean IN ('menunggu_triase', 'pemeriksaan', 'observasi', 'rawat_inap', 'rawat_jalan', 'rujuk_faskes')
                   AND s.id IN ($ids_str)
                   ORDER BY k.id DESC";
     $res_sakit = $conn->query($sql_sakit);
@@ -397,7 +420,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
     </header>
 
     <!-- ========================================== -->
-    <!-- 3. BANNER PERINGATAN MEDIS JIKA SAKIT      -->
+    <!-- 3. BANNER STATUS MEDIS (SAKIT / SUDAH SEMBUH) -->
     <!-- ========================================== -->
     <?php if (!empty($daftar_ananda_sakit)): ?>
     <div class="bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 text-white shadow-md">
@@ -409,9 +432,9 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                         <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-amber-300"></span>
                     </span>
                     <div>
-                        <strong class="font-extrabold uppercase tracking-wide">Pemberitahuan Medis Khusus Ayah / Bunda:</strong>
+                        <strong class="font-extrabold uppercase tracking-wide">Status Kesehatan — Sedang Sakit:</strong>
                         <span class="ml-1 text-rose-100">
-                            Terdapat <strong><?= count($daftar_ananda_sakit); ?> ananda</strong> Anda yang sedang dalam penanganan rawat / antrean triase di Poskestren Al-Bahjah.
+                            Terdapat <strong><?= count($daftar_ananda_sakit); ?> ananda</strong> yang saat ini sedang sakit / dalam penanganan medis di Poskestren Al-Bahjah.
                         </span>
                     </div>
                 </div>
@@ -421,6 +444,25 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                     </a>
                 </div>
+            </div>
+        </div>
+    </div>
+    <?php elseif ($santri_data && $kunjungan_terakhir && $kunjungan_terakhir['status_antrean'] === 'selesai'): ?>
+    <div class="bg-gradient-to-r from-[#0B3D2E] to-[#16845B] text-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-300 flex-shrink-0"></span>
+                    <div>
+                        <strong class="font-extrabold uppercase tracking-wide">Status Kesehatan — Sudah Sembuh:</strong>
+                        <span class="ml-1 text-emerald-100">
+                            Ananda <strong><?= htmlspecialchars($santri_data['nama_lengkap']); ?></strong> telah dinyatakan sembuh oleh <?= htmlspecialchars($kunjungan_terakhir['dokter_pemeriksa'] ?: 'Dokter Poskestren'); ?> dan diperbolehkan kembali ke asrama &amp; KBM.
+                        </span>
+                    </div>
+                </div>
+                <a href="#ananda" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold text-xs transition whitespace-nowrap">
+                    Lihat Keterangan Pulih →
+                </a>
             </div>
         </div>
     </div>
@@ -611,20 +653,52 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                     </div>
 
                     <!-- Status Kondisi Medis Real-Time -->
-                    <div class="bg-app-bg p-4 rounded-2xl border border-border-color text-left md:text-right min-w-[220px]">
+                    <?php
+                    $is_sudah_sembuh = (!$antrean_aktif && $kunjungan_terakhir && $kunjungan_terakhir['status_antrean'] === 'selesai');
+                    $tahap_map = [
+                        'menunggu_triase' => 'Menunggu Triase / Antrean',
+                        'pemeriksaan'     => 'Dalam Penanganan / Pemeriksaan Dokter',
+                        'observasi'       => 'Dalam Observasi Poskestren',
+                        'rawat_inap'      => 'Rawat Inap di Poskestren',
+                        'rawat_jalan'     => 'Rawat Jalan di Asrama',
+                        'rujuk_faskes'    => 'Dirujuk ke RS / Faskes Lanjutan',
+                    ];
+                    ?>
+                    <div class="bg-app-bg p-4 rounded-2xl border border-border-color text-left md:text-right min-w-[240px]">
                         <span class="text-[10px] uppercase font-bold text-text-muted tracking-wider block">Status Kesehatan Saat Ini:</span>
-                        <div class="mt-1">
+                        <div class="mt-1.5 flex flex-wrap items-center md:justify-end gap-1.5">
                             <?php if ($antrean_aktif): ?>
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-red-100 text-red-900 border border-red-300">
+                                    <span class="w-2 h-2 rounded-full bg-red-600"></span>
+                                    <span><?= $antrean_aktif['status_antrean'] === 'rujuk_faskes' ? 'Sedang Sakit (Dirujuk RS)' : 'Sedang Sakit'; ?></span>
+                                </span>
                                 <?= badge_triase($antrean_aktif['tingkat_prioritas'], $antrean_aktif['skor_saw_akhir']); ?>
+                            <?php elseif ($is_sudah_sembuh): ?>
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                    <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                    <span>Sudah Sembuh (Sehat)</span>
+                                </span>
                             <?php else: ?>
                                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
                                     <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                    <span>Alhamdulillah Sehat Wal 'Afiat</span>
+                                    <span>Sehat Wal 'Afiat</span>
                                 </span>
                             <?php endif; ?>
                         </div>
-                        <span class="text-[10px] text-text-muted block mt-1.5">
-                            <?= $antrean_aktif ? 'Sedang dalam penanganan medis' : 'Aktif mengikuti kegiatan KBM asrama'; ?>
+                        <span class="text-[11px] text-text-muted block mt-1.5">
+                            <?php if ($antrean_aktif): ?>
+                                <?= htmlspecialchars($tahap_map[$antrean_aktif['status_antrean']] ?? 'Sedang dalam penanganan medis'); ?>
+                                <?php if (!empty($rujukan_aktif['faskes_tujuan'])): ?>
+                                    — <strong class="text-red-800"><?= htmlspecialchars($rujukan_aktif['faskes_tujuan']); ?></strong>
+                                <?php endif; ?>
+                            <?php elseif ($is_sudah_sembuh): ?>
+                                Dinyatakan sembuh oleh <strong><?= htmlspecialchars($kunjungan_terakhir['dokter_pemeriksa'] ?: 'Dokter Poskestren'); ?></strong>
+                                <?php if (!empty($kunjungan_terakhir['tanggal_selesai'])): ?>
+                                    (<?= tgl_indo($kunjungan_terakhir['tanggal_selesai'], true); ?>)
+                                <?php endif; ?>
+                            <?php else: ?>
+                                Aktif mengikuti kegiatan KBM asrama
+                            <?php endif; ?>
                         </span>
                     </div>
 
@@ -899,7 +973,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                 </div>
 
                 <!-- ============================================== -->
-                <!-- JIKA ANANDA SEHAT: LAPORAN KEBUGARAN TENANG    -->
+                <!-- JIKA ANANDA SEHAT / SUDAH SEMBUH               -->
                 <!-- ============================================== -->
                 <?php else: ?>
                 <div class="mt-6 pt-2">
@@ -909,16 +983,35 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             </div>
                             <div class="space-y-1.5 text-center sm:text-left flex-1">
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-emerald-200 text-emerald-900 inline-block">
-                                    Laporan Kebugaran Santri
-                                </span>
-                                <h3 class="text-lg sm:text-xl font-extrabold text-deep-green">
-                                    Alhamdulillah, Ananda <?= htmlspecialchars($santri_data['nama_lengkap']); ?> Saat Ini dalam Keadaan Sehat
-                                </h3>
-                                <p class="text-xs sm:text-sm text-text-muted leading-relaxed max-w-2xl">
-                                    Tidak tercatat adanya keluhan sakit, rawat inap, ataupun antrean triase medis di Poskestren Al-Bahjah. 
-                                    Ananda saat ini mengikuti seluruh agenda KBM formal, halaqah tahfidz Al-Qur'an, dan kegiatan harian di kamar asrama dengan baik.
-                                </p>
+                                <?php if ($is_sudah_sembuh): ?>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-emerald-200 text-emerald-900 inline-block">
+                                        Keterangan Dokter: Sudah Sembuh
+                                    </span>
+                                    <h3 class="text-lg sm:text-xl font-extrabold text-deep-green">
+                                        Alhamdulillah, Ananda <?= htmlspecialchars($santri_data['nama_lengkap']); ?> Sudah Sembuh dan Kembali Sehat
+                                    </h3>
+                                    <p class="text-xs sm:text-sm text-text-muted leading-relaxed max-w-2xl">
+                                        Ananda telah selesai menjalani penanganan keluhan <strong>"<?= htmlspecialchars($kunjungan_terakhir['keluhan_utama']); ?>"</strong>
+                                        dan dinyatakan pulih oleh <strong><?= htmlspecialchars($kunjungan_terakhir['dokter_pemeriksa'] ?: 'Dokter Poskestren'); ?></strong>.
+                                        Saat ini ananda telah kembali mengikuti kegiatan belajar mengajar (KBM) dan aktivitas asrama.
+                                    </p>
+                                    <?php if (!empty($kunjungan_terakhir['catatan_dokter'])): ?>
+                                    <div class="mt-3 p-3 rounded-xl bg-white border border-emerald-200 text-xs text-deep-green">
+                                        <strong>Catatan Evaluasi Pemulihan Dokter:</strong> <?= htmlspecialchars($kunjungan_terakhir['catatan_dokter']); ?>
+                                    </div>
+                                    <?php endif; ?>
+                                <?php else: ?>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-emerald-200 text-emerald-900 inline-block">
+                                        Laporan Kebugaran Santri
+                                    </span>
+                                    <h3 class="text-lg sm:text-xl font-extrabold text-deep-green">
+                                        Alhamdulillah, Ananda <?= htmlspecialchars($santri_data['nama_lengkap']); ?> Saat Ini dalam Keadaan Sehat
+                                    </h3>
+                                    <p class="text-xs sm:text-sm text-text-muted leading-relaxed max-w-2xl">
+                                        Tidak tercatat adanya keluhan sakit, rawat inap, ataupun antrean triase medis di Poskestren Al-Bahjah. 
+                                        Ananda saat ini mengikuti seluruh agenda KBM formal, halaqah tahfidz Al-Qur'an, dan kegiatan harian di kamar asrama dengan baik.
+                                    </p>
+                                <?php endif; ?>
                             </div>
                         </div>
 
@@ -993,9 +1086,19 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                                         </span>
                                     </td>
                                     <td class="py-3 px-3.5 text-center">
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase <?= $rk['status_antrean'] === 'selesai' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'; ?>">
-                                            <?= str_replace('_', ' ', $rk['status_antrean']); ?>
-                                        </span>
+                                        <?php if ($rk['status_antrean'] === 'selesai'): ?>
+                                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                                Sudah Sembuh
+                                            </span>
+                                        <?php elseif ($rk['status_antrean'] === 'rujuk_faskes'): ?>
+                                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-red-100 text-red-800 border border-red-200">
+                                                Sedang Sakit (Dirujuk RS)
+                                            </span>
+                                        <?php else: ?>
+                                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200">
+                                                Sedang Sakit (<?= htmlspecialchars(ucwords(str_replace('_', ' ', $rk['status_antrean']))); ?>)
+                                            </span>
+                                        <?php endif; ?>
                                     </td>
                                 </tr>
                                 <?php endforeach; ?>

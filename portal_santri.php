@@ -86,10 +86,22 @@ $riwayat_santri = $all_medical_records[$nama_santri] ?? [
     </header>
 
     <main class="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6 w-full">
-        <div class="bg-gradient-to-r from-deep-green to-primary-green text-white p-6 sm:p-8 rounded-2xl shadow-sm space-y-2">
-            <span class="px-3 py-1 bg-white/20 text-white rounded-full text-[11px] font-semibold">Akun Terautentikasi</span>
-            <h1 class="text-2xl sm:text-3xl font-bold">Ahlan wa Sahlan, <?php echo htmlspecialchars($nama_santri); ?></h1>
-            <p class="text-xs sm:text-sm text-gray-200">Berikut adalah rekam medis dan informasi kesehatan pribadi Anda di Poskestren.</p>
+        <?php
+        $status_terakhir = $riwayat_santri[0]['status'] ?? 'Normal';
+        $is_santri_sakit = (stripos($status_terakhir, 'dirawat') !== false || stripos($status_terakhir, 'sakit') !== false || stripos($status_terakhir, 'antre') !== false);
+        ?>
+        <div class="bg-gradient-to-r from-deep-green to-primary-green text-white p-6 sm:p-8 rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-2">
+                <span class="px-3 py-1 bg-white/20 text-white rounded-full text-[11px] font-semibold">Akun Terautentikasi</span>
+                <h1 class="text-2xl sm:text-3xl font-bold">Ahlan wa Sahlan, <?php echo htmlspecialchars($nama_santri); ?></h1>
+                <p class="text-xs sm:text-sm text-gray-200">Berikut adalah rekam medis dan informasi kesehatan pribadi Anda di Poskestren.</p>
+            </div>
+            <div class="px-4 py-3 rounded-xl bg-white/15 border border-white/20 text-left sm:text-right shrink-0">
+                <span class="text-[10px] uppercase tracking-wider text-emerald-100 block">Status Kondisi Saat Ini</span>
+                <span class="text-sm font-bold text-white block mt-0.5">
+                    <?php echo $is_santri_sakit ? 'Sedang Sakit / Dalam Perawatan' : 'Sudah Sembuh / Sehat'; ?>
+                </span>
+            </div>
         </div>
 
         <!-- Dokter Pemeriksa Aktif -->
