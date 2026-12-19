@@ -29,6 +29,49 @@ $user_id   = (int)$_SESSION['user_id'];
 $user_role = $_SESSION['role'] ?? 'santri_wali';
 $user_name = $_SESSION['nama_lengkap'] ?? ($_SESSION['username'] ?? 'Wali Santri');
 $user_hp   = $_SESSION['no_hp'] ?? '';
+$wali_auth_type = $_SESSION['auth_type'] ?? (!empty($_SESSION['santri_id']) ? 'santri' : 'user');
+$wali_tok_hash  = $_SESSION['device_token_hash'] ?? '';
+$wali_license   = get_active_license($conn);
+
+// Handler kelola perangkat login wali santri (Multi-Device)
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+    $w_act = $_POST['action'] ?? '';
+    if ($w_act === 'revoke_wali_device') {
+        $d_id = (int)($_POST['device_row_id'] ?? 0);
+        if ($d_id > 0) {
+            $st_wd = $conn->prepare("UPDATE user_device_sessions SET is_active = 0 WHERE id = ? AND auth_type = ? AND account_id = ?");
+            if ($st_wd) {
+                $st_wd->bind_param("isi", $d_id, $wali_auth_type, $user_id);
+                $st_wd->execute();
+                set_flash('success', "Perangkat tersebut telah dikeluarkan dari akun wali Anda.");
+            }
+        }
+        header("Location: wali.php");
+        exit();
+    } elseif ($w_act === 'revoke_other_wali_devices') {
+        if ($wali_tok_hash !== '') {
+            $st_wo = $conn->prepare("UPDATE user_device_sessions SET is_active = 0 WHERE auth_type = ? AND account_id = ? AND token_hash <> ? AND is_active = 1");
+            if ($st_wo) {
+                $st_wo->bind_param("sis", $wali_auth_type, $user_id, $wali_tok_hash);
+                $st_wo->execute();
+                set_flash('success', "Semua perangkat lain berhasil dikeluarkan. Perangkat ini tetap aktif.");
+            }
+        }
+        header("Location: wali.php");
+        exit();
+    }
+}
+
+$wali_devices = [];
+$st_wdev = $conn->prepare("SELECT * FROM user_device_sessions WHERE auth_type = ? AND account_id = ? AND is_active = 1 AND expires_at > NOW() ORDER BY last_active DESC");
+if ($st_wdev) {
+    $st_wdev->bind_param("si", $wali_auth_type, $user_id);
+    $st_wdev->execute();
+    $res_wdev = $st_wdev->get_result();
+    while ($wd_row = $res_wdev->fetch_assoc()) {
+        $wali_devices[] = $wd_row;
+    }
+}
 
 // 1. Ambil seluruh data santri yang diasuh oleh wali ini (atau milik santri itu sendiri bila login dengan NIS)
 $daftar_anak_wali = [];
@@ -407,6 +450,12 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                             <span class="block text-xs font-bold text-deep-green leading-tight"><?= htmlspecialchars($nama_wali_display); ?></span>
                             <span class="block text-[10px] text-text-muted">Akun Wali Terverifikasi</span>
                         </div>
+                        <button type="button" onclick="document.getElementById('modal-perangkat-wali').classList.remove('hidden')"
+                                class="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg border border-border-color hover:border-emerald-300 hover:bg-emerald-50 text-xs font-semibold text-deep-green transition items-center gap-1.5"
+                                title="Kelola Perangkat &amp; Info Lisensi">
+                            <svg class="w-4 h-4 text-primary-green" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                            <span>Perangkat (<?= count($wali_devices); ?>)</span>
+                        </button>
                         <a href="logout.php" 
                            onclick="return confirm('Apakah Ayah / Bunda yakin ingin keluar dari Portal Wali?')"
                            class="hidden sm:flex p-2 sm:px-3 sm:py-1.5 rounded-lg border border-border-color hover:border-red-200 hover:bg-red-50 hover:text-emergency-red text-xs font-semibold text-text-muted transition items-center gap-1.5"
@@ -435,6 +484,9 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
             <a href="#jadwal-nakes" class="block px-3 py-2 rounded-lg text-deep-green hover:bg-slate-100 font-semibold text-xs">Tim Jaga</a>
             <a href="#edukasi-saw" class="block px-3 py-2 rounded-lg text-deep-green hover:bg-slate-100 font-semibold text-xs">Alur Triase SAW</a>
             <a href="#faq-wali" class="block px-3 py-2 rounded-lg text-deep-green hover:bg-slate-100 font-semibold text-xs">Panduan &amp; FAQ</a>
+            <button type="button" onclick="document.getElementById('modal-perangkat-wali').classList.remove('hidden')" class="w-full text-left px-3 py-2 rounded-lg text-primary-green hover:bg-emerald-50 font-semibold text-xs">
+                Perangkat Login (<?= count($wali_devices); ?>) &amp; Info Lisensi
+            </button>
             
             <?php if (count($daftar_anak_wali) > 1): ?>
             <div class="pt-2 border-t border-border-color">
@@ -1916,9 +1968,90 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
         }
 
         document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') tutupModalDiagnosis();
+            if (e.key === 'Escape') {
+                tutupModalDiagnosis();
+                const mpw = document.getElementById('modal-perangkat-wali');
+                if (mpw) mpw.classList.add('hidden');
+            }
         });
     </script>
+
+    <!-- ============================================================== -->
+    <!-- MODAL PERANGKAT TERHUBUNG & LISENSI WALI SANTRI                -->
+    <!-- ============================================================== -->
+    <div id="modal-perangkat-wali" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs" role="dialog" aria-modal="true" onclick="if (event.target === this) this.classList.add('hidden')">
+        <div class="bg-white rounded-3xl shadow-2xl border border-border-color w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="bg-deep-green text-white px-6 py-4 flex items-center justify-between gap-4 flex-shrink-0">
+                <div>
+                    <p class="text-[11px] uppercase tracking-wider text-emerald-200 font-semibold">Multi-Device &amp; Lisensi</p>
+                    <h3 class="text-base font-extrabold">Perangkat Terhubung &amp; Status Lisensi</h3>
+                </div>
+                <button type="button" onclick="document.getElementById('modal-perangkat-wali').classList.add('hidden')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4 bg-[#F5F8F6] text-xs text-text-main">
+                <div class="bg-white rounded-2xl p-4 border border-emerald-200 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-deep-green text-sm"><?= htmlspecialchars($wali_license['nama_instansi']); ?></span>
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold <?= !empty($wali_license['is_valid']) ? 'bg-emerald-50 text-primary-green border border-emerald-200' : 'bg-red-50 text-emergency-red border border-red-200'; ?>">
+                            <?= !empty($wali_license['is_valid']) ? 'Lisensi Aktif' : 'Nonaktif'; ?>
+                        </span>
+                    </div>
+                    <p class="text-text-muted">Kode Lisensi: <strong class="font-mono text-deep-green"><?= htmlspecialchars($wali_license['license_key']); ?></strong> &bull; Kuota: <strong><?= (int)$wali_license['max_devices_per_user']; ?> perangkat bersamaan</strong></p>
+                    <p class="text-[11px] text-text-muted">Berlaku sampai <?= date('d M Y', strtotime($wali_license['berlaku_sampai'])); ?> (<?= htmlspecialchars($wali_license['paket_lisensi']); ?>).</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 border border-border-color space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h4 class="font-bold text-deep-green text-sm">Perangkat Sedang Login (<?= count($wali_devices); ?>)</h4>
+                        <?php if (count($wali_devices) > 1): ?>
+                        <form method="POST" onsubmit="return confirm('Keluarkan semua perangkat lain dari akun Anda?');">
+                            <input type="hidden" name="action" value="revoke_other_wali_devices">
+                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-emergency-red border border-red-200 font-bold text-[11px]">
+                                Keluarkan Perangkat Lain
+                            </button>
+                        </form>
+                        <?php endif; ?>
+                    </div>
+
+                    <?php if (!empty($wali_devices)): ?>
+                        <div class="divide-y divide-border-color">
+                        <?php foreach ($wali_devices as $wd):
+                            $is_cur_wd = ($wali_tok_hash !== '' && hash_equals($wali_tok_hash, $wd['token_hash']));
+                        ?>
+                            <div class="py-2.5 flex items-center justify-between gap-3">
+                                <div>
+                                    <p class="font-bold text-deep-green">
+                                        <?= htmlspecialchars($wd['device_name']); ?>
+                                        <?php if ($is_cur_wd): ?>
+                                            <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-primary-green border border-emerald-200">Perangkat Ini</span>
+                                        <?php endif; ?>
+                                    </p>
+                                    <p class="text-[11px] text-text-muted mt-0.5">IP: <?= htmlspecialchars($wd['ip_address'] ?: '-'); ?> &bull; Aktif: <?= tgl_indo($wd['last_active']); ?></p>
+                                </div>
+                                <?php if (!$is_cur_wd): ?>
+                                <form method="POST" onsubmit="return confirm('Keluarkan perangkat ini?');">
+                                    <input type="hidden" name="action" value="revoke_wali_device">
+                                    <input type="hidden" name="device_row_id" value="<?= (int)$wd['id']; ?>">
+                                    <button type="submit" class="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-emergency-red font-bold text-[11px]">Keluarkan</button>
+                                </form>
+                                <?php else: ?>
+                                <a href="logout.php" class="px-2.5 py-1 rounded-lg border border-border-color text-text-muted font-semibold text-[11px] hover:bg-slate-50">Keluar</a>
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; ?>
+                        </div>
+                    <?php else: ?>
+                        <p class="text-text-muted py-2">Masuk dengan mencentang opsi simpan sesi agar daftar perangkat terpantau di sini.</p>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <div class="px-6 py-3.5 bg-white border-t border-border-color text-right">
+                <button type="button" onclick="document.getElementById('modal-perangkat-wali').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-primary-green hover:bg-deep-green text-white text-xs font-bold transition">Tutup</button>
+            </div>
+        </div>
+    </div>
 
     <!-- ============================================================== -->
     <!-- 12. LIVE CHAT CS WIDGET (TERINTEGRASI api_chat.php)           -->

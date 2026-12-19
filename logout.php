@@ -1,9 +1,15 @@
 <?php
-// logout.php - Keluar dari sesi Poskestren Al-Bahjah
+// logout.php - Keluar dari sesi perangkat ini Poskestren Al-Bahjah
 session_start();
+require_once 'koneksi.php';
 
 // Tentukan halaman logout tujuan sebelum session dihapus
 $was_wali = (($_SESSION['role'] ?? '') === 'santri_wali');
+
+// Cabut token perangkat ini saja (perangkat lain yang login tetap aktif)
+if (function_exists('revoke_current_device_session')) {
+    revoke_current_device_session($conn);
+}
 
 $_SESSION = array();
 if (ini_get("session.use_cookies")) {

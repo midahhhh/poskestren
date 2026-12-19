@@ -310,8 +310,14 @@ require_once 'koneksi.php';
                     </button>
                 </div>
             </div>
-            <div class="border-t border-gray-700/60 mt-8 pt-6 text-center text-xs text-gray-400">
-                &copy; <?= date('Y'); ?> Poskestren Al-Bahjah Bogor. All rights reserved.
+            <?php $idx_lic = function_exists('get_active_license') && isset($conn) ? get_active_license($conn) : null; ?>
+            <div class="border-t border-gray-700/60 mt-8 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-400">
+                <span>&copy; <?= date('Y'); ?> Poskestren Al-Bahjah Bogor. All rights reserved.</span>
+                <?php if ($idx_lic): ?>
+                <span class="text-[11px] text-emerald-200/90">
+                    Lisensi Resmi: <strong class="font-mono"><?= htmlspecialchars($idx_lic['license_key']); ?></strong> &bull; Multi-Device (Maks. <?= (int)$idx_lic['max_devices_per_user']; ?> perangkat/akun)
+                </span>
+                <?php endif; ?>
             </div>
         </div>
     </footer>

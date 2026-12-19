@@ -308,4 +308,478 @@ if (!function_exists('ensure_rujukan_table')) {
         return (bool)@$conn->query($sql);
     }
 }
+
+// =========================================================================
+// SISTEM MULTI-DEVICE LOGIN & LISENSI APLIKASI POSKESTREN
+// =========================================================================
+
+if (!function_exists('is_https_request')) {
+    function is_https_request() {
+        return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+            || ((int)($_SERVER['SERVER_PORT'] ?? 80) === 443);
+    }
+}
+
+if (!function_exists('get_client_ip')) {
+    function get_client_ip() {
+        $xff = trim((string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''));
+        if ($xff !== '') {
+            $parts = explode(',', $xff);
+            $ip = trim($parts[0]);
+            if ($ip !== '') return substr($ip, 0, 45);
+        }
+        return substr((string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'), 0, 45);
+    }
+}
+
+if (!function_exists('parse_device_info')) {
+    function parse_device_info($ua = '') {
+        if ($ua === '') {
+            $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+        }
+        $ua_low = strtolower($ua);
+
+        $device_type = 'Desktop';
+        if (strpos($ua_low, 'ipad') !== false || strpos($ua_low, 'tablet') !== false) {
+            $device_type = 'Tablet';
+        } elseif (strpos($ua_low, 'mobile') !== false || strpos($ua_low, 'android') !== false || strpos($ua_low, 'iphone') !== false) {
+            $device_type = 'Mobile';
+        }
+
+        $browser = 'Browser Web';
+        if (strpos($ua_low, 'edg/') !== false || strpos($ua_low, 'edge/') !== false) {
+            $browser = 'Microsoft Edge';
+        } elseif (strpos($ua_low, 'opr/') !== false || strpos($ua_low, 'opera') !== false) {
+            $browser = 'Opera';
+        } elseif (strpos($ua_low, 'chrome/') !== false && strpos($ua_low, 'chromium') === false) {
+            $browser = 'Google Chrome';
+        } elseif (strpos($ua_low, 'firefox/') !== false) {
+            $browser = 'Mozilla Firefox';
+        } elseif (strpos($ua_low, 'safari/') !== false && strpos($ua_low, 'chrome/') === false) {
+            $browser = 'Safari';
+        }
+
+        $os = 'Perangkat Web';
+        if (strpos($ua_low, 'iphone') !== false) {
+            $os = 'iPhone (iOS)';
+        } elseif (strpos($ua_low, 'ipad') !== false) {
+            $os = 'iPad (iPadOS)';
+        } elseif (strpos($ua_low, 'android') !== false) {
+            $os = 'Android';
+        } elseif (strpos($ua_low, 'windows') !== false) {
+            $os = 'Windows';
+        } elseif (strpos($ua_low, 'macintosh') !== false || strpos($ua_low, 'mac os x') !== false) {
+            $os = 'macOS';
+        } elseif (strpos($ua_low, 'linux') !== false) {
+            $os = 'Linux';
+        }
+
+        return [
+            'device_type' => $device_type,
+            'browser'     => $browser,
+            'os_name'     => $os,
+            'device_name' => $browser . ' di ' . $os,
+            'user_agent'  => substr($ua, 0, 255),
+        ];
+    }
+}
+
+if (!function_exists('ensure_license_and_device_tables')) {
+    function ensure_license_and_device_tables($conn) {
+        static $done = false;
+        if ($done) return true;
+        if (!$conn || !($conn instanceof mysqli) || !empty($conn->connect_error)) {
+            return false;
+        }
+
+        $sql_lic = "CREATE TABLE IF NOT EXISTS app_licenses (
+            id INT(11) NOT NULL AUTO_INCREMENT,
+            license_key VARCHAR(64) NOT NULL,
+            nama_instansi VARCHAR(150) NOT NULL,
+            pemegang_lisensi VARCHAR(150) NOT NULL,
+            paket_lisensi VARCHAR(80) NOT NULL DEFAULT 'Enterprise Multi-Device',
+            tipe_lisensi VARCHAR(120) NOT NULL DEFAULT 'Lisensi Resmi Instansi Pesantren',
+            max_devices_per_user INT(11) NOT NULL DEFAULT 10,
+            max_total_devices INT(11) NOT NULL DEFAULT 100,
+            berlaku_mulai DATE NOT NULL,
+            berlaku_sampai DATE NOT NULL,
+            status ENUM('aktif','nonaktif','kedaluwarsa') NOT NULL DEFAULT 'aktif',
+            catatan TEXT DEFAULT NULL,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_license_key (license_key)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+        @$conn->query($sql_lic);
+
+        $sql_dev = "CREATE TABLE IF NOT EXISTS user_device_sessions (
+            id INT(11) NOT NULL AUTO_INCREMENT,
+            auth_type ENUM('user','santri') NOT NULL DEFAULT 'user',
+            account_id INT(11) NOT NULL,
+            username VARCHAR(100) NOT NULL,
+            nama_lengkap VARCHAR(120) NOT NULL DEFAULT '',
+            role VARCHAR(50) NOT NULL,
+            token_hash CHAR(64) NOT NULL,
+            device_id VARCHAR(64) NOT NULL,
+            device_name VARCHAR(120) NOT NULL,
+            device_type ENUM('Desktop','Mobile','Tablet','Lainnya') NOT NULL DEFAULT 'Desktop',
+            browser VARCHAR(60) NOT NULL DEFAULT 'Browser Web',
+            os_name VARCHAR(60) NOT NULL DEFAULT 'Perangkat Web',
+            ip_address VARCHAR(45) NOT NULL DEFAULT '',
+            user_agent VARCHAR(255) NOT NULL DEFAULT '',
+            is_active TINYINT(1) NOT NULL DEFAULT 1,
+            last_active DATETIME NOT NULL,
+            expires_at DATETIME NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_token_hash (token_hash),
+            KEY idx_account (auth_type, account_id, is_active),
+            KEY idx_device (device_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+        @$conn->query($sql_dev);
+
+        $cek = @$conn->query("SELECT COUNT(*) AS cnt FROM app_licenses");
+        $cnt = $cek ? (int)($cek->fetch_assoc()['cnt'] ?? 0) : 0;
+        if ($cnt === 0) {
+            $stmt_seed = $conn->prepare("INSERT IGNORE INTO app_licenses
+                (license_key, nama_instansi, pemegang_lisensi, paket_lisensi, tipe_lisensi, max_devices_per_user, max_total_devices, berlaku_mulai, berlaku_sampai, status, catatan)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'aktif', ?)");
+            if ($stmt_seed) {
+                $lk   = 'ABJ-POSKESTREN-2026-MULTI';
+                $inst = 'Poskestren Al-Bahjah Cabang Bogor';
+                $pem  = 'Yayasan Lembaga Pengembangan Dakwah Al-Bahjah';
+                $pkt  = 'Enterprise Multi-Device Edition';
+                $tipe = 'Lisensi Resmi Instansi Pendidikan & Kesehatan Pesantren';
+                $mpu  = 10;
+                $mtd  = 100;
+                $bm   = '2026-01-01';
+                $bs   = '2028-12-31';
+                $cat  = 'Lisensi multi-device aktif untuk operasional Admin, Dokter, Perawat, Farmasi, dan Portal Wali Santri.';
+                $stmt_seed->bind_param("sssssiisss", $lk, $inst, $pem, $pkt, $tipe, $mpu, $mtd, $bm, $bs, $cat);
+                @$stmt_seed->execute();
+            }
+        }
+
+        $done = true;
+        return true;
+    }
+}
+
+if (!function_exists('get_active_license')) {
+    function get_active_license($conn) {
+        $fallback = [
+            'id'                   => 1,
+            'license_key'          => 'ABJ-POSKESTREN-2026-MULTI',
+            'nama_instansi'        => 'Poskestren Al-Bahjah Cabang Bogor',
+            'pemegang_lisensi'     => 'Yayasan Lembaga Pengembangan Dakwah Al-Bahjah',
+            'paket_lisensi'        => 'Enterprise Multi-Device Edition',
+            'tipe_lisensi'         => 'Lisensi Resmi Instansi Pendidikan & Kesehatan Pesantren',
+            'max_devices_per_user' => 10,
+            'max_total_devices'    => 100,
+            'berlaku_mulai'        => '2026-01-01',
+            'berlaku_sampai'       => '2028-12-31',
+            'status'               => 'aktif',
+            'catatan'              => 'Lisensi resmi multi-perangkat Poskestren Al-Bahjah Bogor.',
+            'is_valid'             => true,
+            'sisa_hari'            => 365,
+        ];
+        if (!$conn || !($conn instanceof mysqli) || !empty($conn->connect_error)) {
+            return $fallback;
+        }
+        ensure_license_and_device_tables($conn);
+
+        $res = @$conn->query("SELECT * FROM app_licenses ORDER BY (status = 'aktif') DESC, id ASC LIMIT 1");
+        if (!$res || $res->num_rows === 0) {
+            return $fallback;
+        }
+        $row = $res->fetch_assoc();
+        $today = date('Y-m-d');
+        $not_expired = empty($row['berlaku_sampai']) || ($today <= $row['berlaku_sampai']);
+        $is_valid = ($row['status'] === 'aktif') && $not_expired;
+        if ($row['status'] === 'aktif' && !$not_expired) {
+            $row['status'] = 'kedaluwarsa';
+        }
+        $row['max_devices_per_user'] = max(1, (int)($row['max_devices_per_user'] ?? 10));
+        $row['max_total_devices']    = max(1, (int)($row['max_total_devices'] ?? 100));
+        $row['is_valid']             = $is_valid;
+        $row['sisa_hari']            = !empty($row['berlaku_sampai'])
+            ? max(0, (int)floor((strtotime($row['berlaku_sampai']) - strtotime($today)) / 86400))
+            : 0;
+        return $row;
+    }
+}
+
+if (!function_exists('get_or_create_device_id')) {
+    function get_or_create_device_id() {
+        if (!empty($_COOKIE['poskestren_device_id']) && preg_match('/^[a-f0-9]{16,64}$/', $_COOKIE['poskestren_device_id'])) {
+            return $_COOKIE['poskestren_device_id'];
+        }
+        if (!empty($_SESSION['device_id'])) {
+            return $_SESSION['device_id'];
+        }
+        try {
+            $did = bin2hex(random_bytes(16));
+        } catch (Throwable $e) {
+            $did = hash('sha256', uniqid('dev_', true));
+        }
+        if (!headers_sent() && PHP_SAPI !== 'cli') {
+            @setcookie('poskestren_device_id', $did, [
+                'expires'  => time() + (86400 * 365),
+                'path'     => '/',
+                'secure'   => is_https_request(),
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        }
+        $_COOKIE['poskestren_device_id'] = $did;
+        return $did;
+    }
+}
+
+if (!function_exists('register_device_session')) {
+    function register_device_session($conn, $auth_type, $account_id, $username, $role, $nama_lengkap, $remember_device = true) {
+        if (!$conn || !($conn instanceof mysqli) || !empty($conn->connect_error)) {
+            return ['ok' => false];
+        }
+        ensure_license_and_device_tables($conn);
+        $license = get_active_license($conn);
+        $max_per_user = max(1, (int)($license['max_devices_per_user'] ?? 10));
+
+        $account_id = (int)$account_id;
+        $auth_type  = ($auth_type === 'santri') ? 'santri' : 'user';
+        $device_id  = get_or_create_device_id();
+        $dev        = parse_device_info();
+        $ip         = get_client_ip();
+
+        // Nonaktifkan sesi lama milik perangkat fisik yang sama (agar tidak menduplikasi perangkat yang sama)
+        $stmt_dup = $conn->prepare("UPDATE user_device_sessions SET is_active = 0 WHERE auth_type = ? AND account_id = ? AND device_id = ? AND is_active = 1");
+        if ($stmt_dup) {
+            $stmt_dup->bind_param("sis", $auth_type, $account_id, $device_id);
+            @$stmt_dup->execute();
+        }
+
+        // Hitung perangkat aktif lain untuk akun ini; jika penuh >= kuota lisensi, rotasi perangkat terlama
+        $stmt_cnt = $conn->prepare("SELECT id FROM user_device_sessions WHERE auth_type = ? AND account_id = ? AND is_active = 1 AND expires_at > NOW() ORDER BY last_active ASC");
+        if ($stmt_cnt) {
+            $stmt_cnt->bind_param("si", $auth_type, $account_id);
+            $stmt_cnt->execute();
+            $res_cnt = $stmt_cnt->get_result();
+            $active_ids = [];
+            while ($r = $res_cnt->fetch_assoc()) {
+                $active_ids[] = (int)$r['id'];
+            }
+            if (count($active_ids) >= $max_per_user) {
+                $need_trim = count($active_ids) - $max_per_user + 1;
+                $to_trim = array_slice($active_ids, 0, $need_trim);
+                if (!empty($to_trim)) {
+                    $trim_str = implode(',', $to_trim);
+                    @$conn->query("UPDATE user_device_sessions SET is_active = 0 WHERE id IN ($trim_str)");
+                }
+            }
+        }
+
+        try {
+            $raw_token = bin2hex(random_bytes(32));
+        } catch (Throwable $e) {
+            $raw_token = hash('sha256', uniqid('tok_', true) . microtime(true));
+        }
+        $token_hash = hash('sha256', $raw_token);
+        $ttl_sec    = $remember_device ? (86400 * 30) : (3600 * 12);
+        $now_str    = date('Y-m-d H:i:s');
+        $exp_str    = date('Y-m-d H:i:s', time() + $ttl_sec);
+
+        $stmt_ins = $conn->prepare("INSERT INTO user_device_sessions
+            (auth_type, account_id, username, nama_lengkap, role, token_hash, device_id, device_name, device_type, browser, os_name, ip_address, user_agent, is_active, last_active, expires_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)");
+        if ($stmt_ins) {
+            $stmt_ins->bind_param(
+                "sisssssssssssss",
+                $auth_type,
+                $account_id,
+                $username,
+                $nama_lengkap,
+                $role,
+                $token_hash,
+                $device_id,
+                $dev['device_name'],
+                $dev['device_type'],
+                $dev['browser'],
+                $dev['os_name'],
+                $ip,
+                $dev['user_agent'],
+                $now_str,
+                $exp_str
+            );
+            @$stmt_ins->execute();
+        }
+
+        $_SESSION['auth_type']         = $auth_type;
+        $_SESSION['device_id']         = $device_id;
+        $_SESSION['device_token_hash'] = $token_hash;
+
+        if (!headers_sent() && PHP_SAPI !== 'cli') {
+            @setcookie('poskestren_device_token', $raw_token, [
+                'expires'  => $remember_device ? (time() + $ttl_sec) : 0,
+                'path'     => '/',
+                'secure'   => is_https_request(),
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        }
+
+        return [
+            'ok'          => true,
+            'device_name' => $dev['device_name'],
+            'max_devices' => $max_per_user,
+        ];
+    }
+}
+
+if (!function_exists('revoke_current_device_session')) {
+    function revoke_current_device_session($conn) {
+        $hashes = [];
+        if (!empty($_SESSION['device_token_hash'])) {
+            $hashes[] = $_SESSION['device_token_hash'];
+        }
+        if (!empty($_COOKIE['poskestren_device_token'])) {
+            $hashes[] = hash('sha256', $_COOKIE['poskestren_device_token']);
+        }
+        $hashes = array_unique(array_filter($hashes));
+
+        if ($conn && ($conn instanceof mysqli) && empty($conn->connect_error)) {
+            ensure_license_and_device_tables($conn);
+            foreach ($hashes as $h) {
+                $st = $conn->prepare("UPDATE user_device_sessions SET is_active = 0 WHERE token_hash = ?");
+                if ($st) {
+                    $st->bind_param("s", $h);
+                    @$st->execute();
+                }
+            }
+        }
+
+        if (!headers_sent() && PHP_SAPI !== 'cli') {
+            @setcookie('poskestren_device_token', '', [
+                'expires'  => time() - 42000,
+                'path'     => '/',
+                'secure'   => is_https_request(),
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        }
+    }
+}
+
+if (!function_exists('hydrate_session_from_device_cookie')) {
+    function hydrate_session_from_device_cookie($conn) {
+        if (PHP_SAPI === 'cli' || !$conn || !($conn instanceof mysqli) || !empty($conn->connect_error)) {
+            return;
+        }
+        ensure_license_and_device_tables($conn);
+
+        $raw_cookie = $_COOKIE['poskestren_device_token'] ?? '';
+        $sess_hash  = $_SESSION['device_token_hash'] ?? '';
+
+        // 1. Jika session sudah aktif dan terikat token perangkat, pastikan belum dicabut dari perangkat lain
+        if (isset($_SESSION['user_id']) && $sess_hash !== '') {
+            $st_chk = $conn->prepare("SELECT id, is_active, expires_at FROM user_device_sessions WHERE token_hash = ? LIMIT 1");
+            if ($st_chk) {
+                $st_chk->bind_param("s", $sess_hash);
+                $st_chk->execute();
+                $row_chk = $st_chk->get_result()->fetch_assoc();
+                if ($row_chk && ((int)$row_chk['is_active'] !== 1 || strtotime($row_chk['expires_at']) <= time())) {
+                    // Perangkat dikeluarkan dari jarak jauh / sesi kedaluwarsa
+                    $_SESSION = [];
+                    if (!headers_sent()) {
+                        @setcookie('poskestren_device_token', '', ['expires' => time() - 42000, 'path' => '/', 'secure' => is_https_request(), 'httponly' => true, 'samesite' => 'Lax']);
+                    }
+                    $_SESSION['flash_error'] = "Sesi perangkat ini telah dikeluarkan atau kedaluwarsa. Silakan login kembali.";
+                    return;
+                }
+                if ($row_chk) {
+                    $ip_now = get_client_ip();
+                    $now_dt = date('Y-m-d H:i:s');
+                    $st_touch = $conn->prepare("UPDATE user_device_sessions SET last_active = ?, ip_address = ? WHERE id = ?");
+                    if ($st_touch) {
+                        $rid = (int)$row_chk['id'];
+                        $st_touch->bind_param("ssi", $now_dt, $ip_now, $rid);
+                        @$st_touch->execute();
+                    }
+                }
+            }
+            return;
+        }
+
+        // 2. Jika belum ada PHP session (mis. baru buka browser, ganti lambda Vercel, atau device baru ingat sesi), pulihkan dari cookie token
+        if (!isset($_SESSION['user_id']) && $raw_cookie !== '' && preg_match('/^[a-f0-9]{32,128}$/', $raw_cookie)) {
+            $tok_hash = hash('sha256', $raw_cookie);
+            $st = $conn->prepare("SELECT * FROM user_device_sessions WHERE token_hash = ? AND is_active = 1 AND expires_at > NOW() LIMIT 1");
+            if (!$st) return;
+            $st->bind_param("s", $tok_hash);
+            $st->execute();
+            $dev_row = $st->get_result()->fetch_assoc();
+            if (!$dev_row) return;
+
+            $license = get_active_license($conn);
+            if (empty($license['is_valid']) && $dev_row['role'] !== 'admin') {
+                return;
+            }
+
+            if ($dev_row['auth_type'] === 'santri') {
+                $st_s = $conn->prepare("SELECT * FROM santri WHERE id = ? LIMIT 1");
+                if ($st_s) {
+                    $aid = (int)$dev_row['account_id'];
+                    $st_s->bind_param("i", $aid);
+                    $st_s->execute();
+                    $santri = $st_s->get_result()->fetch_assoc();
+                    if ($santri) {
+                        $_SESSION['user_id']           = (int)$santri['id'];
+                        $_SESSION['username']          = $santri['nis'];
+                        $_SESSION['nama_lengkap']      = $santri['nama_lengkap'];
+                        $_SESSION['role']              = 'santri_wali';
+                        $_SESSION['santri_id']         = (int)$santri['id'];
+                        $_SESSION['auth_type']         = 'santri';
+                        $_SESSION['device_id']         = $dev_row['device_id'];
+                        $_SESSION['device_token_hash'] = $tok_hash;
+                    }
+                }
+            } else {
+                $st_u = $conn->prepare("SELECT * FROM users WHERE id = ? AND is_active = 1 LIMIT 1");
+                if ($st_u) {
+                    $aid = (int)$dev_row['account_id'];
+                    $st_u->bind_param("i", $aid);
+                    $st_u->execute();
+                    $user = $st_u->get_result()->fetch_assoc();
+                    if ($user) {
+                        $_SESSION['user_id']           = (int)$user['id'];
+                        $_SESSION['username']          = $user['username'];
+                        $_SESSION['nama_lengkap']      = $user['nama_lengkap'];
+                        $_SESSION['role']              = $user['role'];
+                        if (!empty($user['no_hp'])) {
+                            $_SESSION['no_hp'] = $user['no_hp'];
+                        }
+                        $_SESSION['auth_type']         = 'user';
+                        $_SESSION['device_id']         = $dev_row['device_id'];
+                        $_SESSION['device_token_hash'] = $tok_hash;
+                    }
+                }
+            }
+
+            if (isset($_SESSION['user_id'])) {
+                $ip_now = get_client_ip();
+                $now_dt = date('Y-m-d H:i:s');
+                $st_touch = $conn->prepare("UPDATE user_device_sessions SET last_active = ?, ip_address = ? WHERE id = ?");
+                if ($st_touch) {
+                    $did_row = (int)$dev_row['id'];
+                    $st_touch->bind_param("ssi", $now_dt, $ip_now, $did_row);
+                    @$st_touch->execute();
+                }
+            }
+        }
+    }
+}
+
+if ($db_connected) {
+    ensure_license_and_device_tables($conn);
+    hydrate_session_from_device_cookie($conn);
+}
 ?>
