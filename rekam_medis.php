@@ -46,6 +46,97 @@ $err = "";
 ensure_rujukan_table($conn);
 
 // ════════════════════════════════════════════════════════════════════
+// PROSES PENETAPAN PASIEN SEMBUH DARI HALAMAN REKAM MEDIS
+// ════════════════════════════════════════════════════════════════════
+if (($_SERVER["REQUEST_METHOD"] ?? '') === "POST" && isset($_POST['action']) && $_POST['action'] === 'tetapkan_sembuh_rm') {
+    $kunjungan_id    = (int)($_POST['kunjungan_id'] ?? 0);
+    $catatan_sembuh  = trim($_POST['catatan_sembuh'] ?? '');
+    if (empty($catatan_sembuh)) {
+        $catatan_sembuh = "Kondisi fisik telah stabil dan keluhan membaik. Santri dinyatakan sembuh serta diperbolehkan kembali ke asrama dan mengikuti KBM.";
+    }
+
+    if ($kunjungan_id > 0) {
+        $conn->begin_transaction();
+        try {
+            $st_k = $conn->prepare("UPDATE kunjungan_sakit SET status_antrean = 'selesai', tanggal_selesai = NOW(), catatan_dokter = ?, dokter_pemeriksa = ? WHERE id = ?");
+            $st_k->bind_param("ssi", $catatan_sembuh, $user_name, $kunjungan_id);
+            $st_k->execute();
+
+            $st_ri = $conn->prepare("UPDATE rawat_inap SET status_rawat = 'Sembuh/KBM', tanggal_keluar = NOW(), catatan_perkembangan = CONCAT(IFNULL(catatan_perkembangan,''), '\n[Evaluasi Dokter]: ', ?) WHERE kunjungan_id = ? AND status_rawat = 'Dirawat'");
+            $st_ri->bind_param("si", $catatan_sembuh, $kunjungan_id);
+            $st_ri->execute();
+
+            $st_rj = $conn->prepare("UPDATE rujukan_faskes SET status_rujukan = 'Selesai / Kembali ke Pesantren' WHERE kunjungan_id = ?");
+            if ($st_rj) {
+                $st_rj->bind_param("i", $kunjungan_id);
+                $st_rj->execute();
+            }
+
+            $conn->commit();
+            jalankan_kalkulasi_saw($conn);
+            set_flash('success', "Pasien resmi dinyatakan sembuh dan selesai ditangani.");
+            header("Location: rekam_medis.php?kunjungan_id={$kunjungan_id}&action=lihat");
+            exit();
+        } catch (Throwable $e) {
+            $conn->rollback();
+            $err = "Gagal menetapkan status sembuh: " . $e->getMessage();
+        }
+    }
+}
+
+// ════════════════════════════════════════════════════════════════════
+// PROSES PENETAPAN RUJUKAN RS DARI HALAMAN LIHAT REKAM MEDIS
+// ════════════════════════════════════════════════════════════════════
+if (($_SERVER["REQUEST_METHOD"] ?? '') === "POST" && isset($_POST['action']) && $_POST['action'] === 'tetapkan_rujuk_rm') {
+    $kunjungan_id   = (int)($_POST['kunjungan_id'] ?? 0);
+    $faskes_tujuan  = trim($_POST['faskes_tujuan'] ?? '');
+    $poli_tujuan    = trim($_POST['poli_tujuan'] ?? 'IGD / Poli Umum') ?: 'IGD / Poli Umum';
+    $alasan_rujukan = trim($_POST['alasan_rujukan'] ?? '') ?: 'Memerlukan pemeriksaan penunjang dan penanganan dokter spesialis lebih lanjut.';
+    $pendamping     = trim($_POST['pendamping'] ?? 'Petugas Medis / Musyrif Asrama') ?: 'Petugas Medis / Musyrif Asrama';
+
+    if ($kunjungan_id <= 0 || empty($faskes_tujuan)) {
+        $err = "Nama Rumah Sakit / Faskes tujuan wajib diisi.";
+    } else {
+        $conn->begin_transaction();
+        try {
+            $st_pk = $conn->prepare("UPDATE pemeriksaan_klinis SET rekomendasi_rawat = 'Rujuk RS' WHERE kunjungan_id = ?");
+            $st_pk->bind_param("i", $kunjungan_id);
+            $st_pk->execute();
+
+            $catatan_rj = "Diputuskan rujuk ke {$faskes_tujuan} ({$poli_tujuan}). Alasan: {$alasan_rujukan}";
+            $st_kj = $conn->prepare("UPDATE kunjungan_sakit SET status_antrean = 'rujuk_faskes', catatan_dokter = ?, dokter_pemeriksa = ? WHERE id = ?");
+            $st_kj->bind_param("ssi", $catatan_rj, $user_name, $kunjungan_id);
+            $st_kj->execute();
+
+            $no_rujukan = 'RJK-' . date('Ymd') . '-' . str_pad((string)$kunjungan_id, 4, '0', STR_PAD_LEFT);
+            $cek_rjk = $conn->prepare("SELECT id FROM rujukan_faskes WHERE kunjungan_id = ? LIMIT 1");
+            $cek_rjk->bind_param("i", $kunjungan_id);
+            $cek_rjk->execute();
+            $res_rjk = $cek_rjk->get_result();
+            if ($res_rjk->num_rows > 0) {
+                $rjk_id = (int)$res_rjk->fetch_assoc()['id'];
+                $st_rj = $conn->prepare("UPDATE rujukan_faskes SET faskes_tujuan = ?, poli_tujuan = ?, alasan_rujukan = ?, pendamping = ?, status_rujukan = 'Dirujuk', petugas_id = ? WHERE id = ?");
+                $st_rj->bind_param("ssssii", $faskes_tujuan, $poli_tujuan, $alasan_rujukan, $pendamping, $user_id, $rjk_id);
+                $st_rj->execute();
+            } else {
+                $st_rj = $conn->prepare("INSERT INTO rujukan_faskes (kunjungan_id, no_rujukan, faskes_tujuan, poli_tujuan, alasan_rujukan, pendamping, status_rujukan, petugas_id) VALUES (?, ?, ?, ?, ?, ?, 'Dirujuk', ?)");
+                $st_rj->bind_param("isssssi", $kunjungan_id, $no_rujukan, $faskes_tujuan, $poli_tujuan, $alasan_rujukan, $pendamping, $user_id);
+                $st_rj->execute();
+            }
+
+            $conn->commit();
+            jalankan_kalkulasi_saw($conn);
+            set_flash('success', "Keputusan rujukan ke {$faskes_tujuan} berhasil disimpan dan Surat Rujukan Medis telah diterbitkan.");
+            header("Location: rekam_medis.php?kunjungan_id={$kunjungan_id}&action=lihat");
+            exit();
+        } catch (Throwable $e) {
+            $conn->rollback();
+            $err = "Gagal menyimpan keputusan rujukan: " . $e->getMessage();
+        }
+    }
+}
+
+// ════════════════════════════════════════════════════════════════════
 // PROSES SIMPAN REKAM MEDIS & KEPUTUSAN TINDAKAN (SOAP)
 // ════════════════════════════════════════════════════════════════════
 if (($_SERVER["REQUEST_METHOD"] ?? '') === "POST" && isset($_POST['action']) && $_POST['action'] === 'simpan_rekam_medis') {
@@ -58,12 +149,18 @@ if (($_SERVER["REQUEST_METHOD"] ?? '') === "POST" && isset($_POST['action']) && 
     $tingkat_kesadaran = trim($_POST['tingkat_kesadaran'] ?? 'Kompos Mentis');
     $diagnosa_dokter   = trim($_POST['diagnosa_dokter'] ?? '');
     $tindakan_pertama  = trim($_POST['tindakan_pertama'] ?? '');
-    $rekomendasi_rawat = $_POST['rekomendasi_rawat'] ?? 'Rawat Jalan';
+    $keputusan_raw     = $_POST['rekomendasi_rawat'] ?? 'Rawat Jalan';
+    $is_sembuh         = ($keputusan_raw === 'Sembuh');
+    $rekomendasi_rawat = $is_sembuh ? 'Rawat Jalan' : $keputusan_raw;
+    if (!in_array($rekomendasi_rawat, ['Rawat Jalan', 'Rawat Inap Poskestren', 'Rujuk RS'], true)) {
+        $rekomendasi_rawat = 'Rawat Jalan';
+    }
     $nomor_bed         = trim($_POST['nomor_bed'] ?? '');
     $faskes_tujuan     = trim($_POST['faskes_tujuan'] ?? '');
     $poli_tujuan       = trim($_POST['poli_tujuan'] ?? '');
     $alasan_rujukan    = trim($_POST['alasan_rujukan'] ?? '');
     $pendamping        = trim($_POST['pendamping'] ?? '');
+    $catatan_sembuh    = trim($_POST['catatan_sembuh'] ?? '');
     $lama_istirahat    = (int)($_POST['lama_istirahat'] ?? 2);
     $catatan_resep     = trim($_POST['catatan_resep'] ?? '');
 
@@ -93,17 +190,31 @@ if (($_SERVER["REQUEST_METHOD"] ?? '') === "POST" && isset($_POST['action']) && 
             }
 
             // 2. Perbarui status kunjungan dan catatan dokter
-            $status_baru = ($rekomendasi_rawat === 'Rujuk RS') ? 'rujuk_faskes' : 'pemeriksaan';
-            $catatan_ringkas = "Diagnosis: $diagnosa_dokter. Tindakan: $rekomendasi_rawat.";
-            if ($rekomendasi_rawat === 'Rujuk RS' && !empty($faskes_tujuan)) {
-                $catatan_ringkas .= " Tujuan Rujukan: $faskes_tujuan.";
+            if ($is_sembuh) {
+                $status_baru = 'selesai';
+                $catatan_ringkas = !empty($catatan_sembuh)
+                    ? $catatan_sembuh
+                    : "Diagnosis: $diagnosa_dokter. Kondisi stabil, santri dinyatakan sembuh dan diperbolehkan kembali ke asrama serta mengikuti KBM.";
+                $stmt_kunj = $conn->prepare("UPDATE kunjungan_sakit SET status_antrean = 'selesai', tanggal_selesai = NOW(), catatan_dokter = ?, dokter_pemeriksa = ? WHERE id = ?");
+                $stmt_kunj->bind_param("ssi", $catatan_ringkas, $user_name, $kunjungan_id);
+                $stmt_kunj->execute();
+
+                $stmt_ri_cls = $conn->prepare("UPDATE rawat_inap SET status_rawat = 'Sembuh/KBM', tanggal_keluar = NOW(), catatan_perkembangan = CONCAT(IFNULL(catatan_perkembangan,''), '\n[Evaluasi Dokter]: ', ?) WHERE kunjungan_id = ? AND status_rawat = 'Dirawat'");
+                $stmt_ri_cls->bind_param("si", $catatan_ringkas, $kunjungan_id);
+                $stmt_ri_cls->execute();
+            } else {
+                $status_baru = ($rekomendasi_rawat === 'Rujuk RS') ? 'rujuk_faskes' : 'pemeriksaan';
+                $catatan_ringkas = "Diagnosis: $diagnosa_dokter. Tindakan: $rekomendasi_rawat.";
+                if ($rekomendasi_rawat === 'Rujuk RS' && !empty($faskes_tujuan)) {
+                    $catatan_ringkas .= " Tujuan Rujukan: $faskes_tujuan.";
+                }
+                $stmt_kunj = $conn->prepare("UPDATE kunjungan_sakit SET status_antrean = ?, catatan_dokter = ?, dokter_pemeriksa = ? WHERE id = ?");
+                $stmt_kunj->bind_param("sssi", $status_baru, $catatan_ringkas, $user_name, $kunjungan_id);
+                $stmt_kunj->execute();
             }
-            $stmt_kunj = $conn->prepare("UPDATE kunjungan_sakit SET status_antrean = ?, catatan_dokter = ?, dokter_pemeriksa = ? WHERE id = ?");
-            $stmt_kunj->bind_param("sssi", $status_baru, $catatan_ringkas, $user_name, $kunjungan_id);
-            $stmt_kunj->execute();
 
             // 3. Kelola Rawat Inap Poskestren jika diputuskan rawat inap
-            if ($rekomendasi_rawat === 'Rawat Inap Poskestren') {
+            if (!$is_sembuh && $rekomendasi_rawat === 'Rawat Inap Poskestren') {
                 $nomor_bed = $nomor_bed ?: 'Bed Observasi Poskestren';
                 $cek_ri = $conn->prepare("SELECT id FROM rawat_inap WHERE kunjungan_id = ? AND status_rawat = 'Dirawat'");
                 $cek_ri->bind_param("i", $kunjungan_id);
@@ -117,7 +228,7 @@ if (($_SERVER["REQUEST_METHOD"] ?? '') === "POST" && isset($_POST['action']) && 
             }
 
             // 3b. Kelola Rujukan Faskes / RS Lanjutan jika diputuskan Rujuk RS
-            if ($rekomendasi_rawat === 'Rujuk RS') {
+            if (!$is_sembuh && $rekomendasi_rawat === 'Rujuk RS') {
                 $poli_val    = $poli_tujuan ?: 'IGD / Poli Umum';
                 $alasan_val  = $alasan_rujukan ?: 'Memerlukan pemeriksaan diagnostik dan penanganan dokter spesialis lebih lanjut.';
                 $pend_val    = $pendamping ?: 'Petugas Medis / Musyrif Asrama';
@@ -129,7 +240,7 @@ if (($_SERVER["REQUEST_METHOD"] ?? '') === "POST" && isset($_POST['action']) && 
                 $res_rjk = $cek_rjk->get_result();
                 if ($res_rjk->num_rows > 0) {
                     $rjk_id = (int)$res_rjk->fetch_assoc()['id'];
-                    $stmt_rjk = $conn->prepare("UPDATE rujukan_faskes SET faskes_tujuan = ?, poli_tujuan = ?, alasan_rujukan = ?, pendamping = ?, petugas_id = ? WHERE id = ?");
+                    $stmt_rjk = $conn->prepare("UPDATE rujukan_faskes SET faskes_tujuan = ?, poli_tujuan = ?, alasan_rujukan = ?, pendamping = ?, status_rujukan = 'Dirujuk', petugas_id = ? WHERE id = ?");
                     $stmt_rjk->bind_param("ssssii", $faskes_tujuan, $poli_val, $alasan_val, $pend_val, $user_id, $rjk_id);
                     $stmt_rjk->execute();
                 } else {
@@ -139,9 +250,21 @@ if (($_SERVER["REQUEST_METHOD"] ?? '') === "POST" && isset($_POST['action']) && 
                 }
             }
 
-            // 4. Proses Resep Farmasi Elektronik (R/) jika dokter memilih obat
+            // 4. Proses Resep Farmasi Elektronik (R/) hanya jika dokter memilih minimal 1 obat valid
+            $obat_valid = [];
             if (!empty($_POST['obat_id']) && is_array($_POST['obat_id'])) {
-                // Buat atau perbarui header resep_obat
+                foreach ($_POST['obat_id'] as $idx => $ob_id) {
+                    if ((int)$ob_id > 0) {
+                        $obat_valid[] = [
+                            'obat_id'  => (int)$ob_id,
+                            'jumlah'   => max(1, (int)($_POST['jumlah'][$idx] ?? 1)),
+                            'signa'    => trim($_POST['dosis_instruksi'][$idx] ?? '3 x 1 sesudah makan') ?: '3 x 1 sesudah makan',
+                        ];
+                    }
+                }
+            }
+
+            if (!empty($obat_valid)) {
                 $cek_res = $conn->prepare("SELECT id FROM resep_obat WHERE kunjungan_id = ?");
                 $cek_res->bind_param("i", $kunjungan_id);
                 $cek_res->execute();
@@ -149,33 +272,33 @@ if (($_SERVER["REQUEST_METHOD"] ?? '') === "POST" && isset($_POST['action']) && 
 
                 if ($res_r->num_rows > 0) {
                     $resep_id = $res_r->fetch_assoc()['id'];
-                    $up_res = $conn->prepare("UPDATE resep_obat SET catatan_resep = ?, status_resep = 'menunggu' WHERE id = ?");
+                    $up_res = $conn->prepare("UPDATE resep_obat SET catatan_resep = ?, status_resep = 'menunggu_proses' WHERE id = ?");
                     $up_res->bind_param("si", $catatan_resep, $resep_id);
                     $up_res->execute();
-                    // Hapus detail lama untuk diperbarui
                     $conn->query("DELETE FROM resep_obat_detail WHERE resep_id = $resep_id");
                 } else {
-                    $ins_res = $conn->prepare("INSERT INTO resep_obat (kunjungan_id, status_resep, catatan_resep) VALUES (?, 'menunggu', ?)");
+                    $ins_res = $conn->prepare("INSERT INTO resep_obat (kunjungan_id, status_resep, catatan_resep) VALUES (?, 'menunggu_proses', ?)");
                     $ins_res->bind_param("is", $kunjungan_id, $catatan_resep);
                     $ins_res->execute();
                     $resep_id = $conn->insert_id;
                 }
 
-                // Tambahkan detail baris obat
                 $stmt_dt = $conn->prepare("INSERT INTO resep_obat_detail (resep_id, obat_id, jumlah, dosis_instruksi) VALUES (?, ?, ?, ?)");
-                foreach ($_POST['obat_id'] as $idx => $ob_id) {
-                    $ob_id_int = (int)$ob_id;
-                    $jml_int   = max(1, (int)($_POST['jumlah'][$idx] ?? 1));
-                    $instruksi = trim($_POST['dosis_instruksi'][$idx] ?? '3 x 1 sesudah makan');
-                    if ($ob_id_int > 0) {
-                        $stmt_dt->bind_param("iiis", $resep_id, $ob_id_int, $jml_int, $instruksi);
-                        $stmt_dt->execute();
-                    }
+                foreach ($obat_valid as $ov) {
+                    $stmt_dt->bind_param("iiis", $resep_id, $ov['obat_id'], $ov['jumlah'], $ov['signa']);
+                    $stmt_dt->execute();
                 }
             }
 
             $conn->commit();
-            set_flash('success', "Rekam Medis santri berhasil disimpan. Resep digital telah diteruskan ke Unit Farmasi.");
+            jalankan_kalkulasi_saw($conn);
+            if ($is_sembuh) {
+                set_flash('success', "Rekam medis tersimpan dan pasien dinyatakan sembuh / selesai ditangani.");
+            } elseif ($rekomendasi_rawat === 'Rujuk RS') {
+                set_flash('success', "Rekam medis tersimpan dan rujukan ke {$faskes_tujuan} telah diterbitkan.");
+            } else {
+                set_flash('success', "Rekam Medis santri berhasil disimpan." . (!empty($obat_valid) ? " Resep digital telah diteruskan ke Unit Farmasi." : ""));
+            }
             header("Location: rekam_medis.php?kunjungan_id=$kunjungan_id&action=lihat");
             exit();
 
@@ -815,6 +938,89 @@ $cnt_selesai = $q_selesai ? $q_selesai->num_rows : 0;
                             </div>
                         </div>
                         <?php endif; ?>
+
+                        <!-- Panel Keputusan Tindak Lanjut Dokter (Sembuh / Rujuk RS) -->
+                        <div class="pt-4 border-t border-[#DCE7E0] space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <h4 class="font-bold text-xs text-[#0B3D2E]">Keputusan Tindak Lanjut Dokter</h4>
+                                    <p class="text-[11px] text-[#64756D]">Nyatakan pasien sembuh atau putuskan rujukan ke rumah sakit lanjutan.</p>
+                                </div>
+                                <?php if ($kunjungan['status_antrean'] === 'selesai'): ?>
+                                    <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-200 self-start sm:self-auto">
+                                        Pasien Dinyatakan Sembuh / Selesai
+                                    </span>
+                                <?php endif; ?>
+                            </div>
+
+                            <?php if ($kunjungan['status_antrean'] === 'selesai'): ?>
+                                <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-950">
+                                    <span class="font-bold block mb-0.5">Catatan Evaluasi Pemulihan:</span>
+                                    <?= nl2br(htmlspecialchars($kunjungan['catatan_dokter'] ?: 'Santri telah pulih dan diperbolehkan mengikuti KBM.')); ?>
+                                </div>
+                            <?php else: ?>
+                                <div class="flex flex-wrap gap-2">
+                                    <button type="button" onclick="togglePanelAksiRm('form-sembuh-rm')"
+                                            class="px-3.5 py-2 rounded-lg bg-[#16845B] hover:bg-[#0B3D2E] text-white font-semibold text-xs transition">
+                                        Nyatakan Pasien Sembuh &amp; Selesai
+                                    </button>
+                                    <?php if ($rekam_existing['rekomendasi_rawat'] !== 'Rujuk RS'): ?>
+                                    <button type="button" onclick="togglePanelAksiRm('form-rujuk-rm')"
+                                            class="px-3.5 py-2 rounded-lg border border-red-300 bg-red-50 hover:bg-red-100 text-[#991B1B] font-semibold text-xs transition">
+                                        Putuskan Rujuk ke RS / Faskes
+                                    </button>
+                                    <?php endif; ?>
+                                </div>
+
+                                <!-- Form Inline Tetapkan Sembuh -->
+                                <form id="form-sembuh-rm" method="POST" action="rekam_medis.php" class="hidden p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2.5 text-xs">
+                                    <input type="hidden" name="action" value="tetapkan_sembuh_rm">
+                                    <input type="hidden" name="kunjungan_id" value="<?= (int)$kunjungan['id']; ?>">
+                                    <label class="block font-bold text-[#0B3D2E]">Catatan Medis Pemulihan / Kepulangan Santri</label>
+                                    <textarea name="catatan_sembuh" rows="2" required
+                                              class="w-full p-2.5 rounded-lg border border-emerald-300 bg-white text-xs">Kondisi fisik telah stabil dan keluhan membaik. Santri dinyatakan sembuh serta diperbolehkan kembali ke asrama dan mengikuti KBM.</textarea>
+                                    <div class="flex justify-end gap-2">
+                                        <button type="button" onclick="togglePanelAksiRm('form-sembuh-rm')" class="px-3 py-1.5 rounded-lg border border-[#DCE7E0] bg-white text-[#64756D] font-semibold">Batal</button>
+                                        <button type="submit" class="px-4 py-1.5 rounded-lg bg-[#16845B] hover:bg-[#0B3D2E] text-white font-semibold">Simpan &amp; Nyatakan Sembuh</button>
+                                    </div>
+                                </form>
+
+                                <?php if ($rekam_existing['rekomendasi_rawat'] !== 'Rujuk RS'): ?>
+                                <!-- Form Inline Tetapkan Rujuk RS -->
+                                <form id="form-rujuk-rm" method="POST" action="rekam_medis.php" class="hidden p-3.5 rounded-xl bg-red-50/70 border border-red-200 space-y-2.5 text-xs">
+                                    <input type="hidden" name="action" value="tetapkan_rujuk_rm">
+                                    <input type="hidden" name="kunjungan_id" value="<?= (int)$kunjungan['id']; ?>">
+                                    <div class="font-bold text-red-900">Keputusan Rujukan Fasilitas Kesehatan Lanjutan</div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                        <div>
+                                            <label class="block font-semibold text-red-900 mb-0.5">Nama RS / Faskes Tujuan *</label>
+                                            <input type="text" name="faskes_tujuan" required placeholder="Contoh: RSUD Ciawi / RS PMI Bogor"
+                                                   class="w-full p-2 rounded-lg border border-red-300 bg-white text-xs">
+                                        </div>
+                                        <div>
+                                            <label class="block font-semibold text-red-900 mb-0.5">Poli / Unit Tujuan</label>
+                                            <input type="text" name="poli_tujuan" value="IGD / Poli Umum"
+                                                   class="w-full p-2 rounded-lg border border-red-300 bg-white text-xs">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block font-semibold text-red-900 mb-0.5">Pendamping / Pengantar</label>
+                                        <input type="text" name="pendamping" value="Petugas Medis / Musyrif Asrama"
+                                               class="w-full p-2 rounded-lg border border-red-300 bg-white text-xs">
+                                    </div>
+                                    <div>
+                                        <label class="block font-semibold text-red-900 mb-0.5">Alasan / Indikasi Rujukan *</label>
+                                        <textarea name="alasan_rujukan" rows="2" required placeholder="Contoh: Memerlukan pemeriksaan laboratorium dan penanganan dokter spesialis..."
+                                                  class="w-full p-2 rounded-lg border border-red-300 bg-white text-xs"></textarea>
+                                    </div>
+                                    <div class="flex justify-end gap-2">
+                                        <button type="button" onclick="togglePanelAksiRm('form-rujuk-rm')" class="px-3 py-1.5 rounded-lg border border-[#DCE7E0] bg-white text-[#64756D] font-semibold">Batal</button>
+                                        <button type="submit" class="px-4 py-1.5 rounded-lg bg-[#991B1B] hover:bg-red-800 text-white font-semibold">Simpan &amp; Terbitkan Surat Rujukan</button>
+                                    </div>
+                                </form>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </div>
 
@@ -907,6 +1113,70 @@ $cnt_selesai = $q_selesai ? $q_selesai->num_rows : 0;
                             </button>
                             <a href="laporan.php?jenis=rujukan" class="block w-full py-2 rounded-lg border border-[#DCE7E0] text-center text-xs font-semibold text-[#0B3D2E] hover:bg-slate-50 transition">
                                 Buka Rekapitulasi Rujukan →
+                            </a>
+                        </div>
+                        <?php elseif ($kunjungan['status_antrean'] === 'selesai'): ?>
+                        <!-- JUDUL SURAT KETERANGAN SELESAI PERAWATAN / SEMBUH -->
+                        <div class="text-center mb-3">
+                            <h5 class="text-xs font-bold text-slate-900 underline uppercase tracking-wide">
+                                Surat Keterangan Selesai Perawatan
+                            </h5>
+                            <span class="text-[9px] mono-num text-slate-600">
+                                Nomor: 0<?= $kunjungan['id']; ?>/SK-PULIH/AB-BGR/<?= date('m/Y'); ?>
+                            </span>
+                        </div>
+
+                        <div class="text-[11px] space-y-2 text-slate-800 leading-relaxed">
+                            <p>Menerangkan bahwa santri yang beridentitas di bawah ini:</p>
+
+                            <table class="w-full text-[11px] my-1">
+                                <tr>
+                                    <td class="w-24 text-slate-600 py-0.5">Nama Santri</td>
+                                    <td class="font-bold text-slate-900">: <?= htmlspecialchars($kunjungan['nama_lengkap']); ?></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-slate-600 py-0.5">Nomor Induk (NIS)</td>
+                                    <td class="mono-num">: <?= $kunjungan['nis']; ?></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-slate-600 py-0.5">Kamar / Asrama</td>
+                                    <td>: <?= $kunjungan['kamar_asrama']; ?> (<?= $kunjungan['kompleks_asrama']; ?>)</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-slate-600 py-0.5">Diagnosa Akhir</td>
+                                    <td class="font-medium">: <?= htmlspecialchars($rekam_existing['diagnosa_dokter']); ?></td>
+                                </tr>
+                            </table>
+
+                            <p class="pt-1 text-justify">
+                                Berdasarkan hasil evaluasi klinis dokter, santri tersebut telah selesai menjalani perawatan, kondisi fisik stabil, dan <strong>dinyatakan sembuh serta diperbolehkan kembali mengikuti KBM</strong> dan aktivitas asrama.
+                            </p>
+
+                            <div class="p-2 bg-emerald-50 border border-emerald-200 text-[10px] text-emerald-950 rounded">
+                                <strong>Evaluasi Dokter:</strong> <?= htmlspecialchars($kunjungan['catatan_dokter'] ?: 'Kondisi pulih dan stabil.'); ?>
+                            </div>
+
+                            <!-- TANDA TANGAN DOKTER PEMERIKSA -->
+                            <div class="pt-4 text-right text-[10px]">
+                                <div>Bogor, <?= date('d F Y'); ?></div>
+                                <div class="font-bold text-slate-800">Dokter Penanggung Jawab,</div>
+                                <div class="h-12"></div>
+                                <div class="font-bold underline text-slate-900 mt-1">
+                                    <?= htmlspecialchars($rekam_existing['nama_nakes'] ?? $user_name); ?>
+                                </div>
+                                <div class="text-slate-600 text-[9px]">SIP / STR Dokter Poskestren Al-Bahjah</div>
+                            </div>
+                        </div>
+
+                        <!-- Action Button Cetak -->
+                        <div class="mt-4 pt-3 border-t border-[#DCE7E0] no-print space-y-2">
+                            <button type="button" onclick="window.print()" 
+                                    class="w-full py-2 rounded-lg bg-[#0B3D2E] hover:bg-[#16845B] text-white font-semibold text-xs transition flex items-center justify-center gap-1.5 shadow-2xs">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                <span>Cetak Surat Keterangan Pulih</span>
+                            </button>
+                            <a href="<?= $dashboard_kembali_url; ?>" class="block w-full py-2 rounded-lg border border-[#DCE7E0] text-center text-xs font-semibold text-[#0B3D2E] hover:bg-slate-50 transition">
+                                Kembali ke Dashboard Dokter →
                             </a>
                         </div>
                         <?php else: ?>
@@ -1077,26 +1347,69 @@ $cnt_selesai = $q_selesai ? $q_selesai->num_rows : 0;
                                 <p class="text-xs text-[#64756D]">Tetapkan rencana tindak lanjut perawatan santri serta obat.</p>
                             </div>
 
-                            <!-- Pilihan Rekomendasi Rawat -->
+                            <!-- Pilihan Rekomendasi Rawat & Keputusan Akhir -->
+                            <?php
+                            $disposisi_aktif = ($kunjungan['status_antrean'] === 'selesai')
+                                ? 'Sembuh'
+                                : ($rekam_existing['rekomendasi_rawat'] ?? 'Rawat Jalan');
+                            $opsi_disposisi = [
+                                'Rawat Jalan' => [
+                                    'judul' => 'Rawat Jalan',
+                                    'sub'   => 'Istirahat & obat di asrama',
+                                    'warna' => 'peer-checked:border-[#16845B] peer-checked:bg-emerald-50/70 peer-checked:text-[#0B3D2E]',
+                                ],
+                                'Rawat Inap Poskestren' => [
+                                    'judul' => 'Rawat Inap',
+                                    'sub'   => 'Observasi bed Poskestren',
+                                    'warna' => 'peer-checked:border-amber-500 peer-checked:bg-amber-50 peer-checked:text-amber-950',
+                                ],
+                                'Rujuk RS' => [
+                                    'judul' => 'Rujuk RS / Faskes',
+                                    'sub'   => 'Kirim ke rumah sakit lanjut',
+                                    'warna' => 'peer-checked:border-red-600 peer-checked:bg-red-50 peer-checked:text-red-900',
+                                ],
+                                'Sembuh' => [
+                                    'judul' => 'Nyatakan Sembuh',
+                                    'sub'   => 'Pulih & kembali ke KBM',
+                                    'warna' => 'peer-checked:border-emerald-700 peer-checked:bg-emerald-100/70 peer-checked:text-[#0B3D2E]',
+                                ],
+                            ];
+                            ?>
                             <div>
-                                <label class="block text-xs font-semibold text-[#0B3D2E] mb-1">Keputusan Rawat / Disposisi</label>
-                                <select name="rekomendasi_rawat" id="selectRekomendasi" onchange="toggleBedRawat(this.value)" required 
-                                        class="w-full p-2 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] text-xs font-bold text-[#0B3D2E]">
-                                    <option value="Rawat Jalan" <?= ($rekam_existing['rekomendasi_rawat'] ?? '') === 'Rawat Jalan' ? 'selected' : ''; ?>>Rawat Jalan (Istirahat di Kamar Asrama)</option>
-                                    <option value="Rawat Inap Poskestren" <?= ($rekam_existing['rekomendasi_rawat'] ?? '') === 'Rawat Inap Poskestren' ? 'selected' : ''; ?>>Rawat Inap Poskestren (Observasi Bed)</option>
-                                    <option value="Rujuk RS" <?= ($rekam_existing['rekomendasi_rawat'] ?? '') === 'Rujuk RS' ? 'selected' : ''; ?>>Rujuk Rumah Sakit / Faskes Lanjutan</option>
-                                </select>
+                                <label class="block text-xs font-semibold text-[#0B3D2E] mb-1.5">Keputusan Rawat / Disposisi Dokter *</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <?php foreach ($opsi_disposisi as $val_opt => $meta_opt): ?>
+                                    <label class="cursor-pointer block">
+                                        <input type="radio" name="rekomendasi_rawat" value="<?= htmlspecialchars($val_opt); ?>"
+                                               class="sr-only peer"
+                                               onchange="toggleBedRawat(this.value)"
+                                               <?= $disposisi_aktif === $val_opt ? 'checked' : ''; ?>>
+                                        <div class="p-2.5 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] hover:bg-white transition <?= $meta_opt['warna']; ?>">
+                                            <div class="text-xs font-bold leading-tight"><?= htmlspecialchars($meta_opt['judul']); ?></div>
+                                            <div class="text-[10px] text-[#64756D] mt-0.5 leading-snug"><?= htmlspecialchars($meta_opt['sub']); ?></div>
+                                        </div>
+                                    </label>
+                                    <?php endforeach; ?>
+                                </div>
                             </div>
 
                             <!-- Input Nomor Bed jika Rawat Inap -->
-                            <div id="boxBed" class="<?= ($rekam_existing['rekomendasi_rawat'] ?? '') === 'Rawat Inap Poskestren' ? '' : 'hidden'; ?> p-2.5 rounded-lg bg-amber-50 border border-amber-200">
+                            <div id="boxBed" class="<?= $disposisi_aktif === 'Rawat Inap Poskestren' ? '' : 'hidden'; ?> p-2.5 rounded-lg bg-amber-50 border border-amber-200">
                                 <label class="block text-xs font-semibold text-amber-900 mb-1">Nomor Bed / Ruang Rawat:</label>
                                 <input type="text" name="nomor_bed" placeholder="Contoh: Bed 02 (Ruang As-Syifa)" 
                                        class="w-full p-1.5 rounded border border-amber-300 bg-white text-xs">
                             </div>
 
+                            <!-- Input Catatan Pemulihan jika Nyatakan Sembuh -->
+                            <div id="boxSembuh" class="<?= $disposisi_aktif === 'Sembuh' ? '' : 'hidden'; ?> p-3 rounded-lg bg-emerald-50 border border-emerald-200 space-y-1.5 text-xs">
+                                <label class="block font-bold text-[#0B3D2E]">Catatan Medis Pemulihan (Sembuh)</label>
+                                <textarea name="catatan_sembuh" rows="2"
+                                          placeholder="Contoh: Kondisi stabil, suhu normal, keluhan mereda. Santri diperbolehkan kembali mengikuti KBM."
+                                          class="w-full p-2 rounded border border-emerald-300 bg-white text-xs"><?= htmlspecialchars($kunjungan['catatan_dokter'] ?? ''); ?></textarea>
+                            </div>
+
                             <!-- Input Detail Rujukan Faskes jika Rujuk RS -->
-                            <div id="boxRujuk" class="<?= ($rekam_existing['rekomendasi_rawat'] ?? '') === 'Rujuk RS' ? '' : 'hidden'; ?> p-3 rounded-lg bg-red-50 border border-red-200 space-y-2 text-xs">
+                            <div id="boxRujuk" class="<?= $disposisi_aktif === 'Rujuk RS' ? '' : 'hidden'; ?> p-3 rounded-lg bg-red-50 border border-red-200 space-y-2 text-xs">
                                 <div class="font-bold text-red-900">Rincian Rujukan Fasilitas Kesehatan</div>
                                 <div>
                                     <label class="block font-semibold text-red-900 mb-0.5">Nama RS / Faskes Tujuan *</label>
@@ -1207,25 +1520,41 @@ $cnt_selesai = $q_selesai ? $q_selesai->num_rows : 0;
         function toggleBedRawat(val) {
             const boxBed = document.getElementById('boxBed');
             const boxRujuk = document.getElementById('boxRujuk');
+            const boxSembuh = document.getElementById('boxSembuh');
             const inputFaskes = document.getElementById('inputFaskesTujuan');
 
             if (boxBed) {
-                if (val === 'Rawat Inap Poskestren') {
-                    boxBed.classList.remove('hidden');
-                } else {
-                    boxBed.classList.add('hidden');
-                }
+                boxBed.classList.toggle('hidden', val !== 'Rawat Inap Poskestren');
+            }
+            if (boxSembuh) {
+                boxSembuh.classList.toggle('hidden', val !== 'Sembuh');
             }
             if (boxRujuk) {
-                if (val === 'Rujuk RS') {
-                    boxRujuk.classList.remove('hidden');
-                    if (inputFaskes) inputFaskes.required = true;
-                } else {
-                    boxRujuk.classList.add('hidden');
-                    if (inputFaskes) inputFaskes.required = false;
-                }
+                const isRujuk = (val === 'Rujuk RS');
+                boxRujuk.classList.toggle('hidden', !isRujuk);
+                if (inputFaskes) inputFaskes.required = isRujuk;
             }
         }
+
+        function togglePanelAksiRm(id) {
+            const target = document.getElementById(id);
+            ['form-sembuh-rm', 'form-rujuk-rm'].forEach(function (otherId) {
+                if (otherId !== id) {
+                    const other = document.getElementById(otherId);
+                    if (other) other.classList.add('hidden');
+                }
+            });
+            if (target) {
+                target.classList.toggle('hidden');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const checkedRadio = document.querySelector('input[name="rekomendasi_rawat"]:checked');
+            if (checkedRadio) {
+                toggleBedRawat(checkedRadio.value);
+            }
+        });
 
         function tambahBarisObat() {
             const container = document.getElementById('containerObat');
