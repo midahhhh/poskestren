@@ -70,10 +70,12 @@ if (!$santri_id_aktif && in_array($user_role, ['admin', 'petugas_kesehatan', 'pe
 // Ambil Kunjungan & Antrean Terkini Santri Terpilih
 $antrean_aktif = null;
 $riwayat_kunjungan = [];
+$triase_portal = [];
+$resep_portal = [];
 if ($santri_id_aktif) {
     // Antrean / kunjungan terbaru lengkap dengan hasil diagnosis klinis
     $stmt_a = $conn->prepare("SELECT k.*, pk.diagnosa_dokter, pk.tindakan_pertama, pk.rekomendasi_rawat,
-                                     pk.suhu_tubuh, pk.tekanan_darah, pk.nadi, pk.saturasi_oksigen,
+                                     pk.suhu_tubuh, pk.tekanan_darah, pk.nadi, pk.laju_respirasi, pk.saturasi_oksigen, pk.tingkat_kesadaran,
                                      u.nama_lengkap AS nama_nakes_pk,
                                      rf.faskes_tujuan, rf.poli_tujuan, rf.alasan_rujukan, rf.no_rujukan
                               FROM kunjungan_sakit k
@@ -104,11 +106,12 @@ if ($santri_id_aktif) {
 $daftar_semua_sakit = [];
 $sql_sakit = "SELECT k.*, s.nama_lengkap, s.nis, s.kamar_asrama, s.kompleks_asrama, s.nama_wali, s.no_hp_wali,
                      pk.diagnosa_dokter, pk.rekomendasi_rawat, pk.suhu_tubuh, pk.tekanan_darah, pk.tindakan_pertama,
-                     r.status_resep
+                     r.status_resep, rf.faskes_tujuan
               FROM kunjungan_sakit k
               JOIN santri s ON s.id = k.santri_id
               LEFT JOIN pemeriksaan_klinis pk ON pk.kunjungan_id = k.id
               LEFT JOIN resep_obat r ON r.kunjungan_id = k.id
+              LEFT JOIN rujukan_faskes rf ON rf.kunjungan_id = k.id
               WHERE k.status_antrean IN ('menunggu_triase', 'pemeriksaan', 'observasi', 'rawat_inap', 'rawat_jalan', 'rujuk_faskes')
               ORDER BY CASE k.tingkat_prioritas 
                     WHEN 'P1_Gawat_Darurat' THEN 1 
@@ -118,6 +121,37 @@ $res_semua_sakit = $conn->query($sql_sakit);
 if ($res_semua_sakit) {
     while ($row_sk = $res_semua_sakit->fetch_assoc()) {
         $daftar_semua_sakit[] = $row_sk;
+    }
+}
+
+// Ambil rincian triase awal (C1-C5) dan resep obat untuk seluruh kunjungan yang ditampilkan di portal
+$portal_kids = [];
+if (!empty($antrean_aktif['id'])) $portal_kids[] = (int)$antrean_aktif['id'];
+foreach ($riwayat_kunjungan as $rk_item) $portal_kids[] = (int)$rk_item['id'];
+foreach ($daftar_semua_sakit as $sk_item) $portal_kids[] = (int)$sk_item['id'];
+$portal_kids = array_values(array_unique(array_filter($portal_kids)));
+if (!empty($portal_kids)) {
+    $pkids_str = implode(',', $portal_kids);
+    $res_tp = $conn->query("SELECT sn.kunjungan_id, sk.kode_kriteria, sk.nama_kriteria, ssk.deskripsi AS sub_deskripsi
+                            FROM saw_nilai_pemeriksaan sn
+                            JOIN saw_kriteria sk ON sk.id = sn.kriteria_id
+                            LEFT JOIN saw_sub_kriteria ssk ON ssk.id = sn.sub_kriteria_id
+                            WHERE sn.kunjungan_id IN ($pkids_str)
+                            ORDER BY sk.id ASC");
+    if ($res_tp) {
+        while ($tp = $res_tp->fetch_assoc()) {
+            $triase_portal[(int)$tp['kunjungan_id']][$tp['kode_kriteria']] = $tp;
+        }
+    }
+    $res_rp = $conn->query("SELECT r.kunjungan_id, r.status_resep, o.nama_obat, o.satuan, rod.jumlah, rod.dosis_instruksi
+                            FROM resep_obat r
+                            JOIN resep_obat_detail rod ON rod.resep_id = r.id
+                            JOIN obat o ON o.id = rod.obat_id
+                            WHERE r.kunjungan_id IN ($pkids_str)");
+    if ($res_rp) {
+        while ($rp = $res_rp->fetch_assoc()) {
+            $resep_portal[(int)$rp['kunjungan_id']][] = $rp;
+        }
     }
 }
 ?>
@@ -197,8 +231,15 @@ if ($res_semua_sakit) {
 
                     <!-- Ringkasan Keluhan, Diagnosis & Tanda Vital -->
                     <?php
+                    $ps_kid = (int)$ps['id'];
                     $diag_ps_raw = trim((string)($ps['diagnosa_dokter'] ?? ''));
-                    $diag_ps_txt = ($diag_ps_raw !== '' && $diag_ps_raw !== '-') ? $diag_ps_raw : 'Menunggu penetapan diagnosis dokter';
+                    $diag_ps_txt = ($diag_ps_raw !== '' && $diag_ps_raw !== '-')
+                        ? $diag_ps_raw
+                        : (!empty($ps['catatan_dokter']) ? $ps['catatan_dokter'] : 'Menunggu penetapan diagnosis dokter');
+                    $tind_ps_raw = trim((string)($ps['tindakan_pertama'] ?? ''));
+                    $ps_suhu_txt = !empty($ps['suhu_tubuh'])
+                        ? $ps['suhu_tubuh'] . ' °C'
+                        : ($triase_portal[$ps_kid]['C1']['sub_deskripsi'] ?? 'Dalam pantauan');
                     ?>
                     <div class="py-3 space-y-2 text-xs">
                         <div class="bg-[#F5F8F6] p-2.5 rounded border border-[#DCE7E0]">
@@ -208,9 +249,14 @@ if ($res_semua_sakit) {
                         <div class="bg-emerald-50/70 p-2.5 rounded border border-emerald-200">
                             <span class="text-[10px] uppercase font-bold text-[#16845B] block">Diagnosis Dokter:</span>
                             <span class="font-bold text-[#0B3D2E]"><?= htmlspecialchars($diag_ps_txt); ?></span>
+                            <?php if ($tind_ps_raw !== '' && $tind_ps_raw !== '-'): ?>
+                                <span class="block text-[11px] text-[#64756D] mt-0.5">Tindakan: <?= htmlspecialchars($tind_ps_raw); ?></span>
+                            <?php elseif (!empty($ps['faskes_tujuan'])): ?>
+                                <span class="block text-[11px] text-red-700 font-semibold mt-0.5">Rujukan: <?= htmlspecialchars($ps['faskes_tujuan']); ?></span>
+                            <?php endif; ?>
                         </div>
-                        <div class="flex items-center justify-between text-[11px] text-[#64756D] px-1">
-                            <span>Suhu: <strong class="text-rose-700"><?= $ps['suhu_tubuh'] ? $ps['suhu_tubuh'] . ' °C' : 'Dalam pantauan'; ?></strong></span>
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64756D] px-1">
+                            <span>Suhu: <strong class="text-rose-700"><?= htmlspecialchars($ps_suhu_txt); ?></strong></span>
                             <span>Status: <strong class="uppercase text-blue-700"><?= str_replace('_', ' ', $ps['status_antrean']); ?></strong></span>
                             <span>Waktu: <strong><?= tgl_indo($ps['tanggal_berobat'], false); ?></strong></span>
                         </div>
@@ -296,10 +342,20 @@ if ($res_semua_sakit) {
 
     <!-- STATUS KUNJUNGAN TERKINI -->
     <?php
+    $akt_kid = (int)($antrean_aktif['id'] ?? 0);
+    $akt_tri = $triase_portal[$akt_kid] ?? [];
+    $akt_resep = $resep_portal[$akt_kid] ?? [];
     $diag_akt_raw = trim((string)($antrean_aktif['diagnosa_dokter'] ?? ''));
-    $diag_akt_txt = ($diag_akt_raw !== '' && $diag_akt_raw !== '-') ? $diag_akt_raw : 'Pemeriksaan umum / dalam evaluasi dokter';
+    $diag_akt_txt = ($diag_akt_raw !== '' && $diag_akt_raw !== '-')
+        ? $diag_akt_raw
+        : (!empty($antrean_aktif['catatan_dokter']) ? $antrean_aktif['catatan_dokter'] : (($antrean_aktif['status_antrean'] ?? '') === 'menunggu_triase' ? 'Menunggu pemeriksaan dokter (keluhan: ' . ($antrean_aktif['keluhan_utama'] ?? '-') . ')' : 'Pemeriksaan umum / dalam evaluasi dokter'));
     $tind_akt_raw = trim((string)($antrean_aktif['tindakan_pertama'] ?? ''));
-    $tind_akt_txt = ($tind_akt_raw !== '' && $tind_akt_raw !== '-') ? $tind_akt_raw : ($antrean_aktif['rekomendasi_rawat'] ?: 'Rawat Jalan');
+    $tind_akt_txt = ($tind_akt_raw !== '' && $tind_akt_raw !== '-')
+        ? $tind_akt_raw
+        : (($antrean_aktif['status_antrean'] ?? '') === 'menunggu_triase' ? 'Skrining triase awal tercatat, antre poli dokter' : ($antrean_aktif['rekomendasi_rawat'] ?? 'Rawat Jalan'));
+    $ttv_akt_txt = !empty($antrean_aktif['suhu_tubuh'])
+        ? $antrean_aktif['suhu_tubuh'] . '°C / ' . ($antrean_aktif['tekanan_darah'] ?: 'TD Normal')
+        : (!empty($akt_tri['C1']['sub_deskripsi']) ? $akt_tri['C1']['sub_deskripsi'] . ' (Triase)' : 'Menunggu ukur RME');
     ?>
     <?php if ($is_portal_sembuh): ?>
         <div class="card-custom p-5 mb-6 border-emerald-300 bg-emerald-50/40 space-y-3">
@@ -327,11 +383,24 @@ if ($res_semua_sakit) {
                 </div>
                 <div class="p-3 rounded-xl bg-white border border-emerald-200">
                     <span class="text-[10px] uppercase font-bold text-[#16845B] block">Tanda Vital Terakhir</span>
-                    <span class="font-mono font-bold text-[#0B3D2E] block mt-0.5">
-                        <?= !empty($antrean_aktif['suhu_tubuh']) ? $antrean_aktif['suhu_tubuh'] . '°C' : '-'; ?> / <?= htmlspecialchars($antrean_aktif['tekanan_darah'] ?: '-'); ?>
-                    </span>
+                    <span class="font-bold text-[#0B3D2E] block mt-0.5"><?= htmlspecialchars($ttv_akt_txt); ?></span>
+                    <?php if (!empty($akt_tri['C5']['sub_deskripsi'])): ?>
+                        <span class="text-[11px] text-[#64756D] block mt-0.5"><?= htmlspecialchars($akt_tri['C5']['sub_deskripsi']); ?></span>
+                    <?php endif; ?>
                 </div>
             </div>
+            <?php if (!empty($akt_resep)): ?>
+            <div class="p-3 rounded-xl bg-white border border-emerald-200 text-xs">
+                <span class="text-[10px] uppercase font-bold text-[#16845B] block mb-1">Resep Obat yang Diberikan</span>
+                <div class="flex flex-wrap gap-2">
+                    <?php foreach ($akt_resep as $ar): ?>
+                        <span class="px-2.5 py-1 rounded-lg bg-[#F5F8F6] border border-[#DCE7E0] text-[#0B3D2E] font-semibold">
+                            <?= htmlspecialchars($ar['nama_obat']); ?> (<?= (int)$ar['jumlah']; ?> <?= htmlspecialchars($ar['satuan']); ?>) &bull; <?= htmlspecialchars($ar['dosis_instruksi']); ?>
+                        </span>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php endif; ?>
         </div>
     <?php elseif ($is_portal_sakit): ?>
         <div class="card-custom p-6 mb-6 border-emerald-300 bg-white">
@@ -370,18 +439,54 @@ if ($res_semua_sakit) {
                 </div>
 
                 <div class="p-3.5 rounded-xl bg-[#F5F8F6] border border-[#DCE7E0]">
-                    <span class="text-[10px] uppercase font-bold text-[#64756D] block mb-1">Prioritas &amp; Status Pelayanan</span>
+                    <span class="text-[10px] uppercase font-bold text-[#64756D] block mb-1">Prioritas &amp; Tanda Vital</span>
                     <div class="mt-1 flex flex-wrap items-center gap-1.5">
                         <?= badge_triase($antrean_aktif['tingkat_prioritas'], $antrean_aktif['skor_saw_akhir']); ?>
                         <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-blue-100 text-blue-800 border border-blue-200">
                             <?= str_replace('_', ' ', $antrean_aktif['status_antrean']); ?>
                         </span>
                     </div>
-                    <p class="text-[11px] text-[#64756D] mt-2">
-                        TTV: <?= !empty($antrean_aktif['suhu_tubuh']) ? $antrean_aktif['suhu_tubuh'] . '°C' : '-'; ?> / <?= htmlspecialchars($antrean_aktif['tekanan_darah'] ?: '-'); ?>
+                    <p class="text-[11px] text-[#182923] font-semibold mt-2">
+                        TTV: <?= htmlspecialchars($ttv_akt_txt); ?>
                     </p>
+                    <?php if (!empty($akt_tri['C5']['sub_deskripsi'])): ?>
+                        <p class="text-[10px] text-[#64756D] mt-0.5"><?= htmlspecialchars($akt_tri['C5']['sub_deskripsi']); ?></p>
+                    <?php endif; ?>
                 </div>
             </div>
+
+            <?php if (!empty($akt_tri) || !empty($akt_resep)): ?>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <?php if (!empty($akt_tri)): ?>
+                <div class="p-3.5 rounded-xl bg-[#F5F8F6] border border-[#DCE7E0] text-xs space-y-1">
+                    <span class="text-[10px] uppercase font-bold text-[#16845B] block mb-1">Hasil Skrining Triase Awal (C1–C5)</span>
+                    <?php foreach ($akt_tri as $kt => $vt): ?>
+                        <div class="flex justify-between gap-2 text-[11px]">
+                            <span class="text-[#64756D]"><?= htmlspecialchars($kt . ' ' . $vt['nama_kriteria']); ?></span>
+                            <strong class="text-[#0B3D2E] text-right"><?= htmlspecialchars($vt['sub_deskripsi'] ?? '-'); ?></strong>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+                <?php endif; ?>
+                <div class="p-3.5 rounded-xl bg-[#F5F8F6] border border-[#DCE7E0] text-xs">
+                    <span class="text-[10px] uppercase font-bold text-[#16845B] block mb-1">Resep &amp; Obat Kunjungan Ini</span>
+                    <?php if (!empty($akt_resep)): ?>
+                        <ul class="space-y-1 text-[11px]">
+                            <?php foreach ($akt_resep as $ar): ?>
+                                <li class="flex justify-between gap-2">
+                                    <span class="font-bold text-[#0B3D2E]"><?= htmlspecialchars($ar['nama_obat']); ?> <span class="font-normal text-[#64756D]">(<?= htmlspecialchars($ar['dosis_instruksi']); ?>)</span></span>
+                                    <strong class="text-[#16845B] shrink-0"><?= (int)$ar['jumlah']; ?> <?= htmlspecialchars($ar['satuan']); ?></strong>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php else: ?>
+                        <p class="text-[11px] text-[#64756D]">
+                            <?= ($antrean_aktif['status_antrean'] === 'menunggu_triase') ? 'Menunggu pemeriksaan dokter untuk penetapan resep.' : 'Belum ada resep obat tambahan tercatat.'; ?>
+                        </p>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php endif; ?>
 
             <!-- FITUR TELEPON / HUBUNGI OTOMATIS KE WA -->
             <div class="p-4 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-300 flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -430,8 +535,13 @@ if ($res_semua_sakit) {
                 <tbody class="divide-y divide-[#DCE7E0] text-[#182923]">
                     <?php if (!empty($riwayat_kunjungan)): ?>
                         <?php foreach ($riwayat_kunjungan as $rk):
+                            $rk_kid = (int)$rk['id'];
+                            $rk_resep = $resep_portal[$rk_kid] ?? [];
                             $diag_rk = trim((string)($rk['diagnosa_dokter'] ?? ''));
                             $diag_rk_ok = ($diag_rk !== '' && $diag_rk !== '-');
+                            $diag_rk_label = $diag_rk_ok
+                                ? $diag_rk
+                                : (!empty($rk['catatan_dokter']) ? $rk['catatan_dokter'] : (($rk['status_antrean'] ?? '') === 'menunggu_triase' ? 'Menunggu pemeriksaan dokter' : 'Pemulihan keluhan: ' . $rk['keluhan_utama']));
                             $tind_rk = trim((string)($rk['tindakan_pertama'] ?? ''));
                             $tind_rk_ok = ($tind_rk !== '' && $tind_rk !== '-');
                         ?>
@@ -440,7 +550,7 @@ if ($res_semua_sakit) {
                             <td class="py-3 px-4 font-medium"><?= htmlspecialchars($rk['keluhan_utama']); ?></td>
                             <td class="py-3 px-4">
                                 <div class="font-semibold text-[#0B3D2E]">
-                                    <?= htmlspecialchars($diag_rk_ok ? $diag_rk : 'Pemeriksaan umum / dalam observasi'); ?>
+                                    <?= htmlspecialchars($diag_rk_label); ?>
                                 </div>
                                 <?php if ($tind_rk_ok): ?>
                                     <div class="text-[11px] text-[#64756D] mt-0.5">Tindakan: <?= htmlspecialchars($tind_rk); ?></div>
@@ -461,9 +571,17 @@ if ($res_semua_sakit) {
                                 <?php endif; ?>
                             </td>
                             <td class="py-3 px-4 text-center">
-                                <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">
-                                    <?= $rk['status_resep'] ? ucfirst(str_replace('_', ' ', $rk['status_resep'])) : 'Selesai'; ?>
-                                </span>
+                                <?php if (!empty($rk_resep)): ?>
+                                    <div class="text-left space-y-0.5 text-[11px]">
+                                        <?php foreach ($rk_resep as $rko): ?>
+                                            <div class="font-semibold text-[#0B3D2E]"><?= htmlspecialchars($rko['nama_obat']); ?> (<?= (int)$rko['jumlah']; ?> <?= htmlspecialchars($rko['satuan']); ?>)</div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php else: ?>
+                                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-[#64756D]">
+                                        <?= $rk['status_resep'] ? ucfirst(str_replace('_', ' ', $rk['status_resep'])) : (($rk['status_antrean'] ?? '') === 'menunggu_triase' ? 'Menunggu RME' : 'Tanpa Obat'); ?>
+                                    </span>
+                                <?php endif; ?>
                             </td>
                         </tr>
                         <?php endforeach; ?>

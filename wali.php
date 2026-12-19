@@ -81,9 +81,10 @@ $klinis_aktif        = null;
 $resep_detail_aktif  = [];
 $rawat_aktif         = null;
 $rujukan_aktif       = null;
-$kunjungan_terakhir  = null;
-$riwayat_kunjungan   = [];
-$resep_per_kunjungan = [];
+$kunjungan_terakhir   = null;
+$riwayat_kunjungan    = [];
+$resep_per_kunjungan  = [];
+$triase_per_kunjungan = [];
 ensure_rujukan_table($conn);
 
 if ($santri_data) {
@@ -163,10 +164,15 @@ if ($santri_data) {
         $kunjungan_terakhir = $riwayat_kunjungan[0];
     }
 
-    // Ambil rincian resep obat per kunjungan untuk modal detail diagnosis wali
-    if (!empty($rk_ids)) {
-        $rk_id_str = implode(',', $rk_ids);
-        $res_rob = $conn->query("SELECT r.kunjungan_id, r.status_resep, o.nama_obat, o.satuan, rod.jumlah, rod.dosis_instruksi
+    // Ambil rincian resep obat & hasil skrining triase (C1-C5) per kunjungan
+    $all_kunjungan_ids = $rk_ids;
+    if (!empty($antrean_aktif['id'])) {
+        $all_kunjungan_ids[] = (int)$antrean_aktif['id'];
+    }
+    $all_kunjungan_ids = array_values(array_unique(array_filter($all_kunjungan_ids)));
+    if (!empty($all_kunjungan_ids)) {
+        $rk_id_str = implode(',', $all_kunjungan_ids);
+        $res_rob = $conn->query("SELECT r.kunjungan_id, r.status_resep, r.catatan_resep, o.nama_obat, o.satuan, rod.jumlah, rod.dosis_instruksi
                                  FROM resep_obat r
                                  JOIN resep_obat_detail rod ON rod.resep_id = r.id
                                  JOIN obat o ON o.id = rod.obat_id
@@ -174,6 +180,18 @@ if ($santri_data) {
         if ($res_rob) {
             while ($rob = $res_rob->fetch_assoc()) {
                 $resep_per_kunjungan[(int)$rob['kunjungan_id']][] = $rob;
+            }
+        }
+
+        $res_tri = $conn->query("SELECT sn.kunjungan_id, sk.kode_kriteria, sk.nama_kriteria, ssk.deskripsi AS sub_deskripsi, sn.nilai_raw
+                                 FROM saw_nilai_pemeriksaan sn
+                                 JOIN saw_kriteria sk ON sk.id = sn.kriteria_id
+                                 LEFT JOIN saw_sub_kriteria ssk ON ssk.id = sn.sub_kriteria_id
+                                 WHERE sn.kunjungan_id IN ($rk_id_str)
+                                 ORDER BY sk.id ASC");
+        if ($res_tri) {
+            while ($tri = $res_tri->fetch_assoc()) {
+                $triase_per_kunjungan[(int)$tri['kunjungan_id']][] = $tri;
             }
         }
     }
@@ -817,20 +835,42 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
 
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
                             <!-- Suhu Tubuh -->
-                            <?php 
+                            <?php
+                            $triase_aktif_map = [];
+                            foreach ($triase_per_kunjungan[(int)$antrean_aktif['id']] ?? [] as $tr_a) {
+                                $triase_aktif_map[$tr_a['kode_kriteria']] = $tr_a['sub_deskripsi'] ?? '';
+                            }
                             $suhu = (float)($klinis_aktif['suhu_tubuh'] ?? 0);
-                            $suhu_badge = $suhu >= 38.5 ? 'bg-red-50 text-emergency-red border-red-200' : ($suhu >= 37.5 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-primary-green border-emerald-200');
+                            $c1_txt = $triase_aktif_map['C1'] ?? '';
+                            if ($suhu > 0) {
+                                $suhu_badge = $suhu >= 38.5 ? 'bg-red-50 text-emergency-red border-red-200' : ($suhu >= 37.5 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-primary-green border-emerald-200');
+                                $suhu_label = $suhu >= 38.5 ? 'Demam Tinggi' : ($suhu >= 37.5 ? 'Subfebris / Demam' : 'Suhu Normal');
+                            } elseif ($c1_txt !== '') {
+                                $suhu_badge = (stripos($c1_txt, 'Tinggi') !== false) ? 'bg-red-50 text-emergency-red border-red-200' : ((stripos($c1_txt, 'Demam') !== false || stripos($c1_txt, 'Subfebris') !== false) ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-primary-green border-emerald-200');
+                                $suhu_label = 'Dari Triase Awal';
+                            } else {
+                                $suhu_badge = 'bg-slate-50 text-text-muted border-border-color';
+                                $suhu_label = 'Menunggu Ukur';
+                            }
+                            $tensi_val = trim((string)($klinis_aktif['tekanan_darah'] ?? ''));
+                            $nadi_val  = (int)($klinis_aktif['nadi'] ?? 0);
+                            $spo2_val  = (int)($klinis_aktif['saturasi_oksigen'] ?? 0);
+                            $c5_txt    = $triase_aktif_map['C5'] ?? '';
                             ?>
                             <div class="p-4 rounded-2xl bg-white border border-border-color shadow-2xs">
                                 <span class="text-[10px] uppercase font-bold text-text-muted block">Suhu Tubuh</span>
                                 <div class="mt-1 flex items-baseline gap-1">
-                                    <span class="text-2xl font-black text-deep-green font-mono">
-                                        <?= $suhu > 0 ? number_format($suhu, 1) : '-'; ?>
-                                    </span>
-                                    <span class="text-xs text-text-muted font-bold">°C</span>
+                                    <?php if ($suhu > 0): ?>
+                                        <span class="text-2xl font-black text-deep-green font-mono"><?= number_format($suhu, 1); ?></span>
+                                        <span class="text-xs text-text-muted font-bold">°C</span>
+                                    <?php elseif ($c1_txt !== ''): ?>
+                                        <span class="text-sm font-black text-deep-green leading-snug"><?= htmlspecialchars($c1_txt); ?></span>
+                                    <?php else: ?>
+                                        <span class="text-sm font-bold text-text-muted">Menunggu ukur</span>
+                                    <?php endif; ?>
                                 </div>
                                 <span class="inline-block mt-2 px-2 py-0.5 rounded text-[10px] font-bold border <?= $suhu_badge; ?>">
-                                    <?= $suhu >= 38.5 ? 'Demam Tinggi' : ($suhu >= 37.5 ? 'Subfebris / Demam' : 'Suhu Normal'); ?>
+                                    <?= htmlspecialchars($suhu_label); ?>
                                 </span>
                             </div>
 
@@ -1036,10 +1076,19 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                             <div class="space-y-1.5 text-center sm:text-left flex-1">
                                 <?php if ($is_sudah_sembuh):
                                     $diag_last_raw = trim((string)($kunjungan_terakhir['diagnosa_dokter'] ?? ''));
-                                    $diag_last_txt = ($diag_last_raw !== '' && $diag_last_raw !== '-') ? $diag_last_raw : 'Pemeriksaan klinis umum santri';
+                                    $diag_last_txt = ($diag_last_raw !== '' && $diag_last_raw !== '-')
+                                        ? $diag_last_raw
+                                        : (!empty($kunjungan_terakhir['catatan_dokter']) ? $kunjungan_terakhir['catatan_dokter'] : 'Pemulihan keluhan: ' . ($kunjungan_terakhir['keluhan_utama'] ?: 'Pemeriksaan klinis'));
                                     $tind_last_raw = trim((string)($kunjungan_terakhir['tindakan_pertama'] ?? ''));
-                                    $tind_last_txt = ($tind_last_raw !== '' && $tind_last_raw !== '-') ? $tind_last_raw : ($kunjungan_terakhir['rekomendasi_rawat'] ?: 'Rawat Jalan & istirahat');
+                                    $tind_last_txt = ($tind_last_raw !== '' && $tind_last_raw !== '-') ? $tind_last_raw : ($kunjungan_terakhir['rekomendasi_rawat'] ?: 'Rawat Jalan & observasi Poskestren');
                                     $dok_last_txt  = $kunjungan_terakhir['dokter_pemeriksa'] ?: ($kunjungan_terakhir['nama_nakes_pk'] ?: 'Dokter Poskestren');
+                                    $last_tri_c1 = '';
+                                    foreach ($triase_per_kunjungan[(int)$kunjungan_terakhir['id']] ?? [] as $tr_l) {
+                                        if ($tr_l['kode_kriteria'] === 'C1') $last_tri_c1 = $tr_l['sub_deskripsi'] ?? '';
+                                    }
+                                    $ttv_last_txt = !empty($kunjungan_terakhir['suhu_tubuh'])
+                                        ? $kunjungan_terakhir['suhu_tubuh'] . '°C / ' . ($kunjungan_terakhir['tekanan_darah'] ?: 'TD Normal')
+                                        : ($last_tri_c1 !== '' ? $last_tri_c1 : 'Kondisi Vital Stabil');
                                 ?>
                                     <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-emerald-200 text-emerald-900 inline-block">
                                         Keterangan Dokter: Sudah Sembuh
@@ -1065,9 +1114,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                                         <div class="p-3 rounded-xl bg-white border border-emerald-200 flex items-center justify-between gap-2">
                                             <div>
                                                 <span class="text-[10px] font-bold uppercase text-primary-green block">Tanda Vital Terakhir</span>
-                                                <span class="text-xs font-mono font-bold text-deep-green mt-0.5 block">
-                                                    <?= !empty($kunjungan_terakhir['suhu_tubuh']) ? $kunjungan_terakhir['suhu_tubuh'] . '°C' : '-'; ?> / <?= htmlspecialchars($kunjungan_terakhir['tekanan_darah'] ?: '-'); ?>
-                                                </span>
+                                                <span class="text-xs font-bold text-deep-green mt-0.5 block"><?= htmlspecialchars($ttv_last_txt); ?></span>
                                             </div>
                                             <button type="button" onclick="bukaModalDiagnosis(<?= (int)$kunjungan_terakhir['id']; ?>)"
                                                     class="px-2.5 py-1.5 rounded-lg bg-deep-green hover:bg-primary-green text-white text-[11px] font-bold transition shrink-0">
@@ -1150,8 +1197,25 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                             <?php if (!empty($riwayat_kunjungan)): ?>
                                 <?php foreach ($riwayat_kunjungan as $rk):
                                     $diag_rk = trim((string)($rk['diagnosa_dokter'] ?? ''));
-                                    $diag_rk_show = ($diag_rk !== '' && $diag_rk !== '-') ? $diag_rk : 'Pemeriksaan umum santri';
                                     $tind_rk = trim((string)($rk['tindakan_pertama'] ?? ''));
+                                    if ($diag_rk !== '' && $diag_rk !== '-') {
+                                        $diag_rk_show = $diag_rk;
+                                    } elseif (!empty($rk['catatan_dokter'])) {
+                                        $diag_rk_show = $rk['catatan_dokter'];
+                                    } elseif ($rk['status_antrean'] === 'menunggu_triase') {
+                                        $diag_rk_show = 'Menunggu Pemeriksaan Dokter';
+                                    } elseif ($rk['status_antrean'] === 'selesai') {
+                                        $diag_rk_show = 'Pemulihan Keluhan: ' . $rk['keluhan_utama'];
+                                    } else {
+                                        $diag_rk_show = 'Dalam evaluasi dokter Poskestren';
+                                    }
+                                    $rk_tri_c1 = '';
+                                    foreach ($triase_per_kunjungan[(int)$rk['id']] ?? [] as $tr_rk) {
+                                        if ($tr_rk['kode_kriteria'] === 'C1') $rk_tri_c1 = $tr_rk['sub_deskripsi'] ?? '';
+                                    }
+                                    $ttv_rk_show = !empty($rk['suhu_tubuh'])
+                                        ? $rk['suhu_tubuh'] . '°C / ' . ($rk['tekanan_darah'] ?: 'TD Normal')
+                                        : ($rk_tri_c1 !== '' ? $rk_tri_c1 : 'Skrining Triase');
                                 ?>
                                 <tr class="hover:bg-slate-50 transition">
                                     <td class="py-3 px-3.5 font-mono text-text-muted whitespace-nowrap">
@@ -1161,13 +1225,15 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                                         <?= htmlspecialchars($rk['keluhan_utama']); ?>
                                     </td>
                                     <td class="py-3 px-3.5 max-w-[260px]">
-                                        <div class="font-bold text-deep-green"><?= htmlspecialchars($diag_rk_show); ?></div>
+                                        <div class="font-bold text-deep-green line-clamp-2"><?= htmlspecialchars($diag_rk_show); ?></div>
                                         <?php if ($tind_rk !== '' && $tind_rk !== '-'): ?>
                                             <div class="text-[11px] text-text-muted mt-0.5 line-clamp-2"><?= htmlspecialchars($tind_rk); ?></div>
+                                        <?php elseif ($rk['status_antrean'] === 'menunggu_triase'): ?>
+                                            <div class="text-[11px] text-amber-700 mt-0.5">Triase awal tercatat, antre poli</div>
                                         <?php endif; ?>
                                     </td>
-                                    <td class="py-3 px-3.5 text-center font-mono text-xs">
-                                        <?= $rk['suhu_tubuh'] ? $rk['suhu_tubuh'] . '°C' : '-'; ?> / <?= htmlspecialchars($rk['tekanan_darah'] ?: '-'); ?>
+                                    <td class="py-3 px-3.5 text-center text-[11px] font-semibold text-deep-green">
+                                        <?= htmlspecialchars($ttv_rk_show); ?>
                                     </td>
                                     <td class="py-3 px-3.5 text-center">
                                         <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-light-green text-primary-green border border-emerald-200">
@@ -1540,19 +1606,28 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
         };
         if (!empty($antrean_aktif) && !empty($antrean_aktif['id'])) {
             $kid_a = (int)$antrean_aktif['id'];
+            $st_a = $antrean_aktif['status_antrean'] ?? 'menunggu_triase';
+            $kel_a = $antrean_aktif['keluhan_utama'] ?? '-';
             $diag_a = $sanitize_diag_val($klinis_aktif['diagnosa_dokter'] ?? '') ?: $sanitize_diag_val($antrean_aktif['catatan_dokter'] ?? '');
             $tind_a = $sanitize_diag_val($klinis_aktif['tindakan_pertama'] ?? '');
+            $default_diag_a = ($st_a === 'menunggu_triase')
+                ? "Menunggu Pemeriksaan Dokter (Keluhan: $kel_a)"
+                : "Dalam evaluasi klinis keluhan: $kel_a";
+            $default_tind_a = ($st_a === 'menunggu_triase')
+                ? 'Skrining triase awal telah dilakukan; pasien sedang dalam antrean pemeriksaan dokter.'
+                : 'Observasi dan pemantauan kondisi di Poskestren';
+            $resep_a = $resep_per_kunjungan[$kid_a] ?? [];
             $diagnosis_modal_map[$kid_a] = [
                 'id'              => $kid_a,
                 'no_antrean'      => $antrean_aktif['no_antrean'] ?? '-',
                 'tanggal'         => !empty($antrean_aktif['tanggal_berobat']) ? tgl_indo($antrean_aktif['tanggal_berobat']) : '-',
-                'status'          => $antrean_aktif['status_antrean'] ?? 'menunggu',
+                'status'          => $st_a,
                 'prioritas'       => $antrean_aktif['tingkat_prioritas'] ?? '',
-                'keluhan'         => $antrean_aktif['keluhan_utama'] ?? '-',
-                'diagnosa'        => $diag_a !== '' ? $diag_a : 'Pemeriksaan umum / masih dalam observasi klinis',
-                'tindakan'        => $tind_a !== '' ? $tind_a : 'Observasi dan pemantauan kondisi di Poskestren',
+                'keluhan'         => $kel_a,
+                'diagnosa'        => $diag_a !== '' ? $diag_a : $default_diag_a,
+                'tindakan'        => $tind_a !== '' ? $tind_a : $default_tind_a,
                 'catatan_dokter'  => $sanitize_diag_val($antrean_aktif['catatan_dokter'] ?? ''),
-                'rekomendasi'     => $klinis_aktif['rekomendasi_rawat'] ?? ($antrean_aktif['rekomendasi_rawat'] ?? 'Rawat Jalan'),
+                'rekomendasi'     => $klinis_aktif['rekomendasi_rawat'] ?? ($antrean_aktif['rekomendasi_rawat'] ?? ($st_a === 'rujuk_faskes' ? 'Rujuk Faskes Lanjutan' : 'Menunggu Disposisi Dokter')),
                 'dokter'          => !empty($antrean_aktif['dokter_pemeriksa']) ? $antrean_aktif['dokter_pemeriksa'] : (!empty($klinis_aktif['nama_nakes_pk']) ? $klinis_aktif['nama_nakes_pk'] : (!empty($klinis_aktif['nama_nakes']) ? $klinis_aktif['nama_nakes'] : 'Tim Medis Poskestren')),
                 'suhu'            => $klinis_aktif['suhu_tubuh'] ?? null,
                 'tekanan_darah'   => $klinis_aktif['tekanan_darah'] ?? null,
@@ -1564,27 +1639,42 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                 'faskes_tujuan'   => $antrean_aktif['faskes_tujuan'] ?? '',
                 'poli_tujuan'     => $antrean_aktif['poli_tujuan'] ?? '',
                 'alasan_rujukan'  => $antrean_aktif['alasan_rujukan'] ?? '',
-                'status_resep'    => $antrean_aktif['status_resep'] ?? '',
-                'resep'           => $resep_per_kunjungan[$kid_a] ?? [],
+                'status_resep'    => $resep_a[0]['status_resep'] ?? ($antrean_aktif['status_resep'] ?? ''),
+                'catatan_resep'   => $resep_a[0]['catatan_resep'] ?? '',
+                'resep'           => $resep_a,
+                'triase'          => $triase_per_kunjungan[$kid_a] ?? [],
             ];
         }
         if (!empty($riwayat_kunjungan)) {
             foreach ($riwayat_kunjungan as $rk) {
                 $kid_r = (int)($rk['id'] ?? 0);
                 if ($kid_r <= 0) continue;
+                $st_r = $rk['status_antrean'] ?? 'selesai';
+                $kel_r = $rk['keluhan_utama'] ?? '-';
                 $diag_r = $sanitize_diag_val($rk['diagnosa_dokter'] ?? '') ?: $sanitize_diag_val($rk['catatan_dokter'] ?? '');
                 $tind_r = $sanitize_diag_val($rk['tindakan_pertama'] ?? '');
+                if ($st_r === 'menunggu_triase') {
+                    $default_diag_r = "Menunggu Pemeriksaan Dokter (Keluhan: $kel_r)";
+                    $default_tind_r = 'Skrining triase awal telah dicatat; pasien dalam antrean pemeriksaan dokter Poskestren.';
+                } elseif ($st_r === 'selesai') {
+                    $default_diag_r = "Pemulihan Keluhan: $kel_r";
+                    $default_tind_r = 'Observasi medis, istirahat asrama, dan pemantauan kondisi hingga dinyatakan sembuh.';
+                } else {
+                    $default_diag_r = "Evaluasi Keluhan: $kel_r";
+                    $default_tind_r = 'Penanganan sesuai protokol Poskestren';
+                }
+                $resep_r = $resep_per_kunjungan[$kid_r] ?? [];
                 $diagnosis_modal_map[$kid_r] = [
                     'id'              => $kid_r,
                     'no_antrean'      => $rk['no_antrean'] ?? '-',
                     'tanggal'         => !empty($rk['tanggal_berobat']) ? tgl_indo($rk['tanggal_berobat']) : '-',
-                    'status'          => $rk['status_antrean'] ?? 'selesai',
+                    'status'          => $st_r,
                     'prioritas'       => $rk['tingkat_prioritas'] ?? '',
-                    'keluhan'         => $rk['keluhan_utama'] ?? '-',
-                    'diagnosa'        => $diag_r !== '' ? $diag_r : 'Pemeriksaan umum / dalam observasi klinis',
-                    'tindakan'        => $tind_r !== '' ? $tind_r : 'Penanganan sesuai protokol Poskestren',
+                    'keluhan'         => $kel_r,
+                    'diagnosa'        => $diag_r !== '' ? $diag_r : $default_diag_r,
+                    'tindakan'        => $tind_r !== '' ? $tind_r : $default_tind_r,
                     'catatan_dokter'  => $sanitize_diag_val($rk['catatan_dokter'] ?? ''),
-                    'rekomendasi'     => $rk['rekomendasi_rawat'] ?? 'Rawat Jalan',
+                    'rekomendasi'     => $rk['rekomendasi_rawat'] ?? ($st_r === 'menunggu_triase' ? 'Menunggu Disposisi Dokter' : 'Rawat Jalan'),
                     'dokter'          => ($rk['dokter_pemeriksa'] ?? '') ?: (($rk['nama_nakes_pk'] ?? '') ?: 'Tim Medis Poskestren'),
                     'suhu'            => $rk['suhu_tubuh'] ?? null,
                     'tekanan_darah'   => $rk['tekanan_darah'] ?? null,
@@ -1596,8 +1686,10 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                     'faskes_tujuan'   => $rk['faskes_tujuan'] ?? '',
                     'poli_tujuan'     => $rk['poli_tujuan'] ?? '',
                     'alasan_rujukan'  => $rk['alasan_rujukan'] ?? '',
-                    'status_resep'    => $rk['status_resep'] ?? '',
-                    'resep'           => $resep_per_kunjungan[$kid_r] ?? [],
+                    'status_resep'    => $resep_r[0]['status_resep'] ?? ($rk['status_resep'] ?? ''),
+                    'catatan_resep'   => $resep_r[0]['catatan_resep'] ?? '',
+                    'resep'           => $resep_r,
+                    'triase'          => $triase_per_kunjungan[$kid_r] ?? [],
                 ];
             }
         }
@@ -1639,30 +1731,86 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
             }
 
             const statusLabels = {
-                selesai:      { text: 'Sudah Sembuh / Selesai', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-                rujuk_faskes: { text: 'Dirujuk ke Faskes', cls: 'bg-red-100 text-red-800 border-red-200' },
-                rawat_inap:   { text: 'Observasi Rawat Inap', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
-                rawat_jalan:  { text: 'Rawat Jalan', cls: 'bg-emerald-50 text-primary-green border-emerald-200' },
-                sedang_periksa: { text: 'Sedang Diperiksa Dokter', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
-                menunggu:     { text: 'Menunggu Pemeriksaan', cls: 'bg-slate-100 text-slate-700 border-slate-200' }
+                selesai:         { text: 'Sudah Sembuh / Selesai', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+                rujuk_faskes:    { text: 'Dirujuk ke Faskes', cls: 'bg-red-100 text-red-800 border-red-200' },
+                rawat_inap:      { text: 'Observasi Rawat Inap', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+                rawat_jalan:     { text: 'Rawat Jalan', cls: 'bg-emerald-50 text-primary-green border-emerald-200' },
+                pemeriksaan:     { text: 'Sedang Diperiksa Dokter', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+                observasi:       { text: 'Dalam Observasi', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+                menunggu_triase: { text: 'Menunggu Pemeriksaan Dokter', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+                menunggu:        { text: 'Menunggu Pemeriksaan', cls: 'bg-slate-100 text-slate-700 border-slate-200' }
             };
             const stInfo = statusLabels[d.status] || { text: d.status || 'Dalam Pantauan', cls: 'bg-slate-100 text-slate-700 border-slate-200' };
 
             const esc = (v) => waliEsc(String(v ?? ''));
-            let ttvHtml = '';
+            const triaseList = Array.isArray(d.triase) ? d.triase : [];
+            const triaseByKode = {};
+            triaseList.forEach(t => { triaseByKode[t.kode_kriteria] = t.sub_deskripsi || ''; });
+
+            const hasRmeTtv = Boolean(d.suhu || d.tekanan_darah || d.nadi || d.laju_respirasi || d.saturasi || d.kesadaran);
+            const ttvPlaceholder = (d.status === 'menunggu_triase' || d.status === 'pemeriksaan')
+                ? 'Menunggu ukur RME dokter'
+                : (d.status === 'rujuk_faskes' ? 'Dipantau di Faskes Rujukan' : 'Stabil / tidak dicatat di RME');
+
+            const c1Desc = triaseByKode['C1'] || '';
+            const c5Desc = triaseByKode['C5'] || '';
             const ttvItems = [
-                { label: 'Suhu Tubuh', val: d.suhu ? `${d.suhu} °C` : '-' },
-                { label: 'Tekanan Darah', val: d.tekanan_darah || '-' },
-                { label: 'Nadi', val: d.nadi ? `${d.nadi} x/mnt` : '-' },
-                { label: 'Laju Napas', val: d.laju_respirasi ? `${d.laju_respirasi} x/mnt` : '-' },
-                { label: 'Saturasi SpO2', val: d.saturasi ? `${d.saturasi}%` : '-' },
-                { label: 'Kesadaran', val: d.kesadaran || '-' }
+                {
+                    label: 'Suhu Tubuh',
+                    val: d.suhu ? `${d.suhu} °C` : (c1Desc ? `${c1Desc}` : ttvPlaceholder),
+                    sub: d.suhu ? 'Pengukuran RME' : (c1Desc ? 'Dari Triase Awal' : '')
+                },
+                {
+                    label: 'Tekanan Darah',
+                    val: d.tekanan_darah || ttvPlaceholder,
+                    sub: d.tekanan_darah ? 'Pengukuran RME' : ''
+                },
+                {
+                    label: 'Nadi',
+                    val: d.nadi ? `${d.nadi} x/mnt` : ttvPlaceholder,
+                    sub: d.nadi ? 'Pengukuran RME' : ''
+                },
+                {
+                    label: 'Laju Napas',
+                    val: d.laju_respirasi ? `${d.laju_respirasi} x/mnt` : ttvPlaceholder,
+                    sub: d.laju_respirasi ? 'Pengukuran RME' : ''
+                },
+                {
+                    label: 'Saturasi SpO2',
+                    val: d.saturasi ? `${d.saturasi}%` : ttvPlaceholder,
+                    sub: d.saturasi ? 'Pengukuran RME' : ''
+                },
+                {
+                    label: 'Kesadaran',
+                    val: d.kesadaran || (c5Desc ? `${c5Desc}` : ttvPlaceholder),
+                    sub: d.kesadaran ? 'Pengukuran RME' : (c5Desc ? 'Dari Triase Awal' : '')
+                }
             ];
-            ttvHtml = ttvItems.map(item => `
+            const ttvHtml = ttvItems.map(item => `
                 <div class="bg-[#F5F8F6] rounded-xl p-2.5 border border-border-color">
-                    <p class="text-[10px] uppercase tracking-wide text-text-muted font-semibold">${esc(item.label)}</p>
-                    <p class="text-xs font-bold text-deep-green mt-0.5">${esc(item.val)}</p>
+                    <div class="flex items-center justify-between gap-1">
+                        <p class="text-[10px] uppercase tracking-wide text-text-muted font-semibold">${esc(item.label)}</p>
+                        ${item.sub ? `<span class="text-[9px] font-bold text-primary-green">${esc(item.sub)}</span>` : ''}
+                    </div>
+                    <p class="text-xs font-bold text-deep-green mt-0.5 leading-snug">${esc(item.val)}</p>
                 </div>`).join('');
+
+            let triaseHtml = '';
+            if (triaseList.length > 0) {
+                const triRows = triaseList.map(t => `
+                    <div class="flex items-start justify-between gap-3 py-1.5 border-b border-border-color last:border-b-0 text-xs">
+                        <span class="font-semibold text-text-muted shrink-0">${esc(t.kode_kriteria)} &bull; ${esc(t.nama_kriteria)}</span>
+                        <span class="font-bold text-deep-green text-right">${esc(t.sub_deskripsi || '-')}</span>
+                    </div>`).join('');
+                triaseHtml = `
+                <div class="bg-white rounded-2xl p-4 border border-border-color">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <p class="text-[11px] uppercase tracking-wide text-text-muted font-bold">Hasil Skrining Triase Awal (5 Kriteria Klinis)</p>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-primary-green border border-emerald-200">Tercatat</span>
+                    </div>
+                    <div>${triRows}</div>
+                </div>`;
+            }
 
             let rujukanHtml = '';
             if (d.faskes_tujuan || d.no_rujukan) {
@@ -1685,12 +1833,17 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                     <li class="flex items-start justify-between gap-3 py-2 border-b border-border-color last:border-b-0">
                         <div>
                             <p class="font-bold text-xs text-text-primary">${esc(r.nama_obat || 'Obat')}</p>
-                            <p class="text-[11px] text-text-muted">${esc(r.aturan_pakai || 'Sesuai anjuran dokter')}</p>
+                            <p class="text-[11px] text-text-muted">${esc(r.dosis_instruksi || r.aturan_pakai || 'Sesuai anjuran dokter')}</p>
                         </div>
                         <span class="text-xs font-bold text-primary-green whitespace-nowrap">${esc(r.jumlah || '')} ${esc(r.satuan || '')}</span>
                     </li>`).join('');
             } else {
-                resepHtml = '<li class="text-xs text-text-muted py-1">Tidak ada resep obat tambahan yang tercatat pada kunjungan ini.</li>';
+                const emptyResepMsg = (d.status === 'menunggu_triase' || d.status === 'pemeriksaan')
+                    ? 'Belum ada resep obat karena santri masih menunggu hasil pemeriksaan dokter.'
+                    : (d.status === 'rujuk_faskes'
+                        ? 'Peresepan obat lanjutan ditangani oleh faskes tujuan rujukan.'
+                        : 'Tidak ada resep obat tambahan yang diberikan (perawatan non-farmakologis / istirahat).');
+                resepHtml = `<li class="text-xs text-text-muted py-1">${esc(emptyResepMsg)}</li>`;
             }
 
             body.innerHTML = `
@@ -1730,16 +1883,24 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                 ${rujukanHtml}
 
                 <div class="bg-white rounded-2xl p-4 border border-border-color">
-                    <p class="text-[11px] uppercase tracking-wide text-text-muted font-bold mb-2.5">Tanda-Tanda Vital (TTV)</p>
+                    <div class="flex items-center justify-between gap-2 mb-2.5">
+                        <p class="text-[11px] uppercase tracking-wide text-text-muted font-bold">Tanda-Tanda Vital (TTV)</p>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${hasRmeTtv ? 'bg-emerald-50 text-primary-green border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
+                            ${hasRmeTtv ? 'Data RME Dokter' : (triaseList.length > 0 ? 'Dilengkapi Data Triase Awal' : 'Belum Diukur')}
+                        </span>
+                    </div>
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">${ttvHtml}</div>
                 </div>
+
+                ${triaseHtml}
 
                 <div class="bg-white rounded-2xl p-4 border border-border-color">
                     <div class="flex items-center justify-between gap-2 mb-2">
                         <p class="text-[11px] uppercase tracking-wide text-text-muted font-bold">Resep &amp; Obat yang Diberikan</p>
-                        ${d.status_resep ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-primary-green border border-emerald-200">${esc(d.status_resep)}</span>` : ''}
+                        ${d.status_resep ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-primary-green border border-emerald-200">${esc(d.status_resep.replace(/_/g, ' '))}</span>` : ''}
                     </div>
                     <ul>${resepHtml}</ul>
+                    ${d.catatan_resep ? `<p class="text-[11px] text-text-muted mt-2 pt-2 border-t border-border-color italic">Catatan farmasi: ${esc(d.catatan_resep)}</p>` : ''}
                 </div>
             `;
 
