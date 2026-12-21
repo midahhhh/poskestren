@@ -374,43 +374,33 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
             background: #16845B;
         }
-        /* Soft pulse indicator */
-        @keyframes pulse-ring {
-            0% { transform: scale(0.95); opacity: 0.8; }
-            50% { transform: scale(1.15); opacity: 0.4; }
-            100% { transform: scale(0.95); opacity: 0.8; }
-        }
-        .pulse-ring {
-            animation: pulse-ring 2.5s infinite ease-in-out;
-        }
     </style>
 <?php include_once __DIR__ . '/motion_head.php'; ?>
 </head>
 <body class="min-h-screen flex flex-col bg-app-bg text-text-main selection:bg-primary-green selection:text-white">
 
     <!-- MAIN HEADER & STICKY NAVIGATION -->
-    <!-- ========================================== -->
-    <header class="bg-card-bg border-b border-border-color sticky top-0 z-40 shadow-xs">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <header class="bg-card-bg border-b border-border-color sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
             <div class="flex items-center justify-between h-16 gap-4">
-                
+
                 <!-- Logo & Brand Identity -->
                 <div class="flex items-center gap-3">
-                    <a href="wali.php" class="flex items-center gap-3 group">
-                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-deep-green to-primary-green text-white flex items-center justify-center font-bold text-base shadow-sm group-hover:scale-105 transition">
+                    <a href="wali.php" class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-lg bg-deep-green text-white flex items-center justify-center font-bold text-sm">
                             AB
                         </div>
                         <div>
                             <div class="flex items-center gap-2">
-                                <span class="font-extrabold text-sm sm:text-base text-deep-green tracking-tight leading-none">
+                                <span class="font-bold text-sm text-deep-green leading-none">
                                     Portal Wali Santri
                                 </span>
-                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-light-green text-primary-green border border-emerald-200">
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-light-green text-primary-green border border-emerald-200">
                                     Resmi
                                 </span>
                             </div>
                             <p class="text-[11px] text-text-muted mt-0.5 leading-none">
-                                Poskestren Al-Bahjah Cabang Bogor
+                                Poskestren Al-Bahjah Bogor
                             </p>
                         </div>
                     </a>
@@ -418,12 +408,10 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
 
                 <!-- Desktop In-Page Navigation Links -->
                 <nav class="hidden md:flex items-center gap-1 text-xs font-semibold text-text-muted">
-                    <a href="#ananda" class="px-3 py-2 rounded-lg hover:text-deep-green hover:bg-slate-100 transition">Profil Ananda</a>
-                    <a href="#status-klinis" class="px-3 py-2 rounded-lg hover:text-deep-green hover:bg-slate-100 transition">Kondisi & TTV</a>
-                    <a href="#riwayat-medis" class="px-3 py-2 rounded-lg hover:text-deep-green hover:bg-slate-100 transition">Riwayat Berobat</a>
-                    <a href="#jadwal-nakes" class="px-3 py-2 rounded-lg hover:text-deep-green hover:bg-slate-100 transition">Tim Jaga</a>
-                    <a href="#edukasi-saw" class="px-3 py-2 rounded-lg hover:text-deep-green hover:bg-slate-100 transition">Alur Triase SAW</a>
-                    <a href="#faq-wali" class="px-3 py-2 rounded-lg hover:text-deep-green hover:bg-slate-100 transition">Panduan & FAQ</a>
+                    <a href="#ananda" class="px-3 py-1.5 rounded-lg hover:text-deep-green hover:bg-app-bg transition">Data Ananda</a>
+                    <a href="#riwayat-medis" class="px-3 py-1.5 rounded-lg hover:text-deep-green hover:bg-app-bg transition">Riwayat Medis</a>
+                    <a href="#antrean-umum" class="px-3 py-1.5 rounded-lg hover:text-deep-green hover:bg-app-bg transition">Monitor Antrean</a>
+                    <a href="#jadwal-nakes" class="px-3 py-1.5 rounded-lg hover:text-deep-green hover:bg-app-bg transition">Tim &amp; Panduan</a>
                 </nav>
 
                 <!-- User Profile & Action Area -->
@@ -477,13 +465,11 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
         </div>
 
         <!-- Mobile Navigation Dropdown Menu -->
-        <div id="mobile-nav-wali" class="hidden md:hidden px-4 py-3 border-t border-border-color bg-white space-y-1.5">
-            <a href="#ananda" class="block px-3 py-2 rounded-lg text-deep-green hover:bg-slate-100 font-semibold text-xs">Profil Ananda</a>
-            <a href="#status-klinis" class="block px-3 py-2 rounded-lg text-deep-green hover:bg-slate-100 font-semibold text-xs">Kondisi &amp; TTV</a>
-            <a href="#riwayat-medis" class="block px-3 py-2 rounded-lg text-deep-green hover:bg-slate-100 font-semibold text-xs">Riwayat Berobat</a>
-            <a href="#jadwal-nakes" class="block px-3 py-2 rounded-lg text-deep-green hover:bg-slate-100 font-semibold text-xs">Tim Jaga</a>
-            <a href="#edukasi-saw" class="block px-3 py-2 rounded-lg text-deep-green hover:bg-slate-100 font-semibold text-xs">Alur Triase SAW</a>
-            <a href="#faq-wali" class="block px-3 py-2 rounded-lg text-deep-green hover:bg-slate-100 font-semibold text-xs">Panduan &amp; FAQ</a>
+        <div id="mobile-nav-wali" class="hidden md:hidden px-4 py-3 border-t border-border-color bg-white space-y-1">
+            <a href="#ananda" class="block px-3 py-2 rounded-lg text-deep-green hover:bg-app-bg font-semibold text-xs">Data Ananda</a>
+            <a href="#riwayat-medis" class="block px-3 py-2 rounded-lg text-deep-green hover:bg-app-bg font-semibold text-xs">Riwayat Medis</a>
+            <a href="#antrean-umum" class="block px-3 py-2 rounded-lg text-deep-green hover:bg-app-bg font-semibold text-xs">Monitor Antrean</a>
+            <a href="#jadwal-nakes" class="block px-3 py-2 rounded-lg text-deep-green hover:bg-app-bg font-semibold text-xs">Tim &amp; Panduan</a>
             <button type="button" onclick="document.getElementById('modal-perangkat-wali').classList.remove('hidden')" class="w-full text-left px-3 py-2 rounded-lg text-primary-green hover:bg-emerald-50 font-semibold text-xs">
                 Perangkat Login (<?= count($wali_devices); ?>) &amp; Info Lisensi
             </button>
@@ -516,130 +502,99 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
         </div>
     </header>
 
-    <!-- ========================================== -->
-    <!-- 3. BANNER STATUS MEDIS (SAKIT / SUDAH SEMBUH) -->
-    <!-- ========================================== -->
+    <!-- BANNER STATUS MEDIS (SAKIT / SUDAH SEMBUH) -->
     <?php if (!empty($daftar_ananda_sakit)): ?>
-    <div class="bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 text-white shadow-md">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
-            <div class="flex flex-col md:flex-row items-center justify-between gap-3 text-xs">
-                <div class="flex items-center gap-3">
-                    <span class="relative flex h-3.5 w-3.5 flex-shrink-0">
-                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-amber-300"></span>
+    <div class="bg-red-50 border-b border-red-200 text-red-900">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-emergency-red shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
+                    <span>
+                        <strong class="font-bold">Status: Sedang Sakit</strong> &mdash;
+                        Terdapat <strong><?= count($daftar_ananda_sakit); ?> ananda</strong> dalam penanganan medis Poskestren Al-Bahjah.
                     </span>
-                    <div>
-                        <strong class="font-extrabold uppercase tracking-wide">Status Kesehatan — Sedang Sakit:</strong>
-                        <span class="ml-1 text-rose-100">
-                            Terdapat <strong><?= count($daftar_ananda_sakit); ?> ananda</strong> yang saat ini sedang sakit / dalam penanganan medis di Poskestren Al-Bahjah.
-                        </span>
-                    </div>
                 </div>
-                <div class="flex items-center gap-2 flex-shrink-0">
-                    <a href="#status-klinis" class="px-3.5 py-1.5 rounded-lg bg-white text-emergency-red font-extrabold text-xs hover:bg-rose-50 transition shadow-xs flex items-center gap-1.5">
-                        <span>Pantau Kondisi Sekarang</span>
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                    </a>
-                </div>
+                <a href="#status-klinis" class="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-emergency-red hover:bg-red-700 text-white font-semibold text-[11px] transition w-fit">
+                    <span>Lihat Kondisi</span>
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </a>
             </div>
         </div>
     </div>
     <?php elseif ($santri_data && $kunjungan_terakhir && $kunjungan_terakhir['status_antrean'] === 'selesai'): ?>
-    <div class="bg-gradient-to-r from-[#0B3D2E] to-[#16845B] text-white shadow-sm">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-            <div class="flex flex-col md:flex-row items-center justify-between gap-2 text-xs">
-                <div class="flex items-center gap-2.5">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-300 flex-shrink-0"></span>
-                    <div>
-                        <strong class="font-extrabold uppercase tracking-wide">Status Kesehatan — Sudah Sembuh:</strong>
-                        <span class="ml-1 text-emerald-100">
-                            Ananda <strong><?= htmlspecialchars($santri_data['nama_lengkap']); ?></strong> telah dinyatakan sembuh oleh <?= htmlspecialchars($kunjungan_terakhir['dokter_pemeriksa'] ?: 'Dokter Poskestren'); ?> dan diperbolehkan kembali ke asrama &amp; KBM.
-                        </span>
-                    </div>
+    <div class="bg-emerald-50 border-b border-emerald-200 text-deep-green">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-primary-green shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>
+                        <strong class="font-bold">Status: Sudah Sembuh</strong> &mdash;
+                        Ananda <strong><?= htmlspecialchars($santri_data['nama_lengkap']); ?></strong> dinyatakan pulih oleh <?= htmlspecialchars($kunjungan_terakhir['dokter_pemeriksa'] ?: 'Dokter Poskestren'); ?>.
+                    </span>
                 </div>
-                <a href="#ananda" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold text-xs transition whitespace-nowrap">
-                    Lihat Keterangan Pulih →
+                <a href="#ananda" class="text-primary-green hover:underline font-semibold whitespace-nowrap">
+                    Lihat Ringkasan &rarr;
                 </a>
             </div>
         </div>
     </div>
     <?php endif; ?>
 
-    <!-- Flash message jika ada -->
+    <!-- Flash message -->
     <?php 
     $flash_sukses = get_flash('success');
     $flash_gagal  = get_flash('error');
     ?>
     <?php if ($flash_sukses): ?>
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
-        <div class="p-4 rounded-xl border bg-emerald-50 border-emerald-200 text-primary-green text-xs font-semibold flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <span><?= htmlspecialchars($flash_sukses); ?></span>
-            </div>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 mt-4 w-full">
+        <div class="px-4 py-3 rounded-lg border bg-emerald-50 border-emerald-200 text-primary-green text-xs font-semibold flex items-center justify-between">
+            <span><?= htmlspecialchars($flash_sukses); ?></span>
+            <button type="button" onclick="this.parentElement.remove()" class="text-base leading-none font-bold">&times;</button>
         </div>
     </div>
     <?php elseif ($flash_gagal): ?>
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
-        <div class="p-4 rounded-xl border bg-red-50 border-red-200 text-emergency-red text-xs font-semibold flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <span><?= htmlspecialchars($flash_gagal); ?></span>
-            </div>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 mt-4 w-full">
+        <div class="px-4 py-3 rounded-lg border bg-red-50 border-red-200 text-emergency-red text-xs font-semibold flex items-center justify-between">
+            <span><?= htmlspecialchars($flash_gagal); ?></span>
+            <button type="button" onclick="this.parentElement.remove()" class="text-base leading-none font-bold">&times;</button>
         </div>
     </div>
     <?php endif; ?>
 
     <!-- ========================================== -->
-    <!-- 4. HERO SECTION & IDENTITAS KELUARGA       -->
+    <!-- PENCARIAN SANTRI & JADWAL LAYANAN          -->
     <!-- ========================================== -->
-    <section class="bg-white border-b border-border-color py-8 sm:py-10">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                
-                <!-- Kolom Kiri: Sambutan Hangat & Pengantar Manusiawi (7 Cols) -->
-                <div class="lg:col-span-7 space-y-4">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-light-green text-primary-green text-xs font-bold border border-emerald-200">
-                        <svg class="w-4 h-4 text-primary-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
-                        </svg>
-                        <span>Amanah Kesehatan Santri Pesantren</span>
+    <section class="py-6">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+                <!-- Kolom Kiri: Pencarian NIS & Pilihan Anak -->
+                <div class="lg:col-span-7 bg-white border border-border-color rounded-xl p-5 flex flex-col justify-between gap-4">
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold text-deep-green">Pemantauan Kesehatan Santri</h1>
+                        <p class="text-xs text-text-muted mt-1 leading-relaxed">
+                            Wali: <strong class="text-text-main"><?= htmlspecialchars($nama_wali_display); ?></strong>. Pantau diagnosis dokter, tanda vital, resep obat, dan riwayat berobat ananda secara langsung.
+                        </p>
                     </div>
 
-                    <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-deep-green tracking-tight leading-tight">
-                        Bismillah, Pantau Kesehatan Ananda dengan Hati Tenang & Transparan
-                    </h1>
-
-                    <p class="text-xs sm:text-sm text-text-muted leading-relaxed">
-                        Assalamu’alaikum Warahmatullahi Wabarakatuh, Ayah / Bunda <strong><?= htmlspecialchars($nama_wali_display); ?></strong>. 
-                        Melalui portal terpadu ini, Ayah Bunda dapat melihat langsung rekam perkembangan medis ananda, hasil pemeriksaan dokter, instruksi resep obat, 
-                        hingga mengunduh Surat Izin Istirahat Belajar secara resmi.
-                    </p>
-
-                    <!-- Fast Selector & NIS Search Bar -->
-                    <div class="pt-2">
-                        <form method="GET" action="wali.php" class="p-2 rounded-2xl bg-app-bg border border-border-color flex flex-col sm:flex-row items-center gap-2 shadow-2xs">
-                            <div class="relative flex-1 w-full">
-                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-text-muted">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                                </div>
-                                <input type="text" name="nis" value="<?= htmlspecialchars($nis_cari); ?>" 
-                                       placeholder="Cari NIS ananda (Contoh: 2024-AB-0192)..." 
-                                       class="w-full pl-10 pr-3 py-2.5 rounded-xl bg-white text-xs font-mono font-bold text-text-main placeholder-slate-400 border border-border-color focus:outline-none focus:ring-2 focus:ring-primary-green focus:border-transparent transition">
-                            </div>
-                            <button type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-primary-green hover:bg-deep-green text-white font-bold text-xs transition flex items-center justify-center gap-2 shadow-xs flex-shrink-0">
-                                <span>Cari Data Santri</span>
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                    <div class="space-y-2.5">
+                        <form method="GET" action="wali.php" class="flex flex-col sm:flex-row gap-2">
+                            <input type="text" name="nis" value="<?= htmlspecialchars($nis_cari); ?>" 
+                                   placeholder="Masukkan NIS santri (contoh: 2024-AB-0192)..." 
+                                   class="flex-1 px-3.5 py-2 rounded-lg bg-[#f8faf9] text-xs font-mono font-semibold text-text-main placeholder-slate-400 border border-border-color focus:outline-none focus:border-primary-green focus:bg-white">
+                            <button type="submit" class="px-4 py-2 rounded-lg bg-primary-green hover:bg-deep-green text-white font-semibold text-xs transition shrink-0">
+                                Cari Santri
                             </button>
                         </form>
 
-                        <!-- Pilihan Cepat Santri Terdaftar -->
                         <?php if (!empty($daftar_anak_wali)): ?>
-                        <div class="flex flex-wrap items-center gap-2 mt-2.5 text-[11px] text-text-muted">
-                            <span class="font-medium">Ananda Terdaftar:</span>
+                        <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-text-muted">
+                            <span class="font-medium mr-1">Ananda terdaftar:</span>
                             <?php foreach ($daftar_anak_wali as $child): ?>
                             <a href="wali.php?santri_id=<?= $child['id']; ?>#ananda" 
-                               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border <?= ($santri_data && $santri_data['id'] == $child['id']) ? 'bg-primary-green text-white border-primary-green font-bold' : 'bg-white text-deep-green border-border-color hover:bg-emerald-50'; ?> transition">
+                               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border <?= ($santri_data && $santri_data['id'] == $child['id']) ? 'bg-primary-green text-white border-primary-green font-semibold' : 'bg-app-bg text-deep-green border-border-color hover:bg-emerald-50'; ?> transition">
                                 <span><?= htmlspecialchars($child['nama_lengkap']); ?></span>
-                                <span class="text-[10px] font-mono opacity-80">(<?= $child['nis']; ?>)</span>
+                                <span class="text-[10px] font-mono opacity-80">(<?= htmlspecialchars($child['nis']); ?>)</span>
                             </a>
                             <?php endforeach; ?>
                         </div>
@@ -647,62 +602,36 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                     </div>
                 </div>
 
-                <!-- Kolom Kanan: Card Ringkasan Nakes Siaga & Jadwal Hari Ini (5 Cols) -->
-                <div class="lg:col-span-5 bg-gradient-to-br from-app-bg to-emerald-50/40 border border-border-color rounded-2xl p-5 space-y-4 shadow-xs">
-                    <div class="flex items-center justify-between pb-3 border-b border-border-color">
-                        <div>
-                            <span class="text-[10px] uppercase font-bold text-text-muted tracking-wider block">Jadwal & Fasilitas</span>
-                            <h3 class="text-sm font-extrabold text-deep-green">Poskestren Al-Bahjah Hari Ini</h3>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">
-                            24 Jam Aktif
-                        </span>
+                <!-- Kolom Kanan: Info Jam Poli & Hotline -->
+                <div class="lg:col-span-5 bg-white border border-border-color rounded-xl p-5 flex flex-col justify-between gap-3">
+                    <div class="flex items-center justify-between pb-2.5 border-b border-border-color">
+                        <h2 class="text-sm font-bold text-deep-green">Layanan Poskestren Hari Ini</h2>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-primary-green border border-emerald-200">Siaga 24 Jam</span>
                     </div>
 
-                    <!-- Ringkasan Info Operasional -->
-                    <div class="space-y-2.5 text-xs">
+                    <div class="space-y-1.5 text-xs">
                         <div class="flex items-center justify-between py-1 border-b border-border-color/60">
-                            <span class="text-text-muted flex items-center gap-1.5">
-                                <svg class="w-3.5 h-3.5 text-primary-green" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                <span>Poli Santri Putra:</span>
-                            </span>
-                            <span class="font-bold text-deep-green">08.00 - 12.00 WIB</span>
+                            <span class="text-text-muted">Poli Putra / Putri</span>
+                            <span class="font-semibold text-deep-green">08.00–12.00 / 13.30–17.00 WIB</span>
                         </div>
                         <div class="flex items-center justify-between py-1 border-b border-border-color/60">
-                            <span class="text-text-muted flex items-center gap-1.5">
-                                <svg class="w-3.5 h-3.5 text-primary-green" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                <span>Poli Santri Putri:</span>
-                            </span>
-                            <span class="font-bold text-deep-green">13.30 - 17.00 WIB</span>
-                        </div>
-                        <div class="flex items-center justify-between py-1 border-b border-border-color/60">
-                            <span class="text-text-muted flex items-center gap-1.5">
-                                <svg class="w-3.5 h-3.5 text-primary-green" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                                <span>Dokter Jaga:</span>
-                            </span>
-                            <span class="font-bold text-deep-green">
-                                <?= htmlspecialchars($tim_jaga['dokter']['nama'] ?? 'dr. H. Ahmad Fauzan, Sp.A'); ?>
-                            </span>
+                            <span class="text-text-muted">Dokter Jaga</span>
+                            <span class="font-semibold text-deep-green"><?= htmlspecialchars($tim_jaga['dokter']['nama'] ?? 'dr. H. Ahmad Fauzan, Sp.A'); ?></span>
                         </div>
                         <div class="flex items-center justify-between py-1">
-                            <span class="text-text-muted flex items-center gap-1.5">
-                                <svg class="w-3.5 h-3.5 text-primary-green" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
-                                <span>Hotline Darurat Pesantren:</span>
-                            </span>
-                            <a href="tel:081122334455" class="font-mono font-extrabold text-emergency-red hover:underline">0811-2233-4455</a>
+                            <span class="text-text-muted">Hotline Darurat</span>
+                            <a href="tel:081122334455" class="font-mono font-bold text-emergency-red hover:underline">0811-2233-4455</a>
                         </div>
                     </div>
 
-                    <!-- Action buttons -->
-                    <div class="pt-2 flex flex-col sm:flex-row gap-2">
-                        <a href="https://wa.me/6281122334455?text=Assalamu%27alaikum%20Warahmatullahi%20Wabarakatuh%20Poskestren%20Al-Bahjah,%20saya%20wali%20santri%20ingin%20berkonsultasi..." 
+                    <div class="flex gap-2 pt-1">
+                        <a href="https://wa.me/6281122334455?text=Assalamu%27alaikum%20Poskestren%20Al-Bahjah,%20saya%20wali%20santri%20ingin%20berkonsultasi." 
                            target="_blank" 
-                           class="flex-1 py-2.5 px-3 rounded-xl bg-primary-green hover:bg-deep-green text-white font-bold text-xs transition text-center shadow-xs flex items-center justify-center gap-1.5">
-                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.969.539 1.761.815 2.791.815 3.178 0 5.767-2.587 5.768-5.766 0-3.18-2.59-5.767-5.768-5.767zm9.969 5.766c0 5.514-4.486 10-10 10-1.823 0-3.539-.493-5.029-1.353l-6.971 1.821 1.864-6.804c-.958-1.547-1.493-3.344-1.493-5.224 0-5.514 4.486-10 10-10 5.514 0 10 4.486 10 10z"/></svg>
-                            <span>WhatsApp Poskestren</span>
+                           class="flex-1 py-2 px-3 rounded-lg bg-primary-green hover:bg-deep-green text-white font-semibold text-xs transition text-center">
+                            Hubungi WhatsApp Nakes
                         </a>
-                        <a href="#faq-wali" class="py-2.5 px-3 rounded-xl bg-white border border-border-color text-deep-green hover:bg-slate-50 font-bold text-xs transition text-center">
-                            Panduan Wali
+                        <a href="tel:081122334455" class="py-2 px-3 rounded-lg border border-border-color hover:bg-app-bg text-deep-green font-semibold text-xs transition">
+                            Telepon
                         </a>
                     </div>
                 </div>
@@ -712,39 +641,39 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
     </section>
 
     <!-- ========================================== -->
-    <!-- 5. KARTU IDENTITAS & DATA MEDIS ANANDA    -->
+    <!-- KARTU DATA & KONDISI MEDIS ANANDA          -->
     <!-- ========================================== -->
     <?php if ($santri_data): ?>
-    <section id="ananda" class="py-8 bg-app-bg">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            
+    <section id="ananda" class="pb-8">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-5">
+
             <!-- Header Kartu Santri -->
-            <div class="bg-white rounded-3xl border border-border-color p-6 sm:p-8 shadow-xs">
-                <div class="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-border-color gap-6">
-                    
+            <div class="bg-white rounded-xl border border-border-color p-5 sm:p-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between pb-5 border-b border-border-color gap-4">
+
                     <!-- Avatar & Biodata Santri -->
-                    <div class="flex items-start sm:items-center gap-4">
-                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-deep-green to-primary-green text-white font-black text-2xl flex items-center justify-center shadow-md flex-shrink-0">
+                    <div class="flex items-start sm:items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-xl bg-deep-green text-white font-bold text-lg flex items-center justify-center flex-shrink-0">
                             <?= strtoupper(substr($santri_data['nama_lengkap'], 0, 1)); ?>
                         </div>
                         <div class="space-y-1">
                             <div class="flex flex-wrap items-center gap-2">
-                                <h2 class="text-xl sm:text-2xl font-black text-deep-green tracking-tight">
+                                <h2 class="text-lg sm:text-xl font-bold text-deep-green">
                                     <?= htmlspecialchars($santri_data['nama_lengkap']); ?>
                                 </h2>
-                                <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-light-green text-primary-green border border-emerald-200">
+                                <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-app-bg text-primary-green border border-border-color">
                                     NIS: <?= htmlspecialchars($santri_data['nis']); ?>
                                 </span>
-                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold <?= $santri_data['jenis_kelamin'] === 'L' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-pink-50 text-pink-700 border border-pink-200'; ?>">
-                                    <?= $santri_data['jenis_kelamin'] === 'L' ? 'Santri Putra' : 'Santri Putri'; ?>
+                                <span class="px-2 py-0.5 rounded text-[11px] font-semibold <?= $santri_data['jenis_kelamin'] === 'L' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-pink-50 text-pink-700 border border-pink-200'; ?>">
+                                    <?= $santri_data['jenis_kelamin'] === 'L' ? 'Putra' : 'Putri'; ?>
                                 </span>
                             </div>
-                            <p class="text-xs text-text-muted flex flex-wrap items-center gap-x-3 gap-y-1">
-                                <span>Asrama: <strong class="text-deep-green"><?= htmlspecialchars($santri_data['kamar_asrama'] ?? '-'); ?></strong></span>
-                                <span>•</span>
-                                <span>Kompleks: <strong class="text-deep-green"><?= htmlspecialchars($santri_data['kompleks_asrama'] ?? '-'); ?></strong></span>
-                                <span>•</span>
-                                <span>Wali Terdata: <strong class="text-deep-green"><?= htmlspecialchars($santri_data['nama_wali'] ?? '-'); ?></strong></span>
+                            <p class="text-xs text-text-muted flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                                <span>Asrama: <strong class="text-text-main"><?= htmlspecialchars($santri_data['kamar_asrama'] ?? '-'); ?></strong></span>
+                                <span>&bull;</span>
+                                <span>Kompleks: <strong class="text-text-main"><?= htmlspecialchars($santri_data['kompleks_asrama'] ?? '-'); ?></strong></span>
+                                <span>&bull;</span>
+                                <span>Wali: <strong class="text-text-main"><?= htmlspecialchars($santri_data['nama_wali'] ?? '-'); ?></strong></span>
                             </p>
                         </div>
                     </div>
@@ -753,140 +682,103 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                     <?php
                     $is_sudah_sembuh = (!$antrean_aktif && $kunjungan_terakhir && $kunjungan_terakhir['status_antrean'] === 'selesai');
                     $tahap_map = [
-                        'menunggu_triase' => 'Menunggu Triase / Antrean',
-                        'pemeriksaan'     => 'Dalam Penanganan / Pemeriksaan Dokter',
+                        'menunggu_triase' => 'Menunggu Pemeriksaan Dokter',
+                        'pemeriksaan'     => 'Sedang Diperiksa Dokter',
                         'observasi'       => 'Dalam Observasi Poskestren',
                         'rawat_inap'      => 'Rawat Inap di Poskestren',
                         'rawat_jalan'     => 'Rawat Jalan di Asrama',
                         'rujuk_faskes'    => 'Dirujuk ke RS / Faskes Lanjutan',
                     ];
                     ?>
-                    <div class="bg-app-bg p-4 rounded-2xl border border-border-color text-left md:text-right min-w-[240px]">
-                        <span class="text-[10px] uppercase font-bold text-text-muted tracking-wider block">Status Kesehatan Saat Ini:</span>
-                        <div class="mt-1.5 flex flex-wrap items-center md:justify-end gap-1.5">
+                    <div class="bg-app-bg p-3.5 rounded-xl border border-border-color text-left md:text-right min-w-[240px]">
+                        <span class="text-[10px] uppercase font-bold text-text-muted tracking-wider block">Status Kesehatan Terkini</span>
+                        <div class="mt-1 flex flex-wrap items-center md:justify-end gap-1.5">
                             <?php if ($antrean_aktif): ?>
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-red-100 text-red-900 border border-red-300">
-                                    <span class="w-2 h-2 rounded-full bg-red-600"></span>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-50 text-emergency-red border border-red-200">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
                                     <span><?= $antrean_aktif['status_antrean'] === 'rujuk_faskes' ? 'Sedang Sakit (Dirujuk RS)' : 'Sedang Sakit'; ?></span>
                                 </span>
                                 <?= badge_triase($antrean_aktif['tingkat_prioritas'], $antrean_aktif['skor_saw_akhir']); ?>
                             <?php elseif ($is_sudah_sembuh): ?>
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                                    <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-primary-green border border-emerald-200">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                                     <span>Sudah Sembuh (Sehat)</span>
                                 </span>
                             <?php else: ?>
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                                    <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-primary-green border border-emerald-200">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                                     <span>Sehat Wal 'Afiat</span>
                                 </span>
                             <?php endif; ?>
                         </div>
-                        <span class="text-[11px] text-text-muted block mt-1.5">
+                        <span class="text-[11px] text-text-muted block mt-1">
                             <?php if ($antrean_aktif): ?>
-                                <?= htmlspecialchars($tahap_map[$antrean_aktif['status_antrean']] ?? 'Sedang dalam penanganan medis'); ?>
+                                <?= htmlspecialchars($tahap_map[$antrean_aktif['status_antrean']] ?? 'Dalam penanganan medis'); ?>
                                 <?php if (!empty($rujukan_aktif['faskes_tujuan'])): ?>
-                                    — <strong class="text-red-800"><?= htmlspecialchars($rujukan_aktif['faskes_tujuan']); ?></strong>
+                                    &mdash; <strong class="text-emergency-red"><?= htmlspecialchars($rujukan_aktif['faskes_tujuan']); ?></strong>
                                 <?php endif; ?>
                             <?php elseif ($is_sudah_sembuh): ?>
-                                Dinyatakan sembuh oleh <strong><?= htmlspecialchars($kunjungan_terakhir['dokter_pemeriksa'] ?: 'Dokter Poskestren'); ?></strong>
+                                Pemeriksa: <strong><?= htmlspecialchars($kunjungan_terakhir['dokter_pemeriksa'] ?: 'Dokter Poskestren'); ?></strong>
                                 <?php if (!empty($kunjungan_terakhir['tanggal_selesai'])): ?>
                                     (<?= tgl_indo($kunjungan_terakhir['tanggal_selesai'], true); ?>)
                                 <?php endif; ?>
                             <?php else: ?>
-                                Aktif mengikuti kegiatan KBM asrama
+                                Aktif mengikuti KBM dan kegiatan asrama
                             <?php endif; ?>
                         </span>
                     </div>
 
                 </div>
 
-                <!-- ============================================== -->
-                <!-- JIKA ANANDA SEDANG SAKIT: DETAIL PENANGANAN   -->
-                <!-- ============================================== -->
+                <!-- JIKA ANANDA SEDANG SAKIT: DETAIL PENANGANAN -->
                 <?php if ($antrean_aktif): ?>
-                <div id="status-klinis" class="mt-6 pt-2 space-y-6">
-                    
-                    <!-- STEPPER TRACKER 5 TAHAP ALUR PENANGANAN -->
-                    <div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-emerald-50/70 via-teal-50/40 to-slate-50 border border-emerald-200">
-                        <div class="flex items-center justify-between mb-4">
-                            <div>
-                                <span class="text-[10px] uppercase font-bold text-primary-green tracking-wider block">Pelacak Penanganan Klinis</span>
-                                <h3 class="text-sm sm:text-base font-extrabold text-deep-green">Tahapan Pelayanan Medis Ananda</h3>
-                            </div>
-                            <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-white border border-border-color text-deep-green">
-                                No. Antrean: <?= htmlspecialchars($antrean_aktif['no_antrean'] ?? 'ANT-001'); ?>
+                <div id="status-klinis" class="mt-5 space-y-5">
+
+                    <!-- STEPPER TRACKER 5 TAHAP -->
+                    <div class="p-4 rounded-xl bg-app-bg border border-border-color">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-deep-green">Alur Penanganan Medis</h3>
+                            <span class="text-xs font-mono font-semibold px-2.5 py-0.5 rounded bg-white border border-border-color text-deep-green">
+                                <?= htmlspecialchars($antrean_aktif['no_antrean'] ?? 'ANT-001'); ?>
                             </span>
                         </div>
 
                         <?php
-                        // Hitung tahapan stepper
                         $st = $antrean_aktif['status_antrean'];
                         $step = 1;
                         if ($st === 'menunggu_triase') $step = 2;
                         elseif ($st === 'pemeriksaan') $step = 3;
-                        elseif ($st === 'rawat_jalan' || $st === 'observasi' || $st === 'rawat_inap') $step = 4;
+                        elseif ($st === 'rawat_jalan' || $st === 'observasi' || $st === 'rawat_inap' || $st === 'rujuk_faskes') $step = 4;
                         elseif ($st === 'selesai') $step = 5;
+                        $step_labels = [
+                            1 => ['Lapor Asrama', 'Tiba di Poskestren'],
+                            2 => ['Skrining Awal', 'Triase & prioritas'],
+                            3 => ['Periksa Dokter', 'Diagnosis & terapi'],
+                            4 => ['Perawatan / Obat', 'Rawat / rujukan / resep'],
+                            5 => ['Pulih / Selesai', 'Kembali ke asrama'],
+                        ];
                         ?>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
-                            <!-- Step 1 -->
-                            <div class="p-3 rounded-xl <?= $step >= 1 ? 'bg-white border-2 border-primary-green shadow-2xs' : 'bg-slate-100/60 border border-border-color text-slate-400'; ?>">
-                                <div class="flex items-center gap-2 mb-1">
-                                    <span class="w-5 h-5 rounded-full <?= $step >= 1 ? 'bg-primary-green text-white' : 'bg-slate-300 text-slate-600'; ?> text-[10px] font-black flex items-center justify-center">1</span>
-                                    <span class="font-bold text-xs text-deep-green">Lapor Asrama</span>
+                        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+                            <?php foreach ($step_labels as $idx => $s_info): ?>
+                            <div class="p-2.5 rounded-lg <?= $step >= $idx ? 'bg-white border border-primary-green' : 'bg-white/60 border border-border-color opacity-60'; ?>">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-5 h-5 rounded-full <?= $step >= $idx ? 'bg-primary-green text-white' : 'bg-slate-200 text-text-muted'; ?> text-[10px] font-bold flex items-center justify-center shrink-0"><?= $idx; ?></span>
+                                    <span class="font-semibold text-xs text-deep-green"><?= $s_info[0]; ?></span>
                                 </div>
-                                <p class="text-[11px] text-text-muted leading-tight">Pengantaran santri ke Poskestren</p>
+                                <p class="text-[11px] text-text-muted mt-1"><?= $s_info[1]; ?></p>
                             </div>
-                            <!-- Step 2 -->
-                            <div class="p-3 rounded-xl <?= $step >= 2 ? 'bg-white border-2 border-primary-green shadow-2xs' : 'bg-slate-100/60 border border-border-color text-slate-400'; ?>">
-                                <div class="flex items-center gap-2 mb-1">
-                                    <span class="w-5 h-5 rounded-full <?= $step >= 2 ? 'bg-primary-green text-white' : 'bg-slate-300 text-slate-600'; ?> text-[10px] font-black flex items-center justify-center">2</span>
-                                    <span class="font-bold text-xs text-deep-green">Skrining SAW</span>
-                                </div>
-                                <p class="text-[11px] text-text-muted leading-tight">Ukur prioritas klinis & TTV awal</p>
-                            </div>
-                            <!-- Step 3 -->
-                            <div class="p-3 rounded-xl <?= $step >= 3 ? 'bg-white border-2 border-primary-green shadow-2xs' : 'bg-slate-100/60 border border-border-color text-slate-400'; ?>">
-                                <div class="flex items-center gap-2 mb-1">
-                                    <span class="w-5 h-5 rounded-full <?= $step >= 3 ? 'bg-primary-green text-white' : 'bg-slate-300 text-slate-600'; ?> text-[10px] font-black flex items-center justify-center">3</span>
-                                    <span class="font-bold text-xs text-deep-green">Pemeriksaan Dokter</span>
-                                </div>
-                                <p class="text-[11px] text-text-muted leading-tight">Diagnosis & tindakan medis pertama</p>
-                            </div>
-                            <!-- Step 4 -->
-                            <div class="p-3 rounded-xl <?= $step >= 4 ? 'bg-white border-2 border-primary-green shadow-2xs' : 'bg-slate-100/60 border border-border-color text-slate-400'; ?>">
-                                <div class="flex items-center gap-2 mb-1">
-                                    <span class="w-5 h-5 rounded-full <?= $step >= 4 ? 'bg-primary-green text-white' : 'bg-slate-300 text-slate-600'; ?> text-[10px] font-black flex items-center justify-center">4</span>
-                                    <span class="font-bold text-xs text-deep-green">Farmasi & Resep</span>
-                                </div>
-                                <p class="text-[11px] text-text-muted leading-tight">Penyiapan obat & aturan minum</p>
-                            </div>
-                            <!-- Step 5 -->
-                            <div class="p-3 rounded-xl <?= $step >= 5 ? 'bg-white border-2 border-primary-green shadow-2xs' : 'bg-slate-100/60 border border-border-color text-slate-400'; ?>">
-                                <div class="flex items-center gap-2 mb-1">
-                                    <span class="w-5 h-5 rounded-full <?= $step >= 5 ? 'bg-primary-green text-white' : 'bg-slate-300 text-slate-600'; ?> text-[10px] font-black flex items-center justify-center">5</span>
-                                    <span class="font-bold text-xs text-deep-green">Observasi / Pulih</span>
-                                </div>
-                                <p class="text-[11px] text-text-muted leading-tight">Pemulihan santri & kembali KBM</p>
-                            </div>
+                            <?php endforeach; ?>
                         </div>
                     </div>
 
-                    <!-- MONITOR TANDA VITAL (TTV) & KONDISI FISIK -->
-                    <div class="space-y-3">
+                    <!-- MONITOR TANDA VITAL (TTV) -->
+                    <div class="space-y-2.5">
                         <div class="flex items-center justify-between">
-                            <h3 class="text-sm font-extrabold text-deep-green uppercase tracking-wider flex items-center gap-2">
-                                <svg class="w-4 h-4 text-primary-green" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-                                <span>Hasil Pemeriksaan Tanda-Tanda Vital (TTV)</span>
-                            </h3>
-                            <span class="text-[11px] text-text-muted">
-                                Waktu Periksa: <?= tgl_indo($antrean_aktif['tanggal_berobat']); ?>
-                            </span>
+                            <h3 class="text-xs font-bold text-deep-green uppercase tracking-wider">Tanda-Tanda Vital (TTV)</h3>
+                            <span class="text-[11px] text-text-muted">Dicatat: <?= tgl_indo($antrean_aktif['tanggal_berobat']); ?></span>
                         </div>
 
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                            <!-- Suhu Tubuh -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                             <?php
                             $triase_aktif_map = [];
                             foreach ($triase_per_kunjungan[(int)$antrean_aktif['id']] ?? [] as $tr_a) {
@@ -901,7 +793,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                                 $suhu_badge = (stripos($c1_txt, 'Tinggi') !== false) ? 'bg-red-50 text-emergency-red border-red-200' : ((stripos($c1_txt, 'Demam') !== false || stripos($c1_txt, 'Subfebris') !== false) ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-primary-green border-emerald-200');
                                 $suhu_label = 'Dari Triase Awal';
                             } else {
-                                $suhu_badge = 'bg-slate-50 text-text-muted border-border-color';
+                                $suhu_badge = 'bg-app-bg text-text-muted border-border-color';
                                 $suhu_label = 'Menunggu Ukur';
                             }
                             $tensi_val = trim((string)($klinis_aktif['tekanan_darah'] ?? ''));
@@ -909,62 +801,67 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                             $spo2_val  = (int)($klinis_aktif['saturasi_oksigen'] ?? 0);
                             $c5_txt    = $triase_aktif_map['C5'] ?? '';
                             ?>
-                            <div class="p-4 rounded-2xl bg-white border border-border-color shadow-2xs">
+                            <div class="p-3.5 rounded-xl bg-app-bg border border-border-color">
                                 <span class="text-[10px] uppercase font-bold text-text-muted block">Suhu Tubuh</span>
                                 <div class="mt-1 flex items-baseline gap-1">
                                     <?php if ($suhu > 0): ?>
-                                        <span class="text-2xl font-black text-deep-green font-mono"><?= number_format($suhu, 1); ?></span>
-                                        <span class="text-xs text-text-muted font-bold">°C</span>
+                                        <span class="text-xl font-bold text-deep-green font-mono"><?= number_format($suhu, 1); ?></span>
+                                        <span class="text-xs text-text-muted font-semibold">°C</span>
                                     <?php elseif ($c1_txt !== ''): ?>
-                                        <span class="text-sm font-black text-deep-green leading-snug"><?= htmlspecialchars($c1_txt); ?></span>
+                                        <span class="text-xs font-bold text-deep-green leading-snug"><?= htmlspecialchars($c1_txt); ?></span>
                                     <?php else: ?>
-                                        <span class="text-sm font-bold text-text-muted">Menunggu ukur</span>
+                                        <span class="text-xs font-semibold text-text-muted">Menunggu ukur</span>
                                     <?php endif; ?>
                                 </div>
-                                <span class="inline-block mt-2 px-2 py-0.5 rounded text-[10px] font-bold border <?= $suhu_badge; ?>">
+                                <span class="inline-block mt-1.5 px-2 py-0.5 rounded text-[10px] font-semibold border <?= $suhu_badge; ?>">
                                     <?= htmlspecialchars($suhu_label); ?>
                                 </span>
                             </div>
 
-                            <!-- Tekanan Darah -->
-                            <div class="p-4 rounded-2xl bg-white border border-border-color shadow-2xs">
+                            <div class="p-3.5 rounded-xl bg-app-bg border border-border-color">
                                 <span class="text-[10px] uppercase font-bold text-text-muted block">Tekanan Darah</span>
                                 <div class="mt-1 flex items-baseline gap-1">
-                                    <span class="text-2xl font-black text-deep-green font-mono">
-                                        <?= htmlspecialchars(!empty($klinis_aktif['tekanan_darah']) ? $klinis_aktif['tekanan_darah'] : '110/70'); ?>
-                                    </span>
-                                    <span class="text-xs text-text-muted font-bold">mmHg</span>
+                                    <?php if ($tensi_val !== ''): ?>
+                                        <span class="text-xl font-bold text-deep-green font-mono"><?= htmlspecialchars($tensi_val); ?></span>
+                                        <span class="text-xs text-text-muted font-semibold">mmHg</span>
+                                    <?php else: ?>
+                                        <span class="text-xs font-semibold text-text-muted">Menunggu RME</span>
+                                    <?php endif; ?>
                                 </div>
-                                <span class="inline-block mt-2 px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                                    Tensi Terkontrol
+                                <span class="inline-block mt-1.5 px-2 py-0.5 rounded text-[10px] font-semibold border <?= $tensi_val !== '' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-white text-text-muted border-border-color'; ?>">
+                                    <?= $tensi_val !== '' ? 'Pengukuran RME' : 'Diukur saat periksa'; ?>
                                 </span>
                             </div>
 
-                            <!-- Nadi & Respirasi -->
-                            <div class="p-4 rounded-2xl bg-white border border-border-color shadow-2xs">
+                            <div class="p-3.5 rounded-xl bg-app-bg border border-border-color">
                                 <span class="text-[10px] uppercase font-bold text-text-muted block">Denyut Nadi</span>
                                 <div class="mt-1 flex items-baseline gap-1">
-                                    <span class="text-2xl font-black text-deep-green font-mono">
-                                        <?= (int)($klinis_aktif['nadi'] ?? 82); ?>
-                                    </span>
-                                    <span class="text-xs text-text-muted font-bold">bpm</span>
+                                    <?php if ($nadi_val > 0): ?>
+                                        <span class="text-xl font-bold text-deep-green font-mono"><?= $nadi_val; ?></span>
+                                        <span class="text-xs text-text-muted font-semibold">bpm</span>
+                                    <?php else: ?>
+                                        <span class="text-xs font-semibold text-text-muted">Menunggu RME</span>
+                                    <?php endif; ?>
                                 </div>
-                                <span class="inline-block mt-2 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-primary-green border border-emerald-200">
-                                    Irama Reguler
+                                <span class="inline-block mt-1.5 px-2 py-0.5 rounded text-[10px] font-semibold border <?= $nadi_val > 0 ? 'bg-emerald-50 text-primary-green border-emerald-200' : 'bg-white text-text-muted border-border-color'; ?>">
+                                    <?= $nadi_val > 0 ? 'Pengukuran RME' : 'Diukur saat periksa'; ?>
                                 </span>
                             </div>
 
-                            <!-- Saturasi Oksigen (SpO2) -->
-                            <div class="p-4 rounded-2xl bg-white border border-border-color shadow-2xs">
-                                <span class="text-[10px] uppercase font-bold text-text-muted block">Saturasi Oksigen (SpO2)</span>
+                            <div class="p-3.5 rounded-xl bg-app-bg border border-border-color">
+                                <span class="text-[10px] uppercase font-bold text-text-muted block"><?= $spo2_val > 0 ? 'Saturasi SpO2' : 'Kesadaran Awal'; ?></span>
                                 <div class="mt-1 flex items-baseline gap-1">
-                                    <span class="text-2xl font-black text-deep-green font-mono">
-                                        <?= (int)($klinis_aktif['saturasi_oksigen'] ?? 98); ?>
-                                    </span>
-                                    <span class="text-xs text-text-muted font-bold">%</span>
+                                    <?php if ($spo2_val > 0): ?>
+                                        <span class="text-xl font-bold text-deep-green font-mono"><?= $spo2_val; ?></span>
+                                        <span class="text-xs text-text-muted font-semibold">%</span>
+                                    <?php elseif ($c5_txt !== ''): ?>
+                                        <span class="text-xs font-bold text-deep-green leading-snug"><?= htmlspecialchars($c5_txt); ?></span>
+                                    <?php else: ?>
+                                        <span class="text-xs font-semibold text-text-muted">Menunggu RME</span>
+                                    <?php endif; ?>
                                 </div>
-                                <span class="inline-block mt-2 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-primary-green border border-emerald-200">
-                                    Oksigenasi Baik
+                                <span class="inline-block mt-1.5 px-2 py-0.5 rounded text-[10px] font-semibold border <?= ($spo2_val > 0 || $c5_txt !== '') ? 'bg-emerald-50 text-primary-green border-emerald-200' : 'bg-white text-text-muted border-border-color'; ?>">
+                                    <?= $spo2_val > 0 ? 'Pengukuran RME' : ($c5_txt !== '' ? 'Dari Triase Awal' : 'Dalam observasi'); ?>
                                 </span>
                             </div>
                         </div>
@@ -972,31 +869,29 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
 
                     <!-- KELUHAN, DIAGNOSIS DOKTER & TINDAKAN -->
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <!-- Keluhan Awal -->
-                        <div class="p-4 rounded-2xl bg-app-bg border border-border-color space-y-1.5">
+                        <div class="p-4 rounded-xl bg-app-bg border border-border-color space-y-1.5">
                             <span class="text-[10px] uppercase font-bold text-text-muted block">Keluhan Utama Ananda</span>
-                            <p class="text-xs font-bold text-deep-green leading-relaxed">
-                                "<?= htmlspecialchars($antrean_aktif['keluhan_utama'] ?: 'Mengeluh tidak enak badan dan demam'); ?>"
+                            <p class="text-xs font-semibold text-deep-green leading-relaxed">
+                                "<?= htmlspecialchars($antrean_aktif['keluhan_utama'] ?: 'Keluhan belum dirinci'); ?>"
                             </p>
-                            <span class="text-[10px] text-text-muted block mt-2">
-                                Skrining Triase SAW: <strong>Skor <?= number_format($antrean_aktif['skor_saw_akhir'], 3); ?></strong>
+                            <span class="text-[11px] text-text-muted block">
+                                Dicatat oleh tim triase Poskestren
                             </span>
                         </div>
 
-                        <!-- Diagnosis Dokter -->
                         <?php
                         $diag_raw_aktif = trim((string)($klinis_aktif['diagnosa_dokter'] ?? ''));
                         $diag_aktif_txt = ($diag_raw_aktif !== '' && $diag_raw_aktif !== '-')
                             ? $diag_raw_aktif
-                            : (!empty($antrean_aktif['catatan_dokter']) ? $antrean_aktif['catatan_dokter'] : 'Dalam pemeriksaan / evaluasi dokter');
+                            : (!empty($antrean_aktif['catatan_dokter']) ? $antrean_aktif['catatan_dokter'] : 'Menunggu penetapan diagnosis dokter');
                         $dokter_aktif_txt = !empty($antrean_aktif['dokter_pemeriksa'])
                             ? $antrean_aktif['dokter_pemeriksa']
                             : (!empty($klinis_aktif['nama_nakes_pk']) ? $klinis_aktif['nama_nakes_pk'] : 'Tim Medis Poskestren');
                         $tindakan_aktif_txt = trim((string)($klinis_aktif['tindakan_pertama'] ?? ''));
                         ?>
-                        <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-1.5">
+                        <div class="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-1.5">
                             <span class="text-[10px] uppercase font-bold text-primary-green block">Diagnosis Klinis Dokter</span>
-                            <p class="text-xs font-extrabold text-deep-green leading-relaxed">
+                            <p class="text-xs font-bold text-deep-green leading-relaxed">
                                 <?= htmlspecialchars($diag_aktif_txt); ?>
                             </p>
                             <?php if ($tindakan_aktif_txt !== '' && $tindakan_aktif_txt !== '-'): ?>
@@ -1004,77 +899,59 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                                 <strong>Tindakan:</strong> <?= htmlspecialchars($tindakan_aktif_txt); ?>
                             </p>
                             <?php endif; ?>
-                            <span class="text-[10px] text-primary-green font-semibold block pt-1">
-                                Dokter: <?= htmlspecialchars($dokter_aktif_txt); ?>
+                            <span class="text-[11px] text-primary-green font-semibold block pt-0.5">
+                                Pemeriksa: <?= htmlspecialchars($dokter_aktif_txt); ?>
                             </span>
                         </div>
 
-                        <!-- Rekomendasi Rawat & Detail Diagnosis -->
-                        <div class="p-4 rounded-2xl bg-light-green/60 border border-emerald-200 flex flex-col justify-between">
+                        <div class="p-4 rounded-xl bg-app-bg border border-border-color flex flex-col justify-between gap-3">
                             <div>
-                                <span class="text-[10px] uppercase font-bold text-primary-green block">Rekomendasi Tindakan</span>
-                                <h4 class="text-xs font-extrabold text-deep-green mt-0.5">
-                                    <?= htmlspecialchars($klinis_aktif['rekomendasi_rawat'] ?? ($antrean_aktif['status_antrean'] === 'rawat_inap' ? 'Rawat Inap Poskestren' : ($antrean_aktif['status_antrean'] === 'rujuk_faskes' ? 'Rujuk RS / Faskes Lanjutan' : 'Rawat Jalan di Asrama'))); ?>
+                                <span class="text-[10px] uppercase font-bold text-primary-green block">Disposisi &amp; Rujukan</span>
+                                <h4 class="text-xs font-bold text-deep-green mt-0.5">
+                                    <?= htmlspecialchars($klinis_aktif['rekomendasi_rawat'] ?? ($antrean_aktif['status_antrean'] === 'rawat_inap' ? 'Rawat Inap Poskestren' : ($antrean_aktif['status_antrean'] === 'rujuk_faskes' ? 'Rujuk RS / Faskes Lanjutan' : 'Rawat Jalan / Menunggu Poli'))); ?>
                                 </h4>
                                 <?php if ($rujukan_aktif): ?>
-                                    <p class="text-[11px] text-red-800 font-semibold mt-1 leading-snug">
-                                        Tujuan Rujukan: <?= htmlspecialchars($rujukan_aktif['faskes_tujuan']); ?> (<?= htmlspecialchars($rujukan_aktif['poli_tujuan']); ?>)
+                                    <p class="text-[11px] text-emergency-red font-semibold mt-1">
+                                        Tujuan: <?= htmlspecialchars($rujukan_aktif['faskes_tujuan']); ?> (<?= htmlspecialchars($rujukan_aktif['poli_tujuan']); ?>)
                                     </p>
-                                    <p class="text-[10px] text-text-muted mt-0.5 leading-snug">
+                                    <p class="text-[11px] text-text-muted mt-0.5">
                                         <?= htmlspecialchars($rujukan_aktif['alasan_rujukan']); ?>
-                                    </p>
-                                <?php else: ?>
-                                    <p class="text-[11px] text-text-muted mt-1 leading-snug">
-                                        Santri dianjurkan beristirahat untuk mempercepat pemulihan dan mencegah penularan di kamar asrama.
                                     </p>
                                 <?php endif; ?>
                             </div>
-                            <div class="pt-3">
-                                <button type="button" onclick="bukaModalDiagnosis(<?= (int)$antrean_aktif['id']; ?>)"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-deep-green hover:bg-primary-green text-white font-bold text-xs transition shadow-2xs">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                    <span>Lihat Rincian Diagnosis</span>
-                                </button>
-                            </div>
+                            <button type="button" onclick="bukaModalDiagnosis(<?= (int)$antrean_aktif['id']; ?>)"
+                                    class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-deep-green hover:bg-primary-green text-white font-semibold text-xs transition w-fit">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                <span>Lihat Rincian Medis</span>
+                            </button>
                         </div>
                     </div>
 
-                    <!-- RINCIAN RESEP OBAT YANG DIBERIKAN DOKTER -->
+                    <!-- RINCIAN RESEP OBAT -->
                     <?php if (!empty($resep_detail_aktif)): ?>
-                    <div class="p-5 rounded-2xl bg-white border border-border-color space-y-3">
+                    <div class="p-4 rounded-xl bg-white border border-border-color space-y-2.5">
                         <div class="flex items-center justify-between">
-                            <h4 class="text-xs font-extrabold text-deep-green uppercase tracking-wider flex items-center gap-1.5">
-                                <svg class="w-4 h-4 text-primary-green" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
-                                <span>Resep Obat & Terapi Medis dari Farmasi</span>
-                            </h4>
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
-                                Disiapkan Farmasi Poskestren
-                            </span>
+                            <h4 class="text-xs font-bold text-deep-green uppercase tracking-wider">Resep Obat dari Farmasi</h4>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-800 border border-blue-200">Farmasi Poskestren</span>
                         </div>
                         <div class="overflow-x-auto">
                             <table class="w-full text-left text-xs border-collapse">
                                 <thead>
-                                    <tr class="bg-app-bg text-deep-green font-bold border-b border-border-color">
+                                    <tr class="bg-app-bg text-deep-green font-semibold border-b border-border-color">
                                         <th class="py-2 px-3">Nama Obat</th>
                                         <th class="py-2 px-3 text-center">Jumlah</th>
-                                        <th class="py-2 px-3">Aturan Minum & Dosis</th>
+                                        <th class="py-2 px-3">Aturan Minum</th>
                                         <th class="py-2 px-3 text-center">Status</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-border-color">
                                     <?php foreach ($resep_detail_aktif as $r_item): ?>
-                                    <tr class="hover:bg-slate-50">
-                                        <td class="py-2.5 px-3 font-bold text-deep-green">
-                                            <?= htmlspecialchars($r_item['nama_obat']); ?>
-                                        </td>
-                                        <td class="py-2.5 px-3 text-center font-mono text-text-muted">
-                                            <?= (int)$r_item['jumlah']; ?> <?= htmlspecialchars($r_item['satuan'] ?? 'Tablet'); ?>
-                                        </td>
-                                        <td class="py-2.5 px-3 font-semibold text-text-main">
-                                            <?= htmlspecialchars($r_item['dosis_instruksi'] ?: 'Sesuai instruksi nakes'); ?>
-                                        </td>
-                                        <td class="py-2.5 px-3 text-center">
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                    <tr>
+                                        <td class="py-2 px-3 font-semibold text-deep-green"><?= htmlspecialchars($r_item['nama_obat']); ?></td>
+                                        <td class="py-2 px-3 text-center font-mono text-text-muted"><?= (int)$r_item['jumlah']; ?> <?= htmlspecialchars($r_item['satuan'] ?? 'Tablet'); ?></td>
+                                        <td class="py-2 px-3 text-text-main"><?= htmlspecialchars($r_item['dosis_instruksi'] ?: 'Sesuai instruksi nakes'); ?></td>
+                                        <td class="py-2 px-3 text-center">
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-primary-green border border-emerald-200">
                                                 <?= ucfirst(str_replace('_', ' ', $r_item['status_resep'] ?? 'Diberikan')); ?>
                                             </span>
                                         </td>
@@ -1086,46 +963,35 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                     </div>
                     <?php endif; ?>
 
-                    <!-- FAST ACTION: HUBUNGI NAKES & WHATSAPP OTOMATIS -->
-                    <div class="p-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md">
-                        <div class="flex items-center gap-3.5">
-                            <div class="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center flex-shrink-0 text-white border border-white/20">
-                                <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.969.539 1.761.815 2.791.815 3.178 0 5.767-2.587 5.768-5.766 0-3.18-2.59-5.767-5.768-5.767zm9.969 5.766c0 5.514-4.486 10-10 10-1.823 0-3.539-.493-5.029-1.353l-6.971 1.821 1.864-6.804c-.958-1.547-1.493-3.344-1.493-5.224 0-5.514 4.486-10 10-10 5.514 0 10 4.486 10 10z"/></svg>
-                            </div>
-                            <div>
-                                <h4 class="font-extrabold text-white text-sm sm:text-base">Ingin Mengetahui Perkembangan Ananda Langsung?</h4>
-                                <p class="text-xs text-emerald-100">
-                                    Hubungi tim nakes siaga poskestren dengan pesan WhatsApp yang telah disiapkan otomatis.
-                                </p>
-                            </div>
+                    <!-- KONTAK CEPAT NAKES -->
+                    <div class="p-4 rounded-xl bg-app-bg border border-border-color flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="text-xs">
+                            <strong class="text-deep-green block">Konfirmasi Perkembangan Ananda ke Nakes Siaga</strong>
+                            <span class="text-text-muted">Pesan WhatsApp otomatis sudah menyertakan identitas dan keluhan ananda.</span>
                         </div>
-
-                        <div class="flex items-center gap-2.5 w-full sm:w-auto flex-shrink-0">
+                        <div class="flex items-center gap-2 shrink-0">
                             <a href="<?= buat_url_wa_wali($santri_data['nama_lengkap'], $santri_data['nis'], $santri_data['kamar_asrama'], $antrean_aktif['keluhan_utama'], $antrean_aktif['tingkat_prioritas'], $antrean_aktif['skor_saw_akhir'], $antrean_aktif['status_antrean']); ?>" 
                                target="_blank" 
-                               class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-white hover:bg-emerald-50 text-deep-green font-extrabold text-xs transition shadow-sm flex items-center justify-center gap-2">
-                                <svg class="w-4 h-4 text-emerald-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.969.539 1.761.815 2.791.815 3.178 0 5.767-2.587 5.768-5.766 0-3.18-2.59-5.767-5.768-5.767zm9.969 5.766c0 5.514-4.486 10-10 10-1.823 0-3.539-.493-5.029-1.353l-6.971 1.821 1.864-6.804c-.958-1.547-1.493-3.344-1.493-5.224 0-5.514 4.486-10 10-10 5.514 0 10 4.486 10 10z"/></svg>
-                                <span>Kirim Pesan WhatsApp</span>
+                               class="px-4 py-2 rounded-lg bg-primary-green hover:bg-deep-green text-white font-semibold text-xs transition">
+                                Kirim WhatsApp Nakes
                             </a>
-                            <a href="tel:081122334455" class="px-3.5 py-2.5 rounded-xl bg-emerald-800/80 hover:bg-emerald-800 text-white font-bold text-xs transition border border-emerald-500/40" title="Panggilan Telepon GSM">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                            <a href="tel:081122334455" class="px-3 py-2 rounded-lg bg-white border border-border-color hover:bg-slate-50 text-deep-green font-semibold text-xs transition">
+                                Telepon
                             </a>
                         </div>
                     </div>
 
                 </div>
 
-                <!-- ============================================== -->
-                <!-- JIKA ANANDA SEHAT / SUDAH SEMBUH               -->
-                <!-- ============================================== -->
+                <!-- JIKA ANANDA SEHAT / SUDAH SEMBUH -->
                 <?php else: ?>
-                <div class="mt-6 pt-2">
-                    <div class="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-light-green/80 via-emerald-50/50 to-white border border-emerald-200">
-                        <div class="flex flex-col sm:flex-row items-center gap-6">
-                            <div class="w-16 h-16 rounded-2xl bg-primary-green text-white flex items-center justify-center flex-shrink-0 shadow-md">
-                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <div class="mt-5">
+                    <div class="p-5 rounded-xl bg-app-bg border border-border-color space-y-4">
+                        <div class="flex items-start gap-3.5">
+                            <div class="w-10 h-10 rounded-lg bg-emerald-100 text-primary-green flex items-center justify-center flex-shrink-0">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             </div>
-                            <div class="space-y-1.5 text-center sm:text-left flex-1">
+                            <div class="space-y-1 flex-1">
                                 <?php if ($is_sudah_sembuh):
                                     $diag_last_raw = trim((string)($kunjungan_terakhir['diagnosa_dokter'] ?? ''));
                                     $diag_last_txt = ($diag_last_raw !== '' && $diag_last_raw !== '-')
@@ -1142,94 +1008,67 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                                         ? $kunjungan_terakhir['suhu_tubuh'] . '°C / ' . ($kunjungan_terakhir['tekanan_darah'] ?: 'TD Normal')
                                         : ($last_tri_c1 !== '' ? $last_tri_c1 : 'Kondisi Vital Stabil');
                                 ?>
-                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-emerald-200 text-emerald-900 inline-block">
-                                        Keterangan Dokter: Sudah Sembuh
-                                    </span>
-                                    <h3 class="text-lg sm:text-xl font-extrabold text-deep-green">
-                                        Alhamdulillah, Ananda <?= htmlspecialchars($santri_data['nama_lengkap']); ?> Sudah Sembuh dan Kembali Sehat
+                                    <span class="text-[10px] font-bold uppercase tracking-wide text-primary-green block">Keterangan Dokter: Sudah Sembuh</span>
+                                    <h3 class="text-sm sm:text-base font-bold text-deep-green">
+                                        Ananda <?= htmlspecialchars($santri_data['nama_lengkap']); ?> telah selesai perawatan dan dinyatakan sembuh
                                     </h3>
-                                    <p class="text-xs sm:text-sm text-text-muted leading-relaxed max-w-2xl">
-                                        Ananda telah selesai menjalani penanganan keluhan <strong>"<?= htmlspecialchars($kunjungan_terakhir['keluhan_utama']); ?>"</strong>
-                                        dan dinyatakan pulih oleh <strong><?= htmlspecialchars($dok_last_txt); ?></strong>.
-                                        Saat ini ananda telah kembali mengikuti kegiatan belajar mengajar (KBM) dan aktivitas asrama.
+                                    <p class="text-xs text-text-muted leading-relaxed">
+                                        Penanganan keluhan <strong>"<?= htmlspecialchars($kunjungan_terakhir['keluhan_utama']); ?>"</strong> dinyatakan pulih oleh <strong><?= htmlspecialchars($dok_last_txt); ?></strong>, sehingga ananda sudah kembali mengikuti KBM dan aktivitas asrama.
                                     </p>
-
-                                    <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
-                                        <div class="p-3 rounded-xl bg-white border border-emerald-200">
-                                            <span class="text-[10px] font-bold uppercase text-primary-green block">Diagnosis Dokter</span>
-                                            <span class="text-xs font-extrabold text-deep-green mt-0.5 block"><?= htmlspecialchars($diag_last_txt); ?></span>
-                                        </div>
-                                        <div class="p-3 rounded-xl bg-white border border-emerald-200">
-                                            <span class="text-[10px] font-bold uppercase text-primary-green block">Tindakan &amp; Perawatan</span>
-                                            <span class="text-xs font-semibold text-text-main mt-0.5 block"><?= htmlspecialchars($tind_last_txt); ?></span>
-                                        </div>
-                                        <div class="p-3 rounded-xl bg-white border border-emerald-200 flex items-center justify-between gap-2">
-                                            <div>
-                                                <span class="text-[10px] font-bold uppercase text-primary-green block">Tanda Vital Terakhir</span>
-                                                <span class="text-xs font-bold text-deep-green mt-0.5 block"><?= htmlspecialchars($ttv_last_txt); ?></span>
-                                            </div>
-                                            <button type="button" onclick="bukaModalDiagnosis(<?= (int)$kunjungan_terakhir['id']; ?>)"
-                                                    class="px-2.5 py-1.5 rounded-lg bg-deep-green hover:bg-primary-green text-white text-[11px] font-bold transition shrink-0">
-                                                Detail
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <?php if (!empty($kunjungan_terakhir['catatan_dokter'])): ?>
-                                    <div class="mt-3 p-3 rounded-xl bg-white border border-emerald-200 text-xs text-deep-green text-left">
-                                        <strong>Catatan Evaluasi Pemulihan Dokter:</strong> <?= htmlspecialchars($kunjungan_terakhir['catatan_dokter']); ?>
-                                    </div>
-                                    <?php endif; ?>
                                 <?php else: ?>
-                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-emerald-200 text-emerald-900 inline-block">
-                                        Laporan Kebugaran Santri
-                                    </span>
-                                    <h3 class="text-lg sm:text-xl font-extrabold text-deep-green">
-                                        Alhamdulillah, Ananda <?= htmlspecialchars($santri_data['nama_lengkap']); ?> Saat Ini dalam Keadaan Sehat
+                                    <span class="text-[10px] font-bold uppercase tracking-wide text-primary-green block">Laporan Kondisi Santri</span>
+                                    <h3 class="text-sm sm:text-base font-bold text-deep-green">
+                                        Ananda <?= htmlspecialchars($santri_data['nama_lengkap']); ?> dalam keadaan sehat
                                     </h3>
-                                    <p class="text-xs sm:text-sm text-text-muted leading-relaxed max-w-2xl">
-                                        Tidak tercatat adanya keluhan sakit, rawat inap, ataupun antrean triase medis di Poskestren Al-Bahjah. 
-                                        Ananda saat ini mengikuti seluruh agenda KBM formal, halaqah tahfidz Al-Qur'an, dan kegiatan harian di kamar asrama dengan baik.
+                                    <p class="text-xs text-text-muted leading-relaxed">
+                                        Tidak tercatat adanya antrean medis atau rawat inap aktif di Poskestren Al-Bahjah. Ananda mengikuti kegiatan KBM dan asrama seperti biasa.
                                     </p>
                                 <?php endif; ?>
                             </div>
                         </div>
 
-                        <!-- Doa & Tips Kesehatan Pesantren -->
-                        <div class="mt-6 pt-6 border-t border-emerald-200/60 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                            <div class="bg-white/80 p-3.5 rounded-xl border border-emerald-100">
-                                <span class="font-bold text-deep-green block mb-1">Makan & Gizi Terjaga</span>
-                                <p class="text-text-muted leading-tight">Dapur pesantren menyediakan menu bergizi seimbang 3x sehari dengan pengawasan sanitasi rutin.</p>
+                        <?php if ($is_sudah_sembuh): ?>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                            <div class="p-3 rounded-lg bg-white border border-border-color">
+                                <span class="text-[10px] font-bold uppercase text-text-muted block">Diagnosis Dokter</span>
+                                <span class="text-xs font-bold text-deep-green mt-0.5 block"><?= htmlspecialchars($diag_last_txt); ?></span>
                             </div>
-                            <div class="bg-white/80 p-3.5 rounded-xl border border-emerald-100">
-                                <span class="font-bold text-deep-green block mb-1">Piket Kamar Bersih</span>
-                                <p class="text-text-muted leading-tight">Pembina asrama membimbing santri menjaga sirkulasi udara kamar dan kebersihan ranjang.</p>
+                            <div class="p-3 rounded-lg bg-white border border-border-color">
+                                <span class="text-[10px] font-bold uppercase text-text-muted block">Tindakan &amp; Perawatan</span>
+                                <span class="text-xs font-semibold text-text-main mt-0.5 block"><?= htmlspecialchars($tind_last_txt); ?></span>
                             </div>
-                            <div class="bg-white/80 p-3.5 rounded-xl border border-emerald-100">
-                                <span class="font-bold text-deep-green block mb-1">Doa Perlindungan Harian</span>
-                                <p class="text-text-muted leading-tight">Santri senantiasa dibiasakan membaca wirid & doa perlindungan (Ratib Al-Haddad) setiap ba'da Ashar.</p>
+                            <div class="p-3 rounded-lg bg-white border border-border-color flex items-center justify-between gap-2">
+                                <div>
+                                    <span class="text-[10px] font-bold uppercase text-text-muted block">Tanda Vital Terakhir</span>
+                                    <span class="text-xs font-bold text-deep-green mt-0.5 block"><?= htmlspecialchars($ttv_last_txt); ?></span>
+                                </div>
+                                <button type="button" onclick="bukaModalDiagnosis(<?= (int)$kunjungan_terakhir['id']; ?>)"
+                                        class="px-2.5 py-1 rounded-lg bg-deep-green hover:bg-primary-green text-white text-[11px] font-semibold transition shrink-0">
+                                    Detail
+                                </button>
                             </div>
                         </div>
+
+                        <?php if (!empty($kunjungan_terakhir['catatan_dokter'])): ?>
+                        <div class="p-3 rounded-lg bg-white border border-border-color text-xs text-text-main">
+                            <strong class="text-deep-green">Catatan Dokter:</strong> <?= htmlspecialchars($kunjungan_terakhir['catatan_dokter']); ?>
+                        </div>
+                        <?php endif; ?>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <?php endif; ?>
 
             </div>
 
-            <!-- ============================================== -->
-            <!-- 6. RIWAYAT BEROBAT & REKAM MEDIS ANANDA        -->
-            <!-- ============================================== -->
-            <div id="riwayat-medis" class="bg-white rounded-3xl border border-border-color p-6 sm:p-8 shadow-xs space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border-color gap-2">
+            <!-- RIWAYAT BEROBAT ANANDA -->
+            <div id="riwayat-medis" class="bg-white rounded-xl border border-border-color p-5 sm:p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-border-color gap-2">
                     <div>
-                        <span class="text-[10px] uppercase font-bold text-primary-green tracking-wider block">Catatan Medis Terdahulu</span>
-                        <h3 class="text-base sm:text-lg font-black text-deep-green">
-                            Riwayat Kunjungan & Pemeriksaan Ananda
-                        </h3>
+                        <h3 class="text-sm sm:text-base font-bold text-deep-green">Riwayat Kunjungan &amp; Pemeriksaan Ananda</h3>
+                        <p class="text-xs text-text-muted">Catatan pemeriksaan klinis di Poskestren Al-Bahjah Bogor.</p>
                     </div>
-                    <span class="text-xs text-text-muted">
-                        Total Kunjungan Terdata: <strong><?= count($riwayat_kunjungan); ?> kali</strong>
-                    </span>
+                    <span class="text-xs text-text-muted">Total: <strong><?= count($riwayat_kunjungan); ?> kunjungan</strong></span>
                 </div>
 
                 <div class="overflow-x-auto custom-scrollbar">
@@ -1334,67 +1173,43 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
     </section>
     <?php endif; ?>
 
-    <!-- ========================================== -->
-    <!-- 7. TRANSPARANSI ANTREAN MEDIS POSKESTREN   -->
-    <!-- ========================================== -->
-    <section class="py-12 bg-white border-y border-border-color">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <span class="px-2.5 py-1 rounded-full bg-light-green text-primary-green text-[10px] font-extrabold uppercase tracking-wider inline-block mb-1 border border-emerald-200">
-                        Transparansi Layanan Medis
-                    </span>
-                    <h2 class="text-xl sm:text-2xl font-black text-deep-green tracking-tight">
-                        Live Monitor Antrean & Perawatan di Poskestren
-                    </h2>
-                    <p class="text-xs text-text-muted mt-1">
-                        Informasi kondisi santri yang sedang dirawat disamarkan demi menjaga privasi medis ananda.
-                    </p>
-                </div>
-
-                <div class="flex items-center gap-2">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-app-bg text-deep-green border border-border-color">
-                        <span class="w-2 h-2 rounded-full bg-primary-green animate-ping"></span>
-                        <span><?= count($antrean_umum_poskestren); ?> Santri dalam Rawat</span>
+    <!-- TRANSPARANSI ANTREAN MEDIS POSKESTREN -->
+    <section id="antrean-umum" class="pb-8">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="bg-white rounded-xl border border-border-color p-5 sm:p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border-color">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold text-deep-green">Monitor Antrean &amp; Perawatan Poskestren</h2>
+                        <p class="text-xs text-text-muted">Identitas santri lain disamarkan untuk menjaga privasi medis.</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-app-bg text-deep-green border border-border-color w-fit">
+                        <?= count($antrean_umum_poskestren); ?> Santri Dalam Rawat
                     </span>
                 </div>
-            </div>
 
-            <!-- Tabel Antrean Aktif -->
-            <div class="bg-app-bg rounded-2xl border border-border-color overflow-hidden shadow-2xs">
                 <div class="overflow-x-auto custom-scrollbar">
                     <table class="w-full text-left text-xs border-collapse">
                         <thead>
-                            <tr class="bg-white text-deep-green font-extrabold border-b border-border-color">
-                                <th class="py-3 px-4">No. Antrean</th>
-                                <th class="py-3 px-4">Identitas Santri</th>
-                                <th class="py-3 px-4">Asrama</th>
-                                <th class="py-3 px-4">Tingkat Triase SAW</th>
-                                <th class="py-3 px-4">Keluhan Utama</th>
-                                <th class="py-3 px-4 text-center">Status</th>
+                            <tr class="bg-app-bg text-deep-green font-semibold border-b border-border-color">
+                                <th class="py-2.5 px-3.5">No. Antrean</th>
+                                <th class="py-2.5 px-3.5">Santri</th>
+                                <th class="py-2.5 px-3.5">Asrama</th>
+                                <th class="py-2.5 px-3.5">Prioritas Triase</th>
+                                <th class="py-2.5 px-3.5">Keluhan</th>
+                                <th class="py-2.5 px-3.5 text-center">Status</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-border-color text-text-main">
                             <?php if (!empty($antrean_umum_poskestren)): ?>
                                 <?php foreach ($antrean_umum_poskestren as $au): ?>
-                                <tr class="hover:bg-white/80 transition">
-                                    <td class="py-3 px-4 font-mono font-bold text-deep-green">
-                                        <?= htmlspecialchars($au['no_antrean']); ?>
-                                    </td>
-                                    <td class="py-3 px-4 font-semibold">
-                                        <?= htmlspecialchars($au['nama_samaran']); ?>
-                                    </td>
-                                    <td class="py-3 px-4 text-text-muted">
-                                        <?= htmlspecialchars($au['kamar_asrama'] ?? '-'); ?>
-                                    </td>
-                                    <td class="py-3 px-4">
-                                        <?= badge_triase($au['tingkat_prioritas']); ?>
-                                    </td>
-                                    <td class="py-3 px-4 max-w-[200px] truncate text-text-muted">
-                                        <?= htmlspecialchars($au['keluhan_utama']); ?>
-                                    </td>
-                                    <td class="py-3 px-4 text-center">
-                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-blue-100 text-blue-800">
+                                <tr class="hover:bg-app-bg/60 transition">
+                                    <td class="py-2.5 px-3.5 font-mono font-semibold text-deep-green"><?= htmlspecialchars($au['no_antrean']); ?></td>
+                                    <td class="py-2.5 px-3.5 font-semibold"><?= htmlspecialchars($au['nama_samaran']); ?></td>
+                                    <td class="py-2.5 px-3.5 text-text-muted"><?= htmlspecialchars($au['kamar_asrama'] ?? '-'); ?></td>
+                                    <td class="py-2.5 px-3.5"><?= badge_triase($au['tingkat_prioritas']); ?></td>
+                                    <td class="py-2.5 px-3.5 max-w-[200px] truncate text-text-muted"><?= htmlspecialchars($au['keluhan_utama']); ?></td>
+                                    <td class="py-2.5 px-3.5 text-center">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-blue-50 text-blue-800 border border-blue-200">
                                             <?= str_replace('_', ' ', $au['status_antrean']); ?>
                                         </span>
                                     </td>
@@ -1402,9 +1217,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                                 <?php endforeach; ?>
                             <?php else: ?>
                                 <tr>
-                                    <td colspan="6" class="py-6 text-center text-text-muted">
-                                        Alhamdulillah, tidak ada santri yang sedang dirawat inap saat ini.
-                                    </td>
+                                    <td colspan="6" class="py-6 text-center text-text-muted">Tidak ada santri yang sedang dirawat saat ini.</td>
                                 </tr>
                             <?php endif; ?>
                         </tbody>
@@ -1414,236 +1227,104 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
         </div>
     </section>
 
-    <!-- ========================================== -->
-    <!-- 8. TIM MEDIS & JADWAL SHIFT JAGA           -->
-    <!-- ========================================== -->
-    <section id="jadwal-nakes" class="py-14 bg-app-bg">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-            <div class="text-center max-w-2xl mx-auto space-y-2">
-                <span class="px-3 py-1 rounded-full bg-light-green text-primary-green text-xs font-bold border border-emerald-200">
-                    Tenaga Kesehatan Profesional
-                </span>
-                <h2 class="text-2xl sm:text-3xl font-extrabold text-deep-green tracking-tight">
-                    Tim Medis Siaga Poskestren Al-Bahjah
-                </h2>
-                <p class="text-xs sm:text-sm text-text-muted leading-relaxed">
-                    Setiap hari, dokter spesialis/umum berizin, perawat triase, dan apoteker bersinergi memastikan keselamatan santri secara terpadu.
-                </p>
-            </div>
+    <!-- TIM MEDIS & PANDUAN SINGKAT WALI -->
+    <section id="jadwal-nakes" class="pb-10">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <!-- Card Dokter -->
-                <div class="bg-white rounded-3xl border border-border-color p-6 shadow-xs hover:border-primary-green transition">
-                    <div class="flex items-center gap-4 mb-4">
-                        <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-primary-green flex items-center justify-center font-bold text-2xl shadow-2xs">
-                            🩺
+                <!-- Kolom Kiri: Tim Medis Bertugas (5 cols) -->
+                <div class="lg:col-span-5 bg-white rounded-xl border border-border-color p-5 space-y-3">
+                    <div class="pb-2.5 border-b border-border-color">
+                        <h2 class="text-sm font-bold text-deep-green">Tim Medis Bertugas</h2>
+                        <p class="text-[11px] text-text-muted">Penanggung jawab layanan klinis &amp; farmasi Poskestren.</p>
+                    </div>
+
+                    <div class="divide-y divide-border-color text-xs">
+                        <div class="py-2.5 flex items-start gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-primary-green border border-emerald-200 flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-bold uppercase text-primary-green block">Dokter Penanggung Jawab</span>
+                                <strong class="text-deep-green block"><?= htmlspecialchars($tim_jaga['dokter']['nama'] ?? 'dr. H. Ahmad Fauzan, Sp.A'); ?></strong>
+                                <span class="text-[11px] text-text-muted">Diagnosis klinis, terapi medis, dan rujukan RS.</span>
+                            </div>
                         </div>
-                        <div>
-                            <span class="text-[10px] uppercase font-bold text-primary-green block">Dokter Penanggung Jawab</span>
-                            <h3 class="font-extrabold text-base text-deep-green leading-snug">
-                                <?= htmlspecialchars($tim_jaga['dokter']['nama'] ?? 'dr. H. Ahmad Fauzan, Sp.A'); ?>
-                            </h3>
-                            <span class="text-[11px] text-text-muted">Pemeriksaan Klinis & Terapi Medis</span>
+                        <div class="py-2.5 flex items-start gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-bold uppercase text-blue-700 block">Perawat Triase &amp; UGD 24 Jam</span>
+                                <strong class="text-deep-green block"><?= htmlspecialchars($tim_jaga['perawat']['nama'] ?? 'Ns. Hendra Pratama, S.Kep'); ?></strong>
+                                <span class="text-[11px] text-text-muted">Skrining triase SAW, cek tanda vital, dan observasi awal.</span>
+                            </div>
+                        </div>
+                        <div class="py-2.5 flex items-start gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-bold uppercase text-amber-800 block">Apoteker Poskestren</span>
+                                <strong class="text-deep-green block"><?= htmlspecialchars($tim_jaga['farmasi']['nama'] ?? 'Apt. Rahmat Hidayat, S.Farm'); ?></strong>
+                                <span class="text-[11px] text-text-muted">Penyiapan resep obat dan instruksi dosis santri.</span>
+                            </div>
                         </div>
                     </div>
-                    <p class="text-xs text-text-muted leading-relaxed">
-                        Menangani diagnosis penyakit, pemeriksaan tanda vital mendalam, serta memutuskan tindakan rawat jalan, observasi, atau rujukan rumah sakit.
-                    </p>
                 </div>
 
-                <!-- Card Perawat Triase -->
-                <div class="bg-white rounded-3xl border border-border-color p-6 shadow-xs hover:border-primary-green transition">
-                    <div class="flex items-center gap-4 mb-4">
-                        <div class="w-14 h-14 rounded-2xl bg-blue-100 text-blue-800 flex items-center justify-center font-bold text-2xl shadow-2xs">
-                            📋
+                <!-- Kolom Kanan: Panduan Singkat & FAQ Wali (7 cols) -->
+                <div id="faq-wali" class="lg:col-span-7 bg-white rounded-xl border border-border-color p-5 space-y-3">
+                    <div class="pb-2.5 border-b border-border-color">
+                        <h2 class="text-sm font-bold text-deep-green">Informasi Layanan &amp; Tanya Jawab Wali</h2>
+                        <p class="text-[11px] text-text-muted">Ketentuan pelayanan medis, obat rutin, dan jadwal besuk santri.</p>
+                    </div>
+
+                    <div class="divide-y divide-border-color text-xs">
+                        <div class="py-1.5">
+                            <button type="button" onclick="toggleFaq('faq-1')" class="w-full py-2 text-left font-semibold text-deep-green flex items-center justify-between gap-3">
+                                <span>Apakah ada biaya pemeriksaan dokter dan obat di Poskestren?</span>
+                                <svg id="icon-faq-1" class="w-4 h-4 text-primary-green transform transition-transform shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                            </button>
+                            <div id="faq-1" class="hidden pb-2 text-xs text-text-muted leading-relaxed">
+                                Pemeriksaan dokter, konsultasi nakes, dan obat standar poskestren <strong>gratis</strong> bagi santri aktif. Biaya hanya berlaku jika memerlukan tindakan atau rawat di Rumah Sakit rujukan luar.
+                            </div>
                         </div>
-                        <div>
-                            <span class="text-[10px] uppercase font-bold text-blue-700 block">Perawat Siaga Triase</span>
-                            <h3 class="font-extrabold text-base text-deep-green leading-snug">
-                                <?= htmlspecialchars($tim_jaga['perawat']['nama'] ?? 'Ns. Hendra Pratama, S.Kep'); ?>
-                            </h3>
-                            <span class="text-[11px] text-text-muted">Skrining SAW & UGD 24 Jam</span>
+                        <div class="py-1.5">
+                            <button type="button" onclick="toggleFaq('faq-2')" class="w-full py-2 text-left font-semibold text-deep-green flex items-center justify-between gap-3">
+                                <span>Bagaimana jika ananda memiliki alergi atau obat rutin dokter keluarga?</span>
+                                <svg id="icon-faq-2" class="w-4 h-4 text-primary-green transform transition-transform shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                            </button>
+                            <div id="faq-2" class="hidden pb-2 text-xs text-text-muted leading-relaxed">
+                                Silakan titipkan obat rutin dan salinan resep kepada bagian Farmasi Poskestren melalui pembina asrama agar riwayat alergi tercatat dalam profil medis ananda.
+                            </div>
+                        </div>
+                        <div class="py-1.5">
+                            <button type="button" onclick="toggleFaq('faq-3')" class="w-full py-2 text-left font-semibold text-deep-green flex items-center justify-between gap-3">
+                                <span>Kapan jam besuk dan bagaimana prosedur rujukan ke Rumah Sakit?</span>
+                                <svg id="icon-faq-3" class="w-4 h-4 text-primary-green transform transition-transform shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                            </button>
+                            <div id="faq-3" class="hidden pb-2 text-xs text-text-muted leading-relaxed">
+                                Jam besuk medis adalah pukul 10.00–12.00 WIB dan 16.00–18.00 WIB dengan izin perawat jaga. Bila kondisi memerlukan rujukan RS atau gawat darurat (Emergency Override), dokter akan menghubungi wali secara langsung.
+                            </div>
                         </div>
                     </div>
-                    <p class="text-xs text-text-muted leading-relaxed">
-                        Melakukan anamnesis awal, pengecekan suhu & tensi santri, kalkulasi bobot SAW, dan pertolongan pertama pada kondisi gawat darurat.
-                    </p>
                 </div>
 
-                <!-- Card Apoteker -->
-                <div class="bg-white rounded-3xl border border-border-color p-6 shadow-xs hover:border-primary-green transition">
-                    <div class="flex items-center gap-4 mb-4">
-                        <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-2xl shadow-2xs">
-                            💊
-                        </div>
-                        <div>
-                            <span class="text-[10px] uppercase font-bold text-amber-700 block">Apoteker Poskestren</span>
-                            <h3 class="font-extrabold text-base text-deep-green leading-snug">
-                                <?= htmlspecialchars($tim_jaga['farmasi']['nama'] ?? 'Apt. Rahmat Hidayat, S.Farm'); ?>
-                            </h3>
-                            <span class="text-[11px] text-text-muted">Pengelolaan Obat & Dosis Santri</span>
-                        </div>
-                    </div>
-                    <p class="text-xs text-text-muted leading-relaxed">
-                        Menyiapkan obat sesuai resep dokter, memastikan tanggal kadaluarsa aman, serta memberikan instruksi aturan minum yang tepat bagi santri.
-                    </p>
-                </div>
             </div>
         </div>
     </section>
 
-    <!-- ========================================== -->
-    <!-- 9. EDUKASI TRIASE METODE SAW               -->
-    <!-- ========================================== -->
-    <section id="edukasi-saw" class="py-14 bg-white border-t border-border-color">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-            <div class="text-center max-w-2xl mx-auto space-y-2">
-                <span class="px-3 py-1 rounded-full bg-light-green text-primary-green text-xs font-bold border border-emerald-200">
-                    Sistem Pendukung Keputusan (SPK) Medis
+    <!-- FOOTER RESMI -->
+    <footer class="mt-auto bg-white border-t border-border-color py-4 text-xs text-text-muted">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+            <span>Poskestren Al-Bahjah Cabang Bogor &mdash; Hotline Medis: <strong class="text-deep-green">0811-2233-4455</strong></span>
+            <span class="flex items-center gap-2 flex-wrap justify-center">
+                <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-app-bg border border-border-color text-deep-green">
+                    Lisensi: <?= htmlspecialchars($wali_license['license_key']); ?>
                 </span>
-                <h2 class="text-2xl sm:text-3xl font-extrabold text-deep-green tracking-tight">
-                    Mengapa Antrean Ditentukan Menggunakan Metode SAW?
-                </h2>
-                <p class="text-xs sm:text-sm text-text-muted leading-relaxed">
-                    Di Poskestren Al-Bahjah, antrean penanganan medis tidak semata-mata berdasarkan urutan siapa yang datang lebih dulu, melainkan 
-                    <strong>tingkat kegawatan klinis santri secara objektif</strong> untuk mencegah risiko komplikasi darurat.
-                </p>
-            </div>
-
-            <!-- 5 Kriteria SAW Medis -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                <div class="p-4 rounded-2xl bg-app-bg border border-border-color">
-                    <span class="w-7 h-7 rounded-lg bg-deep-green text-white text-xs font-black flex items-center justify-center mb-2">C1</span>
-                    <h4 class="font-bold text-xs text-deep-green">Suhu Tubuh (30%)</h4>
-                    <p class="text-[11px] text-text-muted mt-1 leading-snug">Demam tinggi di atas 39°C diprioritaskan demi mencegah kejang demam.</p>
-                </div>
-
-                <div class="p-4 rounded-2xl bg-app-bg border border-border-color">
-                    <span class="w-7 h-7 rounded-lg bg-deep-green text-white text-xs font-black flex items-center justify-center mb-2">C2</span>
-                    <h4 class="font-bold text-xs text-deep-green">Skala Nyeri (25%)</h4>
-                    <p class="text-[11px] text-text-muted mt-1 leading-snug">Nyeri akut hebat seperti kolik abdomen atau cedera fraktur.</p>
-                </div>
-
-                <div class="p-4 rounded-2xl bg-app-bg border border-border-color">
-                    <span class="w-7 h-7 rounded-lg bg-deep-green text-white text-xs font-black flex items-center justify-center mb-2">C3</span>
-                    <h4 class="font-bold text-xs text-deep-green">Riwayat Komorbid (20%)</h4>
-                    <p class="text-[11px] text-text-muted mt-1 leading-snug">Santri dengan riwayat asma kambuhan atau alergi berat.</p>
-                </div>
-
-                <div class="p-4 rounded-2xl bg-app-bg border border-border-color">
-                    <span class="w-7 h-7 rounded-lg bg-deep-green text-white text-xs font-black flex items-center justify-center mb-2">C4</span>
-                    <h4 class="font-bold text-xs text-deep-green">Durasi Sakit (15%)</h4>
-                    <p class="text-[11px] text-text-muted mt-1 leading-snug">Kecepatan timbulnya gejala akut mendadak dibandingkan keluhan berkala.</p>
-                </div>
-
-                <div class="p-4 rounded-2xl bg-app-bg border border-border-color">
-                    <span class="w-7 h-7 rounded-lg bg-deep-green text-white text-xs font-black flex items-center justify-center mb-2">C5</span>
-                    <h4 class="font-bold text-xs text-deep-green">Tanda Vital (10%)</h4>
-                    <p class="text-[11px] text-text-muted mt-1 leading-snug">Tingkat kesadaran santri (GCS) dan kecukupan saturasi oksigen.</p>
-                </div>
-            </div>
-
-            <!-- Emergency Override Box -->
-            <div class="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <span class="w-10 h-10 rounded-xl bg-emergency-red text-white flex items-center justify-center font-bold text-lg flex-shrink-0">
-                        🚨
-                    </span>
-                    <div>
-                        <strong class="font-extrabold block">Prosedur Emergency Override (Bypass SAW):</strong>
-                        <p class="text-rose-800 leading-snug">
-                            Apabila santri mengalami henti napas, syok anafilaksis, atau penurunan kesadaran tiba-tiba, tim dokter berhak melakukan penanganan instan tanpa menunggu kalkulasi skor matematis.
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- 10. TANYA JAWAB (FAQ) & PANDUAN WALI       -->
-    <!-- ========================================== -->
-    <section id="faq-wali" class="py-14 bg-app-bg border-t border-border-color">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-            <div class="text-center space-y-2">
-                <span class="px-3 py-1 rounded-full bg-light-green text-primary-green text-xs font-bold border border-emerald-200">
-                    Panduan Praktis
-                </span>
-                <h2 class="text-2xl sm:text-3xl font-extrabold text-deep-green tracking-tight">
-                    Tanya Jawab Seputar Layanan Santri
-                </h2>
-                <p class="text-xs sm:text-sm text-text-muted">
-                    Jawaban resmi atas hal-hal yang paling sering ditanyakan oleh para wali santri.
-                </p>
-            </div>
-
-            <div class="space-y-3">
-                <!-- FAQ 1 -->
-                <div class="bg-white rounded-2xl border border-border-color overflow-hidden shadow-2xs">
-                    <button type="button" onclick="toggleFaq('faq-1')" class="w-full p-5 text-left font-bold text-xs sm:text-sm text-deep-green flex items-center justify-between gap-3">
-                        <span>Apakah ada biaya tambahan untuk pemeriksaan dokter dan obat di Poskestren?</span>
-                        <svg id="icon-faq-1" class="w-4 h-4 text-primary-green transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                    </button>
-                    <div id="faq-1" class="hidden px-5 pb-5 text-xs text-text-muted leading-relaxed border-t border-border-color/60 pt-3">
-                        Seluruh layanan pemeriksaan nakes, konsultasi dokter penanggung jawab, serta obat-obatan esensial standar poskestren 
-                        <strong>telah terfasilitasi dan gratis</strong> bagi seluruh santri aktif Pondok Pesantren Al-Bahjah. Biaya hanya timbul apabila diperlukan tindakan spesialis lanjutan atau rawat di Rumah Sakit Luar rujukan.
-                    </div>
-                </div>
-
-                <!-- FAQ 2 -->
-                <div class="bg-white rounded-2xl border border-border-color overflow-hidden shadow-2xs">
-                    <button type="button" onclick="toggleFaq('faq-2')" class="w-full p-5 text-left font-bold text-xs sm:text-sm text-deep-green flex items-center justify-between gap-3">
-                        <span>Bagaimana jika ananda memiliki riwayat alergi obat atau obat rutin dari dokter keluarga?</span>
-                        <svg id="icon-faq-2" class="w-4 h-4 text-primary-green transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                    </button>
-                    <div id="faq-2" class="hidden px-5 pb-5 text-xs text-text-muted leading-relaxed border-t border-border-color/60 pt-3">
-                        Ayah Bunda dimohon menitipkan obat rutin beserta salinan resep dokter keluarga kepada bagian Farmasi Poskestren melalui pembina asrama. Data alergi ananda dicatat ke dalam database kriteria SAW agar tidak ada obat kontraindikasi yang diberikan.
-                    </div>
-                </div>
-
-                <!-- FAQ 3 -->
-                <div class="bg-white rounded-2xl border border-border-color overflow-hidden shadow-2xs">
-                    <button type="button" onclick="toggleFaq('faq-3')" class="w-full p-5 text-left font-bold text-xs sm:text-sm text-deep-green flex items-center justify-between gap-3">
-                        <span>Apakah orang tua diperkenankan menjenguk jika ananda dirawat inap di Poskestren?</span>
-                        <svg id="icon-faq-3" class="w-4 h-4 text-primary-green transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                    </button>
-                    <div id="faq-3" class="hidden px-5 pb-5 text-xs text-text-muted leading-relaxed border-t border-border-color/60 pt-3">
-                        Demi ketenangan pemulihan santri, kunjungan dijadwalkan secara tertib pada jam besuk medis (10.00 - 12.00 WIB dan 16.00 - 18.00 WIB) dengan izin perawat siaga. Wali dapat melakukan video call terfasilitasi melalui Hotline WhatsApp Poskestren.
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- 11. FOOTER RESMI POSKESTREN AL-BAHJAH      -->
-    <!-- ========================================== -->
-    <footer class="mt-auto bg-deep-green text-white border-t border-emerald-950 py-10 text-xs">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            <div class="flex flex-col md:flex-row items-center justify-between gap-6 pb-6 border-b border-emerald-900/60">
-                <div class="flex items-center gap-3 text-center md:text-left">
-                    <div class="w-10 h-10 rounded-xl bg-primary-green text-white font-bold flex items-center justify-center text-sm shadow-xs">
-                        AB
-                    </div>
-                    <div>
-                        <h4 class="font-extrabold text-sm text-white">Pos Kesehatan Pesantren (Poskestren) Al-Bahjah</h4>
-                        <p class="text-[11px] text-emerald-200">Cabang Bogor — Lembaga Pengembangan Dakwah Al-Bahjah</p>
-                    </div>
-                </div>
-                <div class="flex flex-wrap items-center justify-center gap-4 text-emerald-200 text-xs">
-                    <a href="#ananda" class="hover:text-white transition">Data Ananda</a>
-                    <span>•</span>
-                    <a href="#status-klinis" class="hover:text-white transition">Status Medis</a>
-                    <span>•</span>
-                    <a href="#jadwal-nakes" class="hover:text-white transition">Jadwal Nakes</a>
-                    <span>•</span>
-                    <a href="#faq-wali" class="hover:text-white transition">FAQ Wali</a>
-                </div>
-            </div>
-            <div class="flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-emerald-300">
-                <p>&copy; <?= date('Y'); ?> Poskestren Al-Bahjah Bogor. Sistem Pendukung Keputusan Triase Medis SAW.</p>
-                <p>Hotline Medis 24 Jam: <strong>0811-2233-4455</strong></p>
-            </div>
+                <span>&copy; <?= date('Y'); ?> Al-Bahjah Health System</span>
+            </span>
         </div>
     </footer>
 
@@ -1746,8 +1427,8 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
             }
         }
     ?>
-    <div id="modal-diagnosis-wali" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="modal-diag-title" onclick="if (event.target === this) tutupModalDiagnosis()">
-        <div class="bg-white rounded-3xl shadow-2xl border border-border-color w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+    <div id="modal-diagnosis-wali" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="modal-diag-title" onclick="if (event.target === this) tutupModalDiagnosis()">
+        <div class="bg-white rounded-2xl shadow-xl border border-border-color w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
             <div class="bg-deep-green text-white px-6 py-4 flex items-center justify-between gap-4 flex-shrink-0">
                 <div class="min-w-0">
                     <p class="text-[11px] uppercase tracking-wider text-emerald-200 font-semibold">Rekam Ringkas Wali Santri</p>
@@ -1899,7 +1580,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
             }
 
             body.innerHTML = `
-                <div class="bg-white rounded-2xl p-4 border border-border-color flex flex-wrap items-center justify-between gap-3">
+                <div class="bg-white rounded-xl p-4 border border-border-color flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <p class="text-xs text-text-muted">No. Antrean <strong class="text-deep-green font-mono">${esc(d.no_antrean)}</strong> • ${esc(d.tanggal)}</p>
                         <p class="text-xs text-text-muted mt-0.5">Pemeriksa: <strong class="text-text-primary">${esc(d.dokter)}</strong></p>
@@ -1910,10 +1591,10 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                     </span>
                 </div>
 
-                <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-2xs space-y-3">
+                <div class="bg-white rounded-xl p-4 border border-emerald-200 space-y-3">
                     <div>
                         <p class="text-[11px] uppercase tracking-wide text-primary-green font-bold">Diagnosis Medis Dokter</p>
-                        <p class="text-base font-extrabold text-deep-green mt-1">${esc(d.diagnosa)}</p>
+                        <p class="text-base font-bold text-deep-green mt-1">${esc(d.diagnosa)}</p>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border-color">
                         <div>
@@ -1934,7 +1615,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
 
                 ${rujukanHtml}
 
-                <div class="bg-white rounded-2xl p-4 border border-border-color">
+                <div class="bg-white rounded-xl p-4 border border-border-color">
                     <div class="flex items-center justify-between gap-2 mb-2.5">
                         <p class="text-[11px] uppercase tracking-wide text-text-muted font-bold">Tanda-Tanda Vital (TTV)</p>
                         <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${hasRmeTtv ? 'bg-emerald-50 text-primary-green border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
@@ -1946,7 +1627,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
 
                 ${triaseHtml}
 
-                <div class="bg-white rounded-2xl p-4 border border-border-color">
+                <div class="bg-white rounded-xl p-4 border border-border-color">
                     <div class="flex items-center justify-between gap-2 mb-2">
                         <p class="text-[11px] uppercase tracking-wide text-text-muted font-bold">Resep &amp; Obat yang Diberikan</p>
                         ${d.status_resep ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-primary-green border border-emerald-200">${esc(d.status_resep.replace(/_/g, ' '))}</span>` : ''}
@@ -1979,8 +1660,8 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
     <!-- ============================================================== -->
     <!-- MODAL PERANGKAT TERHUBUNG & LISENSI WALI SANTRI                -->
     <!-- ============================================================== -->
-    <div id="modal-perangkat-wali" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs" role="dialog" aria-modal="true" onclick="if (event.target === this) this.classList.add('hidden')">
-        <div class="bg-white rounded-3xl shadow-2xl border border-border-color w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+    <div id="modal-perangkat-wali" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" onclick="if (event.target === this) this.classList.add('hidden')">
+        <div class="bg-white rounded-2xl shadow-xl border border-border-color w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
             <div class="bg-deep-green text-white px-6 py-4 flex items-center justify-between gap-4 flex-shrink-0">
                 <div>
                     <p class="text-[11px] uppercase tracking-wider text-emerald-200 font-semibold">Multi-Device &amp; Lisensi</p>
@@ -1991,7 +1672,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                 </button>
             </div>
             <div class="p-6 overflow-y-auto space-y-4 bg-[#F5F8F6] text-xs text-text-main">
-                <div class="bg-white rounded-2xl p-4 border border-emerald-200 space-y-2">
+                <div class="bg-white rounded-xl p-4 border border-emerald-200 space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-bold text-deep-green text-sm"><?= htmlspecialchars($wali_license['nama_instansi']); ?></span>
                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold <?= !empty($wali_license['is_valid']) ? 'bg-emerald-50 text-primary-green border border-emerald-200' : 'bg-red-50 text-emergency-red border border-red-200'; ?>">
@@ -2002,7 +1683,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                     <p class="text-[11px] text-text-muted">Berlaku sampai <?= date('d M Y', strtotime($wali_license['berlaku_sampai'])); ?> (<?= htmlspecialchars($wali_license['paket_lisensi']); ?>).</p>
                 </div>
 
-                <div class="bg-white rounded-2xl p-4 border border-border-color space-y-3">
+                <div class="bg-white rounded-xl p-4 border border-border-color space-y-3">
                     <div class="flex items-center justify-between gap-2">
                         <h4 class="font-bold text-deep-green text-sm">Perangkat Sedang Login (<?= count($wali_devices); ?>)</h4>
                         <?php if (count($wali_devices) > 1): ?>
@@ -2053,13 +1734,11 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
         </div>
     </div>
 
-    <!-- ============================================================== -->
-    <!-- 12. LIVE CHAT CS WIDGET (TERINTEGRASI api_chat.php)           -->
-    <!-- ============================================================== -->
+    <!-- LIVE CHAT CS WIDGET (TERINTEGRASI api_chat.php) -->
     <div class="fixed bottom-6 right-6 z-50">
         <button id="wali-chat-btn" onclick="toggleWaliChat()"
-            class="w-14 h-14 bg-primary-green hover:bg-deep-green text-white rounded-full flex items-center justify-center shadow-2xl transition-all hover:scale-105 relative group">
-            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            class="w-12 h-12 bg-primary-green hover:bg-deep-green text-white rounded-full flex items-center justify-center shadow-lg transition relative">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
             </svg>
             <span id="wali-chat-badge" class="hidden absolute -top-1 -right-1 w-5 h-5 bg-emergency-red rounded-full border-2 border-white text-[10px] font-bold flex items-center justify-center">!</span>
@@ -2067,19 +1746,19 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
     </div>
 
     <!-- Live Chat Floating Window -->
-    <div id="wali-chat-box" class="hidden fixed bottom-24 right-6 z-50 w-80 sm:w-96 bg-white rounded-3xl shadow-2xl border border-border-color overflow-hidden flex-col"
-         style="max-height:540px; display:none;">
+    <div id="wali-chat-box" class="hidden fixed bottom-22 right-6 z-50 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-border-color overflow-hidden flex-col"
+         style="max-height:520px; display:none;">
 
         <!-- Header Chat -->
         <div class="bg-deep-green p-4 text-white flex-shrink-0">
             <div class="flex items-center gap-2 mb-2.5">
                 <button onclick="waliSwitchTab('chat')" id="wali-tab-chat"
-                    class="flex-1 py-1.5 text-xs font-bold rounded-xl bg-primary-green text-white transition">
-                    💬 Chat CS Medis
+                    class="flex-1 py-1.5 text-xs font-bold rounded-lg bg-primary-green text-white transition">
+                    Chat CS Medis
                 </button>
                 <button onclick="waliSwitchTab('profil')" id="wali-tab-profil"
-                    class="flex-1 py-1.5 text-xs font-bold rounded-xl text-emerald-300 hover:bg-white/10 transition">
-                    👤 Profil Saya
+                    class="flex-1 py-1.5 text-xs font-bold rounded-lg text-emerald-300 hover:bg-white/10 transition">
+                    Profil Saya
                 </button>
                 <button onclick="toggleWaliChat()" class="text-emerald-200 hover:text-white ml-1 flex-shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -2087,13 +1766,13 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
             </div>
             
             <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-full bg-primary-green flex items-center justify-center flex-shrink-0 shadow-2xs">
+                <div class="w-8 h-8 rounded-full bg-primary-green flex items-center justify-center flex-shrink-0">
                     <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                 </div>
                 <div>
-                    <div class="text-xs font-extrabold text-white">CS Poskestren Al-Bahjah</div>
+                    <div class="text-xs font-bold text-white">CS Poskestren Al-Bahjah</div>
                     <div class="flex items-center gap-1.5 text-[10px] text-emerald-300">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
                         Petugas Siaga Melayani
                     </div>
                 </div>
