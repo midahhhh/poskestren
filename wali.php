@@ -1312,23 +1312,20 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
             }
         }
     ?>
-    <div id="modal-diagnosis-wali" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="modal-diag-title" onclick="if (event.target === this) tutupModalDiagnosis()">
-        <div class="bg-white rounded-2xl shadow-xl border border-border-color w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
-            <div class="bg-deep-green text-white px-6 py-4 flex items-center justify-between gap-4 flex-shrink-0">
-                <div class="min-w-0">
-                    <p class="text-[11px] uppercase tracking-wider text-emerald-200 font-semibold">Rekam Ringkas Wali Santri</p>
-                    <h3 id="modal-diag-title" class="text-base sm:text-lg font-extrabold truncate">Detail Diagnosis &amp; Pemeriksaan Medis</h3>
-                </div>
-                <button type="button" onclick="tutupModalDiagnosis()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition flex-shrink-0" aria-label="Tutup modal diagnosis">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <div id="modal-diagnosis-wali" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45" role="dialog" aria-modal="true" aria-labelledby="modal-diag-title" onclick="if (event.target === this) tutupModalDiagnosis()">
+        <div class="bg-white rounded-xl shadow-lg border border-border-color w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="bg-white border-b border-border-color px-5 py-3.5 flex items-center justify-between gap-4 flex-shrink-0">
+                <h3 id="modal-diag-title" class="text-sm sm:text-base font-bold text-deep-green truncate">Detail Pemeriksaan &amp; Diagnosis Medis</h3>
+                <button type="button" onclick="tutupModalDiagnosis()" class="w-8 h-8 rounded-lg hover:bg-app-bg text-text-muted hover:text-deep-green flex items-center justify-center transition flex-shrink-0" aria-label="Tutup">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
                 </button>
             </div>
-            <div id="modal-diag-body" class="p-6 overflow-y-auto space-y-4 text-sm text-text-primary bg-[#F5F8F6]"></div>
-            <div class="px-6 py-3.5 bg-white border-t border-border-color flex items-center justify-between gap-3 flex-shrink-0">
-                <p class="text-[11px] text-text-muted">Data klinis diperbarui langsung oleh dokter &amp; perawat Poskestren Al-Bahjah.</p>
-                <button type="button" onclick="tutupModalDiagnosis()" class="px-4 py-2 rounded-xl bg-primary-green hover:bg-deep-green text-white text-xs font-bold transition">Tutup</button>
+            <div id="modal-diag-body" class="px-5 py-4 overflow-y-auto divide-y divide-border-color text-xs text-text-main bg-white"></div>
+            <div class="px-5 py-3 bg-app-bg border-t border-border-color flex items-center justify-between gap-3 flex-shrink-0">
+                <span class="text-[11px] text-text-muted">Sumber: Rekam medis Poskestren Al-Bahjah Bogor</span>
+                <button type="button" onclick="tutupModalDiagnosis()" class="px-4 py-1.5 rounded-lg bg-primary-green hover:bg-deep-green text-white text-xs font-semibold transition">Tutup</button>
             </div>
         </div>
     </div>
@@ -1343,182 +1340,157 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
 
             const d = DIAGNOSIS_DATA[String(kunjunganId)] || DIAGNOSIS_DATA[kunjunganId];
             if (!d) {
-                body.innerHTML = '<div class="bg-white p-5 rounded-2xl border border-border-color text-center text-text-muted">Data diagnosis untuk kunjungan ini belum tersedia.</div>';
+                body.innerHTML = '<div class="py-6 text-center text-text-muted">Data diagnosis untuk kunjungan ini belum tersedia.</div>';
                 modal.classList.remove('hidden');
                 return;
             }
 
             const statusLabels = {
-                selesai:         { text: 'Sudah Sembuh / Selesai', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-                rujuk_faskes:    { text: 'Dirujuk ke Faskes', cls: 'bg-red-100 text-red-800 border-red-200' },
-                rawat_inap:      { text: 'Observasi Rawat Inap', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+                selesai:         { text: 'Sudah Sembuh', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+                rujuk_faskes:    { text: 'Dirujuk ke Faskes', cls: 'bg-red-50 text-red-800 border-red-200' },
+                rawat_inap:      { text: 'Rawat Inap Poskestren', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
                 rawat_jalan:     { text: 'Rawat Jalan', cls: 'bg-emerald-50 text-primary-green border-emerald-200' },
-                pemeriksaan:     { text: 'Sedang Diperiksa Dokter', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+                pemeriksaan:     { text: 'Sedang Diperiksa', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
                 observasi:       { text: 'Dalam Observasi', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
                 menunggu_triase: { text: 'Menunggu Pemeriksaan Dokter', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
-                menunggu:        { text: 'Menunggu Pemeriksaan', cls: 'bg-slate-100 text-slate-700 border-slate-200' }
+                menunggu:        { text: 'Menunggu Pemeriksaan', cls: 'bg-slate-50 text-slate-700 border-slate-200' }
             };
-            const stInfo = statusLabels[d.status] || { text: d.status || 'Dalam Pantauan', cls: 'bg-slate-100 text-slate-700 border-slate-200' };
+            const stInfo = statusLabels[d.status] || { text: d.status || 'Dalam Pantauan', cls: 'bg-slate-50 text-slate-700 border-slate-200' };
 
             const esc = (v) => waliEsc(String(v ?? ''));
             const triaseList = Array.isArray(d.triase) ? d.triase : [];
             const triaseByKode = {};
             triaseList.forEach(t => { triaseByKode[t.kode_kriteria] = t.sub_deskripsi || ''; });
 
-            const hasRmeTtv = Boolean(d.suhu || d.tekanan_darah || d.nadi || d.laju_respirasi || d.saturasi || d.kesadaran);
             const ttvPlaceholder = (d.status === 'menunggu_triase' || d.status === 'pemeriksaan')
-                ? 'Menunggu ukur RME dokter'
-                : (d.status === 'rujuk_faskes' ? 'Dipantau di Faskes Rujukan' : 'Stabil / tidak dicatat di RME');
+                ? 'Menunggu pemeriksaan'
+                : (d.status === 'rujuk_faskes' ? 'Dipantau di Faskes' : 'Tidak dicatat');
 
             const c1Desc = triaseByKode['C1'] || '';
             const c5Desc = triaseByKode['C5'] || '';
             const ttvItems = [
-                {
-                    label: 'Suhu Tubuh',
-                    val: d.suhu ? `${d.suhu} °C` : (c1Desc ? `${c1Desc}` : ttvPlaceholder),
-                    sub: d.suhu ? 'Pengukuran RME' : (c1Desc ? 'Dari Triase Awal' : '')
-                },
-                {
-                    label: 'Tekanan Darah',
-                    val: d.tekanan_darah || ttvPlaceholder,
-                    sub: d.tekanan_darah ? 'Pengukuran RME' : ''
-                },
-                {
-                    label: 'Nadi',
-                    val: d.nadi ? `${d.nadi} x/mnt` : ttvPlaceholder,
-                    sub: d.nadi ? 'Pengukuran RME' : ''
-                },
-                {
-                    label: 'Laju Napas',
-                    val: d.laju_respirasi ? `${d.laju_respirasi} x/mnt` : ttvPlaceholder,
-                    sub: d.laju_respirasi ? 'Pengukuran RME' : ''
-                },
-                {
-                    label: 'Saturasi SpO2',
-                    val: d.saturasi ? `${d.saturasi}%` : ttvPlaceholder,
-                    sub: d.saturasi ? 'Pengukuran RME' : ''
-                },
-                {
-                    label: 'Kesadaran',
-                    val: d.kesadaran || (c5Desc ? `${c5Desc}` : ttvPlaceholder),
-                    sub: d.kesadaran ? 'Pengukuran RME' : (c5Desc ? 'Dari Triase Awal' : '')
-                }
+                { label: 'Suhu Tubuh', val: d.suhu ? `${d.suhu} °C` : (c1Desc || ttvPlaceholder) },
+                { label: 'Tekanan Darah', val: d.tekanan_darah || ttvPlaceholder },
+                { label: 'Nadi', val: d.nadi ? `${d.nadi} x/mnt` : ttvPlaceholder },
+                { label: 'Laju Napas', val: d.laju_respirasi ? `${d.laju_respirasi} x/mnt` : ttvPlaceholder },
+                { label: 'Saturasi SpO2', val: d.saturasi ? `${d.saturasi}%` : ttvPlaceholder },
+                { label: 'Kesadaran', val: d.kesadaran || (c5Desc || ttvPlaceholder) }
             ];
             const ttvHtml = ttvItems.map(item => `
-                <div class="bg-[#F5F8F6] rounded-xl p-2.5 border border-border-color">
-                    <div class="flex items-center justify-between gap-1">
-                        <p class="text-[10px] uppercase tracking-wide text-text-muted font-semibold">${esc(item.label)}</p>
-                        ${item.sub ? `<span class="text-[9px] font-bold text-primary-green">${esc(item.sub)}</span>` : ''}
-                    </div>
-                    <p class="text-xs font-bold text-deep-green mt-0.5 leading-snug">${esc(item.val)}</p>
+                <div class="p-2.5 bg-app-bg/60 border border-border-color rounded-lg">
+                    <div class="text-[11px] text-text-muted">${esc(item.label)}</div>
+                    <div class="text-xs font-semibold text-deep-green mt-0.5 leading-snug">${esc(item.val)}</div>
                 </div>`).join('');
 
             let triaseHtml = '';
             if (triaseList.length > 0) {
                 const triRows = triaseList.map(t => `
-                    <div class="flex items-start justify-between gap-3 py-1.5 border-b border-border-color last:border-b-0 text-xs">
-                        <span class="font-semibold text-text-muted shrink-0">${esc(t.kode_kriteria)} &bull; ${esc(t.nama_kriteria)}</span>
-                        <span class="font-bold text-deep-green text-right">${esc(t.sub_deskripsi || '-')}</span>
-                    </div>`).join('');
+                    <tr class="border-b border-border-color last:border-b-0">
+                        <td class="py-1.5 pr-3 text-text-muted whitespace-nowrap">${esc(t.kode_kriteria)} &bull; ${esc(t.nama_kriteria)}</td>
+                        <td class="py-1.5 font-medium text-deep-green text-right">${esc(t.sub_deskripsi || '-')}</td>
+                    </tr>`).join('');
                 triaseHtml = `
-                <div class="bg-white rounded-2xl p-4 border border-border-color">
-                    <div class="flex items-center justify-between gap-2 mb-2">
-                        <p class="text-[11px] uppercase tracking-wide text-text-muted font-bold">Hasil Skrining Triase Awal (5 Kriteria Klinis)</p>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-primary-green border border-emerald-200">Tercatat</span>
-                    </div>
-                    <div>${triRows}</div>
+                <div class="py-3.5">
+                    <h4 class="font-bold text-deep-green mb-2">Hasil Skrining Triase Awal</h4>
+                    <table class="w-full text-xs border-collapse">
+                        <tbody>${triRows}</tbody>
+                    </table>
                 </div>`;
             }
 
             let rujukanHtml = '';
             if (d.faskes_tujuan || d.no_rujukan) {
                 rujukanHtml = `
-                <div class="bg-red-50 border border-red-200 rounded-2xl p-4">
-                    <div class="flex items-center gap-2 text-emergency-red font-bold text-xs uppercase tracking-wide mb-1.5">
-                        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
-                        <span>Informasi Rujukan Faskes Lanjutan</span>
+                <div class="py-3.5">
+                    <div class="p-3 rounded-lg bg-red-50 border border-red-200 text-red-900 space-y-1">
+                        <div class="font-bold text-emergency-red">Rujukan Faskes Lanjutan</div>
+                        <div>Faskes Tujuan: <strong>${esc(d.faskes_tujuan || '-')}</strong> ${d.poli_tujuan ? `(${esc(d.poli_tujuan)})` : ''}</div>
+                        ${d.no_rujukan ? `<div>No. Rujukan: <span class="font-mono font-semibold">${esc(d.no_rujukan)}</span></div>` : ''}
+                        ${d.alasan_rujukan ? `<div>Alasan: ${esc(d.alasan_rujukan)}</div>` : ''}
                     </div>
-                    <p class="text-xs text-red-900"><strong>Faskes Tujuan:</strong> ${esc(d.faskes_tujuan || '-')} ${d.poli_tujuan ? `(${esc(d.poli_tujuan)})` : ''}</p>
-                    ${d.no_rujukan ? `<p class="text-xs text-red-800 mt-0.5"><strong>No. Rujukan:</strong> ${esc(d.no_rujukan)}</p>` : ''}
-                    ${d.alasan_rujukan ? `<p class="text-xs text-red-800 mt-0.5"><strong>Alasan Klinis:</strong> ${esc(d.alasan_rujukan)}</p>` : ''}
                 </div>`;
             }
 
             let resepHtml = '';
             const resepList = Array.isArray(d.resep) ? d.resep : [];
             if (resepList.length > 0) {
-                resepHtml = resepList.map(r => `
-                    <li class="flex items-start justify-between gap-3 py-2 border-b border-border-color last:border-b-0">
-                        <div>
-                            <p class="font-bold text-xs text-text-primary">${esc(r.nama_obat || 'Obat')}</p>
-                            <p class="text-[11px] text-text-muted">${esc(r.dosis_instruksi || r.aturan_pakai || 'Sesuai anjuran dokter')}</p>
-                        </div>
-                        <span class="text-xs font-bold text-primary-green whitespace-nowrap">${esc(r.jumlah || '')} ${esc(r.satuan || '')}</span>
-                    </li>`).join('');
+                const resepRows = resepList.map(r => `
+                    <tr class="border-b border-border-color last:border-b-0">
+                        <td class="py-2 px-3 font-semibold text-deep-green">${esc(r.nama_obat || 'Obat')}</td>
+                        <td class="py-2 px-3 text-center font-mono whitespace-nowrap">${esc(r.jumlah || '')} ${esc(r.satuan || '')}</td>
+                        <td class="py-2 px-3 text-text-muted">${esc(r.dosis_instruksi || r.aturan_pakai || 'Sesuai anjuran dokter')}</td>
+                    </tr>`).join('');
+                resepHtml = `
+                    <div class="overflow-x-auto border border-border-color rounded-lg">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-app-bg text-deep-green font-semibold border-b border-border-color">
+                                    <th class="py-2 px-3">Nama Obat</th>
+                                    <th class="py-2 px-3 text-center">Jumlah</th>
+                                    <th class="py-2 px-3">Aturan Pakai</th>
+                                </tr>
+                            </thead>
+                            <tbody>${resepRows}</tbody>
+                        </table>
+                    </div>`;
             } else {
                 const emptyResepMsg = (d.status === 'menunggu_triase' || d.status === 'pemeriksaan')
-                    ? 'Belum ada resep obat karena santri masih menunggu hasil pemeriksaan dokter.'
+                    ? 'Belum ada resep obat karena masih menunggu hasil pemeriksaan dokter.'
                     : (d.status === 'rujuk_faskes'
-                        ? 'Peresepan obat lanjutan ditangani oleh faskes tujuan rujukan.'
-                        : 'Tidak ada resep obat tambahan yang diberikan (perawatan non-farmakologis / istirahat).');
-                resepHtml = `<li class="text-xs text-text-muted py-1">${esc(emptyResepMsg)}</li>`;
+                        ? 'Peresepan obat ditangani oleh faskes tujuan rujukan.'
+                        : 'Tidak ada resep obat tambahan pada kunjungan ini.');
+                resepHtml = `<p class="text-text-muted">${esc(emptyResepMsg)}</p>`;
             }
 
             body.innerHTML = `
-                <div class="bg-white rounded-xl p-4 border border-border-color flex flex-wrap items-center justify-between gap-3">
+                <div class="pb-3.5 flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <p class="text-xs text-text-muted">No. Antrean <strong class="text-deep-green font-mono">${esc(d.no_antrean)}</strong> • ${esc(d.tanggal)}</p>
-                        <p class="text-xs text-text-muted mt-0.5">Pemeriksa: <strong class="text-text-primary">${esc(d.dokter)}</strong></p>
+                        <div class="font-semibold text-deep-green"><span class="font-mono">${esc(d.no_antrean)}</span> &bull; ${esc(d.tanggal)}</div>
+                        <div class="text-text-muted mt-0.5">Pemeriksa: <strong class="text-text-main">${esc(d.dokter)}</strong></div>
                     </div>
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${stInfo.cls}">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span class="px-2.5 py-1 rounded-md text-[11px] font-semibold border ${stInfo.cls}">
                         ${esc(stInfo.text)}
                     </span>
                 </div>
 
-                <div class="bg-white rounded-xl p-4 border border-emerald-200 space-y-3">
+                <div class="py-3.5 space-y-2.5">
                     <div>
-                        <p class="text-[11px] uppercase tracking-wide text-primary-green font-bold">Diagnosis Medis Dokter</p>
-                        <p class="text-base font-bold text-deep-green mt-1">${esc(d.diagnosa)}</p>
+                        <div class="text-[11px] text-text-muted">Diagnosis Medis</div>
+                        <div class="text-sm font-bold text-deep-green mt-0.5">${esc(d.diagnosa)}</div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border-color">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                         <div>
-                            <p class="text-[11px] uppercase tracking-wide text-text-muted font-bold">Keluhan Santri</p>
-                            <p class="text-xs text-text-primary mt-0.5">${esc(d.keluhan)}</p>
+                            <div class="text-[11px] text-text-muted">Keluhan</div>
+                            <div class="font-medium text-text-main mt-0.5">${esc(d.keluhan)}</div>
                         </div>
                         <div>
-                            <p class="text-[11px] uppercase tracking-wide text-text-muted font-bold">Disposisi / Rekomendasi Rawat</p>
-                            <p class="text-xs font-bold text-primary-green mt-0.5">${esc(d.rekomendasi)}</p>
+                            <div class="text-[11px] text-text-muted">Disposisi Rawat</div>
+                            <div class="font-semibold text-primary-green mt-0.5">${esc(d.rekomendasi)}</div>
                         </div>
                     </div>
-                    <div class="pt-2 border-t border-border-color">
-                        <p class="text-[11px] uppercase tracking-wide text-text-muted font-bold">Tindakan &amp; Terapi Medis</p>
-                        <p class="text-xs text-text-primary mt-0.5 leading-relaxed">${esc(d.tindakan)}</p>
-                        ${d.catatan_dokter ? `<p class="text-xs text-text-muted mt-1.5 italic">Catatan dokter: "${esc(d.catatan_dokter)}"</p>` : ''}
+                    <div>
+                        <div class="text-[11px] text-text-muted">Tindakan &amp; Terapi</div>
+                        <div class="text-text-main mt-0.5 leading-relaxed">${esc(d.tindakan)}</div>
+                        ${d.catatan_dokter ? `<div class="text-text-muted mt-1.5">Catatan dokter: ${esc(d.catatan_dokter)}</div>` : ''}
                     </div>
                 </div>
 
                 ${rujukanHtml}
 
-                <div class="bg-white rounded-xl p-4 border border-border-color">
-                    <div class="flex items-center justify-between gap-2 mb-2.5">
-                        <p class="text-[11px] uppercase tracking-wide text-text-muted font-bold">Tanda-Tanda Vital (TTV)</p>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${hasRmeTtv ? 'bg-emerald-50 text-primary-green border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
-                            ${hasRmeTtv ? 'Data RME Dokter' : (triaseList.length > 0 ? 'Dilengkapi Data Triase Awal' : 'Belum Diukur')}
-                        </span>
-                    </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">${ttvHtml}</div>
+                <div class="py-3.5">
+                    <h4 class="font-bold text-deep-green mb-2">Tanda-Tanda Vital (TTV)</h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${ttvHtml}</div>
                 </div>
 
                 ${triaseHtml}
 
-                <div class="bg-white rounded-xl p-4 border border-border-color">
+                <div class="pt-3.5">
                     <div class="flex items-center justify-between gap-2 mb-2">
-                        <p class="text-[11px] uppercase tracking-wide text-text-muted font-bold">Resep &amp; Obat yang Diberikan</p>
-                        ${d.status_resep ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-primary-green border border-emerald-200">${esc(d.status_resep.replace(/_/g, ' '))}</span>` : ''}
+                        <h4 class="font-bold text-deep-green">Resep &amp; Obat</h4>
+                        ${d.status_resep ? `<span class="text-[11px] font-semibold text-primary-green">${esc(d.status_resep.replace(/_/g, ' '))}</span>` : ''}
                     </div>
-                    <ul>${resepHtml}</ul>
-                    ${d.catatan_resep ? `<p class="text-[11px] text-text-muted mt-2 pt-2 border-t border-border-color italic">Catatan farmasi: ${esc(d.catatan_resep)}</p>` : ''}
+                    ${resepHtml}
+                    ${d.catatan_resep ? `<p class="text-[11px] text-text-muted mt-2">Catatan farmasi: ${esc(d.catatan_resep)}</p>` : ''}
                 </div>
             `;
 
@@ -1545,36 +1517,33 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
     <!-- ============================================================== -->
     <!-- MODAL PERANGKAT TERHUBUNG & LISENSI WALI SANTRI                -->
     <!-- ============================================================== -->
-    <div id="modal-perangkat-wali" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" onclick="if (event.target === this) this.classList.add('hidden')">
-        <div class="bg-white rounded-2xl shadow-xl border border-border-color w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
-            <div class="bg-deep-green text-white px-6 py-4 flex items-center justify-between gap-4 flex-shrink-0">
-                <div>
-                    <p class="text-[11px] uppercase tracking-wider text-emerald-200 font-semibold">Multi-Device &amp; Lisensi</p>
-                    <h3 class="text-base font-extrabold">Perangkat Terhubung &amp; Status Lisensi</h3>
-                </div>
-                <button type="button" onclick="document.getElementById('modal-perangkat-wali').classList.add('hidden')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+    <div id="modal-perangkat-wali" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45" role="dialog" aria-modal="true" onclick="if (event.target === this) this.classList.add('hidden')">
+        <div class="bg-white rounded-xl shadow-lg border border-border-color w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="bg-white border-b border-border-color px-5 py-3.5 flex items-center justify-between gap-4 flex-shrink-0">
+                <h3 class="text-sm sm:text-base font-bold text-deep-green">Perangkat Terhubung &amp; Lisensi</h3>
+                <button type="button" onclick="document.getElementById('modal-perangkat-wali').classList.add('hidden')" class="w-8 h-8 rounded-lg hover:bg-app-bg text-text-muted hover:text-deep-green flex items-center justify-center transition" aria-label="Tutup">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
-            <div class="p-6 overflow-y-auto space-y-4 bg-[#F5F8F6] text-xs text-text-main">
-                <div class="bg-white rounded-xl p-4 border border-emerald-200 space-y-2">
+            <div class="px-5 py-4 overflow-y-auto divide-y divide-border-color bg-white text-xs text-text-main">
+                <div class="pb-3.5 space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-bold text-deep-green text-sm"><?= htmlspecialchars($wali_license['nama_instansi']); ?></span>
-                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold <?= !empty($wali_license['is_valid']) ? 'bg-emerald-50 text-primary-green border border-emerald-200' : 'bg-red-50 text-emergency-red border border-red-200'; ?>">
+                        <span class="px-2 py-0.5 rounded-md font-semibold border <?= !empty($wali_license['is_valid']) ? 'bg-emerald-50 text-primary-green border-emerald-200' : 'bg-red-50 text-emergency-red border-red-200'; ?>">
                             <?= !empty($wali_license['is_valid']) ? 'Lisensi Aktif' : 'Nonaktif'; ?>
                         </span>
                     </div>
-                    <p class="text-text-muted">Kode Lisensi: <strong class="font-mono text-deep-green"><?= htmlspecialchars($wali_license['license_key']); ?></strong> &bull; Kuota: <strong><?= (int)$wali_license['max_devices_per_user']; ?> perangkat bersamaan</strong></p>
+                    <p class="text-text-muted">Kode Lisensi: <strong class="font-mono text-deep-green"><?= htmlspecialchars($wali_license['license_key']); ?></strong> &bull; Maks. <strong><?= (int)$wali_license['max_devices_per_user']; ?> perangkat bersamaan</strong></p>
                     <p class="text-[11px] text-text-muted">Berlaku sampai <?= date('d M Y', strtotime($wali_license['berlaku_sampai'])); ?> (<?= htmlspecialchars($wali_license['paket_lisensi']); ?>).</p>
                 </div>
 
-                <div class="bg-white rounded-xl p-4 border border-border-color space-y-3">
+                <div class="pt-3.5 space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
-                        <h4 class="font-bold text-deep-green text-sm">Perangkat Sedang Login (<?= count($wali_devices); ?>)</h4>
+                        <h4 class="font-bold text-deep-green">Perangkat Sedang Login (<?= count($wali_devices); ?>)</h4>
                         <?php if (count($wali_devices) > 1): ?>
                         <form method="POST" onsubmit="return confirm('Keluarkan semua perangkat lain dari akun Anda?');">
                             <input type="hidden" name="action" value="revoke_other_wali_devices">
-                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-emergency-red border border-red-200 font-bold text-[11px]">
+                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-emergency-red border border-red-200 font-semibold text-[11px]">
                                 Keluarkan Perangkat Lain
                             </button>
                         </form>
@@ -1582,16 +1551,16 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                     </div>
 
                     <?php if (!empty($wali_devices)): ?>
-                        <div class="divide-y divide-border-color">
+                        <div class="divide-y divide-border-color border border-border-color rounded-lg px-3">
                         <?php foreach ($wali_devices as $wd):
                             $is_cur_wd = ($wali_tok_hash !== '' && hash_equals($wali_tok_hash, $wd['token_hash']));
                         ?>
                             <div class="py-2.5 flex items-center justify-between gap-3">
                                 <div>
-                                    <p class="font-bold text-deep-green">
+                                    <p class="font-semibold text-deep-green">
                                         <?= htmlspecialchars($wd['device_name']); ?>
                                         <?php if ($is_cur_wd): ?>
-                                            <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-primary-green border border-emerald-200">Perangkat Ini</span>
+                                            <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] bg-emerald-50 text-primary-green border border-emerald-200">Perangkat Ini</span>
                                         <?php endif; ?>
                                     </p>
                                     <p class="text-[11px] text-text-muted mt-0.5">IP: <?= htmlspecialchars($wd['ip_address'] ?: '-'); ?> &bull; Aktif: <?= tgl_indo($wd['last_active']); ?></p>
@@ -1600,21 +1569,21 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                                 <form method="POST" onsubmit="return confirm('Keluarkan perangkat ini?');">
                                     <input type="hidden" name="action" value="revoke_wali_device">
                                     <input type="hidden" name="device_row_id" value="<?= (int)$wd['id']; ?>">
-                                    <button type="submit" class="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-emergency-red font-bold text-[11px]">Keluarkan</button>
+                                    <button type="submit" class="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-emergency-red font-semibold text-[11px]">Keluarkan</button>
                                 </form>
                                 <?php else: ?>
-                                <a href="logout.php" class="px-2.5 py-1 rounded-lg border border-border-color text-text-muted font-semibold text-[11px] hover:bg-slate-50">Keluar</a>
+                                <a href="logout.php" class="px-2.5 py-1 rounded-lg border border-border-color text-text-muted font-semibold text-[11px] hover:bg-app-bg">Keluar</a>
                                 <?php endif; ?>
                             </div>
                         <?php endforeach; ?>
                         </div>
                     <?php else: ?>
-                        <p class="text-text-muted py-2">Masuk dengan mencentang opsi simpan sesi agar daftar perangkat terpantau di sini.</p>
+                        <p class="text-text-muted py-1">Masuk dengan mencentang opsi simpan sesi agar daftar perangkat terpantau di sini.</p>
                     <?php endif; ?>
                 </div>
             </div>
-            <div class="px-6 py-3.5 bg-white border-t border-border-color text-right">
-                <button type="button" onclick="document.getElementById('modal-perangkat-wali').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-primary-green hover:bg-deep-green text-white text-xs font-bold transition">Tutup</button>
+            <div class="px-5 py-3 bg-app-bg border-t border-border-color text-right">
+                <button type="button" onclick="document.getElementById('modal-perangkat-wali').classList.add('hidden')" class="px-4 py-1.5 rounded-lg bg-primary-green hover:bg-deep-green text-white text-xs font-semibold transition">Tutup</button>
             </div>
         </div>
     </div>
