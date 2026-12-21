@@ -145,10 +145,21 @@ define('PK_MOTION_LOADED', true);
         }
     }
 
+    @keyframes pkSlideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-6px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
     @keyframes pkModalPop {
         from {
             opacity: 0;
-            transform: translateY(6px) scale(0.98);
+            transform: translateY(6px) scale(0.985);
         }
         to {
             opacity: 1;
@@ -156,23 +167,80 @@ define('PK_MOTION_LOADED', true);
         }
     }
 
-    /* Stagger halus untuk blok konten utama halaman */
-    main > *:not(.fixed):not(.no-motion),
-    .pk-auth-card {
-        animation: pkFadeUp 0.30s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    @keyframes pkRowFade {
+        from {
+            opacity: 0;
+            transform: translateY(4px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
     }
-    main > *:not(.fixed):nth-child(1) { animation-delay: 0ms; }
-    main > *:not(.fixed):nth-child(2) { animation-delay: 40ms; }
+
+    /* Transisi halus saat bertukar tema Terang <-> Gelap */
+    html.pk-theme-transition body,
+    html.pk-theme-transition header,
+    html.pk-theme-transition aside,
+    html.pk-theme-transition section,
+    html.pk-theme-transition .card,
+    html.pk-theme-transition .card-custom,
+    html.pk-theme-transition .card-panel,
+    html.pk-theme-transition .pk-topbar,
+    html.pk-theme-transition .pk-theme-btn {
+        transition: background-color 0.22s ease, color 0.18s ease, border-color 0.22s ease !important;
+    }
+
+    /* Stagger halus untuk blok konten utama & halaman publik/auth */
+    main > *:not(.fixed):not(.no-motion),
+    body > section:first-of-type .grid > div,
+    .pk-auth-card {
+        animation: pkFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    main > *:not(.fixed):nth-child(1),
+    body > section:first-of-type .grid > div:nth-child(1) { animation-delay: 0ms; }
+    main > *:not(.fixed):nth-child(2),
+    body > section:first-of-type .grid > div:nth-child(2) { animation-delay: 40ms; }
     main > *:not(.fixed):nth-child(3) { animation-delay: 80ms; }
-    main > *:not(.fixed):nth-child(4) { animation-delay: 120ms; }
-    main > *:not(.fixed):nth-child(5) { animation-delay: 150ms; }
-    main > *:not(.fixed):nth-child(n+6) { animation-delay: 180ms; }
+    main > *:not(.fixed):nth-child(4) { animation-delay: 115ms; }
+    main > *:not(.fixed):nth-child(5) { animation-delay: 145ms; }
+    main > *:not(.fixed):nth-child(n+6) { animation-delay: 170ms; }
+
+    /* Kartu KPI / grid ringkas masuk bertahap (maks 150ms agar tetap responsif) */
+    .grid > .card:not(.pk-scroll-wait),
+    .grid > .card-custom:not(.pk-scroll-wait),
+    .grid > .card-panel:not(.pk-scroll-wait) {
+        animation: pkFadeUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    .grid > .card:nth-child(1), .grid > .card-custom:nth-child(1), .grid > .card-panel:nth-child(1) { animation-delay: 0ms; }
+    .grid > .card:nth-child(2), .grid > .card-custom:nth-child(2), .grid > .card-panel:nth-child(2) { animation-delay: 25ms; }
+    .grid > .card:nth-child(3), .grid > .card-custom:nth-child(3), .grid > .card-panel:nth-child(3) { animation-delay: 50ms; }
+    .grid > .card:nth-child(4), .grid > .card-custom:nth-child(4), .grid > .card-panel:nth-child(4) { animation-delay: 75ms; }
+    .grid > .card:nth-child(5), .grid > .card-custom:nth-child(5), .grid > .card-panel:nth-child(5) { animation-delay: 100ms; }
+    .grid > .card:nth-child(6), .grid > .card-custom:nth-child(6), .grid > .card-panel:nth-child(6) { animation-delay: 120ms; }
+    .grid > .card:nth-child(n+7), .grid > .card-custom:nth-child(n+7), .grid > .card-panel:nth-child(n+7) { animation-delay: 140ms; }
+
+    /* Banner notifikasi */
+    .pk-flash-success,
+    .pk-flash-error {
+        animation: pkSlideDown 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    /* Baris tabel awal muncul halus */
+    .pk-row-enter {
+        animation: pkRowFade 0.20s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    /* Panel tab, drawer chat, atau detail lipat yang dibuka */
+    .pk-reveal-anim {
+        animation: pkFadeUp 0.20s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
 
     /* Reveal saat scroll untuk halaman publik/panjang (hanya elemen di bawah viewport awal) */
     .pk-scroll-wait {
         opacity: 0;
         transform: translateY(12px);
-        transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+        transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .pk-scroll-wait.is-visible {
         opacity: 1;
@@ -181,15 +249,19 @@ define('PK_MOTION_LOADED', true);
 
     /* Elevasi halus khusus kartu kecil/KPI atau kartu tautan (bukan tabel/form besar) */
     a.card,
+    a.card-custom,
     a.card-panel,
     .grid > .card:not(:has(table)):not(:has(form)):not(:has(canvas)),
+    .grid > .card-custom:not(:has(table)):not(:has(form)):not(:has(canvas)),
     .grid > .card-panel:not(:has(table)):not(:has(form)):not(:has(canvas)),
     .pk-hover-card {
-        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+        transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
     }
     a.card:hover,
+    a.card-custom:hover,
     a.card-panel:hover,
     .grid > .card:not(:has(table)):not(:has(form)):not(:has(canvas)):hover,
+    .grid > .card-custom:not(:has(table)):not(:has(form)):not(:has(canvas)):hover,
     .grid > .card-panel:not(:has(table)):not(:has(form)):not(:has(canvas)):hover,
     .pk-hover-card:hover {
         transform: translateY(-2px);
@@ -534,8 +606,10 @@ define('PK_MOTION_LOADED', true);
 
         /* Hover elevasi kartu di mode gelap */
         html[data-theme="dark"] a.card:hover,
+        html[data-theme="dark"] a.card-custom:hover,
         html[data-theme="dark"] a.card-panel:hover,
         html[data-theme="dark"] .grid > .card:not(:has(table)):not(:has(form)):not(:has(canvas)):hover,
+        html[data-theme="dark"] .grid > .card-custom:not(:has(table)):not(:has(form)):not(:has(canvas)):hover,
         html[data-theme="dark"] .grid > .card-panel:not(:has(table)):not(:has(form)):not(:has(canvas)):hover,
         html[data-theme="dark"] .pk-hover-card:hover {
             box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.55);
@@ -632,6 +706,13 @@ define('PK_MOTION_LOADED', true);
 
     function applyTheme(theme) {
         const next = theme === 'dark' ? 'dark' : 'light';
+        if (!prefersReduced) {
+            document.documentElement.classList.add('pk-theme-transition');
+            clearTimeout(window.__pkThemeTimer);
+            window.__pkThemeTimer = setTimeout(function () {
+                document.documentElement.classList.remove('pk-theme-transition');
+            }, 240);
+        }
         document.documentElement.setAttribute('data-theme', next);
         document.documentElement.style.colorScheme = next;
         try {
@@ -705,7 +786,7 @@ define('PK_MOTION_LOADED', true);
 
     function initScrollReveal() {
         if (prefersReduced || !('IntersectionObserver' in window)) return;
-        const targets = document.querySelectorAll('body > section, main > section, main > div.card, main > div.card-panel');
+        const targets = document.querySelectorAll('body > section:not(:first-of-type), main > section, main > div.card, main > div.card-custom, main > div.card-panel');
         if (!targets.length) return;
 
         const viewH = window.innerHeight || document.documentElement.clientHeight;
@@ -735,9 +816,22 @@ define('PK_MOTION_LOADED', true);
         });
     }
 
+    function initTableRowMotion() {
+        if (prefersReduced) return;
+        const tables = document.querySelectorAll('table:not(.formal-sheet table)');
+        tables.forEach(function (table) {
+            const rows = table.querySelectorAll('tbody tr');
+            rows.forEach(function (tr, idx) {
+                if (idx >= 8 || tr.classList.contains('hidden')) return;
+                tr.style.animationDelay = (idx * 16) + 'ms';
+                tr.classList.add('pk-row-enter');
+            });
+        });
+    }
+
     function initModalMotion() {
         if (prefersReduced || !('MutationObserver' in window) || !document.body) return;
-        const modals = document.querySelectorAll('[id^="modal-"], [id$="Modal"], [id^="modal"]');
+        const modals = document.querySelectorAll('[id*="modal" i]');
         modals.forEach(function (modal) {
             const obs = new MutationObserver(function (mutations) {
                 mutations.forEach(function (m) {
@@ -753,11 +847,25 @@ define('PK_MOTION_LOADED', true);
             });
             obs.observe(modal, { attributes: true, attributeFilter: ['class'] });
         });
+
+        const revealTargets = document.querySelectorAll('#chat-box, #wali-chat-box, #mobile-menu, [id^="mobile-nav"], [id^="tab-"], [id^="panel-"], [id^="detail_"], #form_rujukan_wrap');
+        revealTargets.forEach(function (el) {
+            const obs = new MutationObserver(function (mutations) {
+                mutations.forEach(function (m) {
+                    if (m.attributeName === 'class' && !el.classList.contains('hidden')) {
+                        el.classList.remove('pk-reveal-anim');
+                        void el.offsetWidth;
+                        el.classList.add('pk-reveal-anim');
+                    }
+                });
+            });
+            obs.observe(el, { attributes: true, attributeFilter: ['class'] });
+        });
     }
 
     function initStatCountUp() {
         if (prefersReduced) return;
-        const candidates = document.querySelectorAll('.card .text-2xl, .card-panel .text-2xl, .card .text-xl.mono-num, .card-panel .text-xl.mono-num');
+        const candidates = document.querySelectorAll('.card .text-2xl, .card-custom .text-2xl, .card-panel .text-2xl, .card .text-xl, .card-panel .text-xl');
         candidates.forEach(function (el) {
             if (el.closest('.formal-sheet') || el.closest('table')) return;
             const raw = (el.textContent || '').trim();
@@ -765,7 +873,7 @@ define('PK_MOTION_LOADED', true);
             const target = parseInt(raw, 10);
             if (isNaN(target) || target < 2 || target > 9999) return;
 
-            const duration = 360;
+            const duration = 340;
             const start = performance.now();
             el.textContent = '0';
 
@@ -788,6 +896,7 @@ define('PK_MOTION_LOADED', true);
         initProgressBar();
         initAuthCardMotion();
         initScrollReveal();
+        initTableRowMotion();
         initModalMotion();
         initStatCountUp();
     });
