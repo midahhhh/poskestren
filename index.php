@@ -42,122 +42,98 @@ require_once 'koneksi.php';
 <body class="bg-app-bg text-text-main flex flex-col min-h-screen scroll-smooth">
 
     <!-- NAVBAR -->
-    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-border-color">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center h-20">
-                <a href="#" class="flex items-center space-x-3 group">
-                    <div class="w-11 h-11 bg-primary-green text-white rounded-xl flex items-center justify-center font-bold text-xl shadow-md group-hover:bg-deep-green transition-colors">
-                        <i data-lucide="cross"></i>
+    <header class="sticky top-0 z-40 bg-white border-b border-border-color">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="flex justify-between items-center h-16">
+                <a href="#" class="flex items-center space-x-2.5">
+                    <div class="w-9 h-9 bg-deep-green text-white rounded-lg flex items-center justify-center font-bold text-base">
+                        <i data-lucide="cross" class="w-4 h-4"></i>
                     </div>
                     <div>
-                        <span class="text-lg font-bold text-deep-green block leading-tight">Poskestren</span>
-                        <span class="text-xs text-text-muted font-medium block">Al-Bahjah Bogor</span>
+                        <span class="text-sm font-bold text-deep-green block leading-tight">Poskestren</span>
+                        <span class="text-[11px] text-text-muted font-medium block">Al-Bahjah Bogor</span>
                     </div>
                 </a>
 
-                <nav class="hidden md:flex items-center space-x-8">
-                    <a href="#tentang" class="text-sm font-semibold text-text-main hover:text-primary-green transition-colors flex items-center gap-1.5">
-                        <i data-lucide="info" class="w-4 h-4 text-primary-green"></i> Tentang Sistem
-                    </a>
-                    <a href="#latar-belakang" class="text-sm font-semibold text-text-main hover:text-primary-green transition-colors flex items-center gap-1.5">
-                        <i data-lucide="building-2" class="w-4 h-4 text-primary-green"></i> Profil Pesantren
-                    </a>
-                    <a href="#alur-pelayanan" class="text-sm font-semibold text-text-main hover:text-primary-green transition-colors flex items-center gap-1.5">
-                        <i data-lucide="git-merge" class="w-4 h-4 text-primary-green"></i> Alur Pelayanan
-                    </a>
+                <nav class="hidden md:flex items-center space-x-6">
+                    <a href="#tentang" class="text-xs font-semibold text-text-muted hover:text-deep-green transition-colors">Tentang Sistem</a>
+                    <a href="#latar-belakang" class="text-xs font-semibold text-text-muted hover:text-deep-green transition-colors">Profil Pesantren</a>
+                    <a href="#alur-pelayanan" class="text-xs font-semibold text-text-muted hover:text-deep-green transition-colors">Alur Pelayanan</a>
                 </nav>
 
-                <div class="hidden md:flex items-center space-x-3">
-                    <a href="login_petugas.php" class="inline-flex items-center px-4 py-2 text-sm font-semibold text-deep-green border border-border-color hover:bg-gray-50 rounded-xl transition-all gap-2">
-                        <i data-lucide="stethoscope" class="w-4 h-4"></i> Petugas Medis
+                <div class="hidden md:flex items-center space-x-2.5">
+                    <a href="login_petugas.php" class="inline-flex items-center px-3.5 py-2 text-xs font-semibold text-deep-green border border-border-color hover:bg-app-bg rounded-lg transition gap-1.5">
+                        <i data-lucide="stethoscope" class="w-3.5 h-3.5"></i> Petugas Medis
                     </a>
-                    <a href="login.php" class="inline-flex items-center px-5 py-2.5 text-sm font-semibold text-white bg-primary-green hover:bg-deep-green rounded-xl transition-all shadow-sm gap-2">
-                        <i data-lucide="user-check" class="w-4 h-4"></i> Portal Wali Santri
+                    <a href="login.php" class="inline-flex items-center px-4 py-2 text-xs font-semibold text-white bg-primary-green hover:bg-deep-green rounded-lg transition gap-1.5">
+                        <i data-lucide="user-check" class="w-3.5 h-3.5"></i> Portal Wali Santri
                     </a>
                 </div>
 
                 <div class="flex md:hidden">
-                    <button id="mobile-menu-btn" class="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-gray-100">
-                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    <button id="mobile-menu-btn" class="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-app-bg">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
                 </div>
             </div>
         </div>
 
-        <div id="mobile-menu" class="hidden md:hidden bg-white border-b border-border-color px-4 pt-2 pb-4 space-y-2">
-            <a href="#tentang" class="block px-3 py-2 rounded-lg text-base font-medium text-text-main hover:bg-app-bg">Tentang Sistem</a>
-            <a href="#latar-belakang" class="block px-3 py-2 rounded-lg text-base font-medium text-text-main hover:bg-app-bg">Profil Pesantren</a>
-            <a href="#alur-pelayanan" class="block px-3 py-2 rounded-lg text-base font-medium text-text-main hover:bg-app-bg">Alur Pelayanan</a>
-            <a href="login.php" class="block w-full text-center px-4 py-2.5 mt-2 text-base font-semibold text-white bg-primary-green rounded-xl">Portal Wali Santri</a>
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-b border-border-color px-4 pt-2 pb-4 space-y-1.5 text-sm">
+            <a href="#tentang" class="block px-3 py-2 rounded-lg font-medium text-text-main hover:bg-app-bg">Tentang Sistem</a>
+            <a href="#latar-belakang" class="block px-3 py-2 rounded-lg font-medium text-text-main hover:bg-app-bg">Profil Pesantren</a>
+            <a href="#alur-pelayanan" class="block px-3 py-2 rounded-lg font-medium text-text-main hover:bg-app-bg">Alur Pelayanan</a>
+            <a href="login_petugas.php" class="block px-3 py-2 rounded-lg font-medium text-deep-green hover:bg-app-bg">Login Petugas Medis</a>
+            <a href="login.php" class="block w-full text-center px-4 py-2 mt-2 font-semibold text-white bg-primary-green rounded-lg">Portal Wali Santri</a>
         </div>
     </header>
 
     <!-- HERO SECTION -->
-    <section class="relative bg-gradient-to-b from-white to-app-bg py-16 md:py-24 border-b border-border-color">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-                <div class="lg:col-span-7 space-y-6">
-                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-green/10 border border-primary-green/20 text-primary-green text-xs font-semibold">
-                        <i data-lucide="shield-check" class="w-4 h-4"></i> Pos Kesehatan Pesantren Terpadu
-                    </div>
-                    <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold text-deep-green leading-tight">
-                        Layanan Kesehatan & Triase Digital Santri Al-Bahjah Bogor
+    <section class="bg-white py-12 md:py-16 border-b border-border-color">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                <div class="lg:col-span-7 space-y-4">
+                    <p class="text-xs font-semibold text-primary-green">Pos Kesehatan Pesantren Al-Bahjah Cabang Bogor</p>
+                    <h1 class="text-2xl sm:text-3xl lg:text-4xl font-bold text-deep-green leading-tight">
+                        Layanan Kesehatan &amp; Triase Digital Santri Al-Bahjah Bogor
                     </h1>
-                    <p class="text-text-muted text-base sm:text-lg leading-relaxed">
-                        Sistem Informasi SPK Poskestren berbasis metode triase kualitatif modern untuk memastikan penanganan medis yang cepat, tepat, dan transparan bagi seluruh santri dan keluarga.
+                    <p class="text-text-muted text-sm sm:text-base leading-relaxed">
+                        Sistem pendukung keputusan triase medis (SAW), rekam medis santri, layanan farmasi, dan pemantauan kesehatan untuk wali santri secara terpadu.
                     </p>
-                    <div class="flex flex-wrap gap-4 pt-2">
-                        <a href="login.php" class="inline-flex items-center px-6 py-3.5 text-base font-semibold text-white bg-primary-green hover:bg-deep-green rounded-xl transition-all shadow-md gap-2">
-                            <i data-lucide="user-check" class="w-5 h-5"></i> Akses Portal Wali Santri
+                    <div class="flex flex-wrap gap-3 pt-2">
+                        <a href="login.php" class="inline-flex items-center px-5 py-2.5 text-sm font-semibold text-white bg-primary-green hover:bg-deep-green rounded-lg transition gap-2">
+                            <i data-lucide="user-check" class="w-4 h-4"></i> Akses Portal Wali Santri
                         </a>
-                        <button onclick="toggleChat()" class="inline-flex items-center px-6 py-3.5 text-base font-semibold text-deep-green bg-white border border-border-color hover:bg-gray-50 rounded-xl transition-all shadow-sm gap-2">
-                            <i data-lucide="message-square" class="w-5 h-5 text-primary-green"></i> Hubungi Customer Service
+                        <button onclick="toggleChat()" class="inline-flex items-center px-5 py-2.5 text-sm font-semibold text-deep-green bg-app-bg border border-border-color hover:bg-slate-100 rounded-lg transition gap-2">
+                            <i data-lucide="message-square" class="w-4 h-4 text-primary-green"></i> Tanya Layanan Poskestren
                         </button>
                     </div>
                 </div>
-                <div class="lg:col-span-5 flex justify-center">
-                    <div class="bg-white p-6 sm:p-8 rounded-2xl border border-border-color shadow-lg space-y-6 w-full max-w-md">
-                        <div class="flex items-center space-x-4 border-b border-border-color pb-4">
-                            <div class="w-12 h-12 bg-primary-green/10 text-primary-green rounded-xl flex items-center justify-center">
-                                <i data-lucide="activity" class="w-6 h-6"></i>
-                            </div>
+                <div class="lg:col-span-5">
+                    <div class="bg-app-bg p-5 sm:p-6 rounded-xl border border-border-color space-y-4">
+                        <div class="flex items-center justify-between border-b border-border-color pb-3.5">
                             <div>
-                                <h2 class="text-sm font-semibold text-text-muted">Status Operasional</h2>
-                                <p class="text-lg font-bold text-deep-green">24 Jam (Triase Darurat)</p>
+                                <div class="text-xs text-text-muted">Status Operasional</div>
+                                <div class="text-base font-bold text-deep-green">Siaga 24 Jam (Triase Darurat)</div>
                             </div>
+                            <span class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-primary-green border border-emerald-200">Aktif</span>
                         </div>
-                        <div class="space-y-3">
-                            <div class="flex justify-between text-sm">
-                                <span class="text-text-muted">Pemeriksaan Rutin</span>
+                        <div class="space-y-2.5 text-xs sm:text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-text-muted">Poli Pemeriksaan Rutin</span>
                                 <span class="font-semibold text-text-main">08.00 – 16.00 WIB</span>
                             </div>
-                            <div class="flex justify-between text-sm">
-                                <span class="text-text-muted">Layanan Dokter Spesialis</span>
-                                <span class="font-semibold text-text-main">Sesuai Jadwal</span>
+                            <div class="flex justify-between">
+                                <span class="text-text-muted">Kunjungan Dokter</span>
+                                <span class="font-semibold text-text-main">Sesuai Jadwal Shift</span>
                             </div>
-                            <div class="flex justify-between text-sm">
-                                <span class="text-text-muted">Rawat Inap & Observasi</span>
-                                <span class="font-semibold text-primary-green">Aktif 24/7</span>
+                            <div class="flex justify-between">
+                                <span class="text-text-muted">Ruang Observasi &amp; Rawat Inap</span>
+                                <span class="font-semibold text-primary-green">Putra &amp; Putri (24 Jam)</span>
                             </div>
-                        </div>
-                        <!-- Statistik Live -->
-                        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-border-color text-center text-xs">
-                            <div>
-                                <div class="text-base font-bold text-deep-green">24 Jam</div>
-                                <div class="text-text-muted text-[10px]">Triase Darurat</div>
+                            <div class="flex justify-between">
+                                <span class="text-text-muted">Hotline Darurat</span>
+                                <a href="tel:081122334455" class="font-mono font-bold text-emergency-red hover:underline">0811-2233-4455</a>
                             </div>
-                            <div>
-                                <div class="text-base font-bold text-primary-green">08–16</div>
-                                <div class="text-text-muted text-[10px]">Jam Dokter</div>
-                            </div>
-                            <div>
-                                <div class="text-base font-bold text-deep-green">2 Ruang</div>
-                                <div class="text-text-muted text-[10px]">Putra & Putri</div>
-                            </div>
-                        </div>
-                        <div class="p-3 bg-app-bg rounded-xl border border-border-color flex items-center gap-3">
-                            <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse flex-shrink-0"></span>
-                            <span class="text-xs font-semibold text-text-main">Petugas Medis Poskestren Siaga Saat Ini</span>
                         </div>
                     </div>
                 </div>
@@ -166,81 +142,69 @@ require_once 'koneksi.php';
     </section>
 
     <!-- TENTANG SISTEM -->
-    <section id="tentang" class="py-16 md:py-20 bg-white">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center max-w-3xl mx-auto space-y-4 mb-16">
-                <span class="text-xs font-bold tracking-wider text-primary-green uppercase bg-primary-green/10 px-3 py-1 rounded-full">Inovasi Digital</span>
-                <h2 class="text-2xl sm:text-3xl font-bold text-deep-green">Tentang Sistem SPK Poskestren</h2>
-                <p class="text-text-muted text-sm sm:text-base">
-                    Sistem Penunjang Keputusan (SPK) Poskestren Al-Bahjah Bogor dikembangkan untuk mendukung efisiensi pelayanan kesehatan berbasis ilmiah bagi komunitas pesantren.
+    <section id="tentang" class="py-12 md:py-14 bg-app-bg">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="max-w-2xl mb-8 space-y-2">
+                <h2 class="text-xl sm:text-2xl font-bold text-deep-green">Tentang Sistem SPK Poskestren</h2>
+                <p class="text-text-muted text-xs sm:text-sm leading-relaxed">
+                    Dikembangkan untuk membantu tenaga kesehatan pesantren menentukan prioritas penanganan medis secara terukur dan terhubung dengan rekam medis serta farmasi.
                 </p>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <div class="bg-app-bg p-6 rounded-2xl border border-border-color space-y-4 hover:border-primary-green transition-all">
-                    <div class="w-12 h-12 bg-primary-green/10 text-primary-green rounded-xl flex items-center justify-center">
-                        <i data-lucide="sliders" class="w-6 h-6"></i>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div class="bg-white p-5 rounded-xl border border-border-color space-y-2.5">
+                    <div class="w-9 h-9 bg-emerald-50 text-primary-green border border-emerald-200 rounded-lg flex items-center justify-center">
+                        <i data-lucide="sliders" class="w-4 h-4"></i>
                     </div>
-                    <h3 class="text-lg font-bold text-deep-green">Metode Triase Prioritas SAW</h3>
-                    <p class="text-sm text-text-muted leading-relaxed">Pengalokasian urutan penanganan santri dilakukan secara objektif berdasarkan skor parameter klinis (suhu, nyeri, komorbid, durasi, dan vitalitas).</p>
+                    <h3 class="text-sm sm:text-base font-bold text-deep-green">Metode Triase Prioritas SAW</h3>
+                    <p class="text-xs text-text-muted leading-relaxed">Urutan penanganan santri ditentukan berdasarkan skor klinis (suhu, skala nyeri, komorbid, durasi keluhan, dan tanda vital) serta dukungan Emergency Override.</p>
                 </div>
-                <div class="bg-app-bg p-6 rounded-2xl border border-border-color space-y-4 hover:border-primary-green transition-all">
-                    <div class="w-12 h-12 bg-primary-green/10 text-primary-green rounded-xl flex items-center justify-center">
-                        <i data-lucide="file-spreadsheet" class="w-6 h-6"></i>
+                <div class="bg-white p-5 rounded-xl border border-border-color space-y-2.5">
+                    <div class="w-9 h-9 bg-emerald-50 text-primary-green border border-emerald-200 rounded-lg flex items-center justify-center">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
                     </div>
-                    <h3 class="text-lg font-bold text-deep-green">Rekam Medis & Farmasi Terpadu</h3>
-                    <p class="text-sm text-text-muted leading-relaxed">Data riwayat alergi, diagnosis medis, resep obat, hingga persediaan farmasi terkoneksi langsung guna meminimalkan kesalahan pemberian terapi obat.</p>
+                    <h3 class="text-sm sm:text-base font-bold text-deep-green">Rekam Medis &amp; Farmasi Terpadu</h3>
+                    <p class="text-xs text-text-muted leading-relaxed">Riwayat pemeriksaan dokter, diagnosis, resep elektronik, dan mutasi stok obat terhubung dalam satu sistem untuk mencegah kesalahan pemberian terapi.</p>
                 </div>
-                <div class="bg-app-bg p-6 rounded-2xl border border-border-color space-y-4 hover:border-primary-green transition-all">
-                    <div class="w-12 h-12 bg-primary-green/10 text-primary-green rounded-xl flex items-center justify-center">
-                        <i data-lucide="users" class="w-6 h-6"></i>
+                <div class="bg-white p-5 rounded-xl border border-border-color space-y-2.5">
+                    <div class="w-9 h-9 bg-emerald-50 text-primary-green border border-emerald-200 rounded-lg flex items-center justify-center">
+                        <i data-lucide="users" class="w-4 h-4"></i>
                     </div>
-                    <h3 class="text-lg font-bold text-deep-green">Portal Transparan Wali & Santri</h3>
-                    <p class="text-sm text-text-muted leading-relaxed">Wali santri dapat memantau kondisi kesehatan, status perizinan istirahat, serta penanganan medis anak tanpa mengabaikan privasi data medis santri lain.</p>
+                    <h3 class="text-sm sm:text-base font-bold text-deep-green">Portal Wali &amp; Santri</h3>
+                    <p class="text-xs text-text-muted leading-relaxed">Wali santri dapat memantau kondisi kesehatan ananda, diagnosis dokter, resep obat, dan riwayat kunjungan dengan tetap menjaga privasi data medis.</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- LATAR BELAKANG -->
-    <section id="latar-belakang" class="py-16 md:py-20 bg-app-bg border-y border-border-color">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-                <div class="lg:col-span-6 space-y-6">
-                    <span class="text-xs font-bold tracking-wider text-primary-green uppercase bg-white border border-border-color px-3 py-1 rounded-full">Profil Lembaga</span>
-                    <h2 class="text-2xl sm:text-3xl font-bold text-deep-green leading-tight">
-                        Latar Belakang Pondok Pesantren Al-Bahjah Bogor
+    <section id="latar-belakang" class="py-12 md:py-14 bg-white border-y border-border-color">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <div class="lg:col-span-6 space-y-3">
+                    <h2 class="text-xl sm:text-2xl font-bold text-deep-green">
+                        Pondok Pesantren Al-Bahjah Bogor
                     </h2>
-                    <p class="text-text-muted text-sm sm:text-base leading-relaxed">
-                        Pondok Pesantren Al-Bahjah Bogor merupakan bagian dari Lembaga Pengembangan Dakwah (LPD) Al-Bahjah yang diasuh oleh <strong class="text-text-main">Buya Yahya</strong>. Pesantren ini berfokus pada pembinaan akhlak, pendidikan Al-Qur'an, dan tafaqquh fiddin bagi para santri generasi penerus.
+                    <p class="text-text-muted text-xs sm:text-sm leading-relaxed">
+                        Pondok Pesantren Al-Bahjah Bogor merupakan bagian dari Lembaga Pengembangan Dakwah (LPD) Al-Bahjah yang diasuh oleh <strong class="text-text-main">Buya Yahya</strong>, berfokus pada pembinaan akhlak, pendidikan Al-Qur'an, dan tafaqquh fiddin.
                     </p>
-                    <p class="text-text-muted text-sm sm:text-base leading-relaxed">
-                        Seiring bertambahnya jumlah santri, <strong class="text-text-main">Poskestren Al-Bahjah Bogor</strong> hadir sebagai garda terdepan dalam menjaga kesehatan fisik serta memberikan pertolongan pertama bagi seluruh santri dan pengabdi.
+                    <p class="text-text-muted text-xs sm:text-sm leading-relaxed">
+                        <strong class="text-text-main">Poskestren Al-Bahjah Bogor</strong> bertugas menjaga kesehatan fisik santri, melakukan skrining keluhan harian, serta menyiapkan pertolongan pertama dan rujukan medis apabila diperlukan.
                     </p>
-                    <div class="grid grid-cols-2 gap-4 pt-2">
-                        <div class="p-4 bg-white rounded-xl border border-border-color">
-                            <span class="block text-2xl font-bold text-primary-green">100%</span>
-                            <span class="text-xs text-text-muted font-medium">Dedikasi Kesehatan Santri</span>
-                        </div>
-                        <div class="p-4 bg-white rounded-xl border border-border-color">
-                            <span class="block text-2xl font-bold text-primary-green">24/7</span>
-                            <span class="text-xs text-text-muted font-medium">Pendampingan Tenaga Kesehatan</span>
-                        </div>
-                    </div>
                 </div>
                 <div class="lg:col-span-6">
-                    <div class="bg-white p-8 rounded-2xl border border-border-color shadow-sm space-y-6">
-                        <h3 class="text-xl font-bold text-deep-green border-b border-border-color pb-3">Misi Pelayanan Poskestren Al-Bahjah</h3>
-                        <ul class="space-y-4">
+                    <div class="bg-app-bg p-5 sm:p-6 rounded-xl border border-border-color space-y-4">
+                        <h3 class="text-sm sm:text-base font-bold text-deep-green border-b border-border-color pb-2.5">Misi Pelayanan Poskestren</h3>
+                        <ul class="space-y-3">
                             <?php foreach ([
-                                "Memberikan pertolongan pertama kesehatan yang ramah, cepat, dan sesuai kaidah medis.",
-                                "Mewujudkan lingkungan santri yang bersih, higienis, dan sadar akan pentingnya kesehatan.",
-                                "Menyediakan akses informasi riwayat kesehatan yang transparan dan dapat dipertanggungjawabkan kepada wali santri."
+                                "Memberikan pertolongan pertama kesehatan yang cepat dan sesuai kaidah medis.",
+                                "Mewujudkan lingkungan santri yang bersih, higienis, dan tertib sanitasi kamar.",
+                                "Menyediakan akses informasi riwayat kesehatan yang jelas dan dapat dipertanggungjawabkan kepada wali santri."
                             ] as $misi): ?>
-                            <li class="flex items-start gap-3">
-                                <div class="p-1 bg-primary-green/10 text-primary-green rounded-md mt-0.5 flex-shrink-0">
-                                    <i data-lucide="check" class="w-4 h-4"></i>
+                            <li class="flex items-start gap-2.5">
+                                <div class="p-1 bg-white border border-emerald-200 text-primary-green rounded mt-0.5 flex-shrink-0">
+                                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
                                 </div>
-                                <span class="text-sm text-text-main"><?= $misi; ?></span>
+                                <span class="text-xs sm:text-sm text-text-main"><?= $misi; ?></span>
                             </li>
                             <?php endforeach; ?>
                         </ul>
@@ -251,26 +215,25 @@ require_once 'koneksi.php';
     </section>
 
     <!-- ALUR PELAYANAN -->
-    <section id="alur-pelayanan" class="py-16 md:py-20 bg-white">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center max-w-3xl mx-auto space-y-4 mb-16">
-                <span class="text-xs font-bold tracking-wider text-primary-green uppercase bg-primary-green/10 px-3 py-1 rounded-full">Prosedur Medis</span>
-                <h2 class="text-2xl sm:text-3xl font-bold text-deep-green">Alur Pelayanan Kesehatan Poskestren</h2>
-                <p class="text-text-muted text-sm sm:text-base">Tahapan sistematis dari pendaftaran, triase penentuan prioritas, hingga penyerahan obat dan izin tindakan.</p>
+    <section id="alur-pelayanan" class="py-12 md:py-14 bg-app-bg">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="max-w-2xl mb-8 space-y-2">
+                <h2 class="text-xl sm:text-2xl font-bold text-deep-green">Alur Pelayanan Kesehatan Poskestren</h2>
+                <p class="text-text-muted text-xs sm:text-sm">Tahapan pelayanan dari kedatangan santri, skrining triase, pemeriksaan dokter, hingga penyerahan obat.</p>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <?php
                 $steps = [
-                    ['num'=>'01','color'=>'bg-deep-green','title'=>'Kedatangan & Registrasi','desc'=>'Santri datang ke Poskestren dan didata oleh petugas menggunakan identitas NIS/Nama Lengkap.'],
-                    ['num'=>'02','color'=>'bg-primary-green','title'=>'Pemeriksaan & Triase SAW','desc'=>'Petugas mengukur tanda vital. Sistem menghitung skor SAW untuk menentukan antrean (Darurat/Sedang/Ringan).'],
-                    ['num'=>'03','color'=>'bg-deep-green','title'=>'Tindakan Medis & Rekam','desc'=>'Dokter/Nakes memberikan diagnosis, menentukan tindakan (Rawat Jalan/Rawat Inap/Rujukan), serta memberikan resep obat.'],
-                    ['num'=>'04','color'=>'bg-primary-green','title'=>'Penyerahan Obat / Izin','desc'=>'Farmasi menyerahkan obat sesuai resep, dan sistem menerbitkan status izin istirahat/pemulihan santri.'],
+                    ['num'=>'01','color'=>'bg-deep-green','title'=>'Kedatangan & Registrasi','desc'=>'Santri datang ke Poskestren dan didata oleh petugas menggunakan NIS atau nama lengkap.'],
+                    ['num'=>'02','color'=>'bg-primary-green','title'=>'Pemeriksaan & Triase SAW','desc'=>'Petugas mencatat tanda vital awal dan sistem menghitung prioritas antrean (P1/P2/P3).'],
+                    ['num'=>'03','color'=>'bg-deep-green','title'=>'Tindakan Medis & RME','desc'=>'Dokter menetapkan diagnosis, keputusan rawat (Rawat Jalan/Inap/Rujukan RS), dan resep obat.'],
+                    ['num'=>'04','color'=>'bg-primary-green','title'=>'Penyerahan Obat / Izin','desc'=>'Farmasi menyiapkan obat sesuai resep dan status izin istirahat belajar diterbitkan.'],
                 ];
                 foreach ($steps as $step):
                 ?>
-                <div class="bg-app-bg p-6 rounded-2xl border border-border-color space-y-4">
-                    <div class="w-10 h-10 <?= $step['color']; ?> text-white rounded-xl flex items-center justify-center font-bold text-sm"><?= $step['num']; ?></div>
-                    <h3 class="text-base font-bold text-deep-green"><?= $step['title']; ?></h3>
+                <div class="bg-white p-5 rounded-xl border border-border-color space-y-2.5">
+                    <div class="w-8 h-8 <?= $step['color']; ?> text-white rounded-lg flex items-center justify-center font-bold text-xs"><?= $step['num']; ?></div>
+                    <h3 class="text-sm font-bold text-deep-green"><?= $step['title']; ?></h3>
                     <p class="text-xs text-text-muted leading-relaxed"><?= $step['desc']; ?></p>
                 </div>
                 <?php endforeach; ?>
@@ -280,20 +243,20 @@ require_once 'koneksi.php';
 
     <!-- FOOTER -->
     <footer class="bg-deep-green text-white mt-auto border-t border-primary-green/20">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
-                <div class="space-y-4 md:col-span-2">
-                    <div class="flex items-center space-x-3">
-                        <div class="w-10 h-10 bg-primary-green text-white rounded-xl flex items-center justify-center font-bold">
-                            <i data-lucide="cross"></i>
+                <div class="space-y-3 md:col-span-2">
+                    <div class="flex items-center space-x-2.5">
+                        <div class="w-8 h-8 bg-primary-green text-white rounded-lg flex items-center justify-center font-bold">
+                            <i data-lucide="cross" class="w-4 h-4"></i>
                         </div>
-                        <span class="text-lg font-bold">Poskestren Al-Bahjah Bogor</span>
+                        <span class="text-base font-bold">Poskestren Al-Bahjah Bogor</span>
                     </div>
-                    <p class="text-sm text-gray-300 max-w-sm leading-relaxed">Sistem Penunjang Keputusan Triase Medis & Manajemen Kesehatan Santri Terpadu.</p>
+                    <p class="text-xs text-gray-300 max-w-sm leading-relaxed">Sistem Informasi Triase Medis SAW &amp; Manajemen Kesehatan Santri Terpadu.</p>
                 </div>
                 <div>
-                    <h4 class="text-sm font-semibold text-warm-yellow uppercase tracking-wider mb-4">Navigasi Cepat</h4>
-                    <ul class="space-y-2 text-sm text-gray-300">
+                    <h4 class="text-xs font-semibold text-warm-yellow mb-3">Navigasi Cepat</h4>
+                    <ul class="space-y-1.5 text-xs text-gray-300">
                         <li><a href="#tentang" class="hover:text-white transition-colors">Tentang Sistem</a></li>
                         <li><a href="#latar-belakang" class="hover:text-white transition-colors">Profil Pesantren</a></li>
                         <li><a href="#alur-pelayanan" class="hover:text-white transition-colors">Alur Pelayanan</a></li>
@@ -302,11 +265,11 @@ require_once 'koneksi.php';
                     </ul>
                 </div>
                 <div>
-                    <h4 class="text-sm font-semibold text-warm-yellow uppercase tracking-wider mb-4">Kontak Darurat</h4>
-                    <p class="text-sm text-gray-300 leading-relaxed mb-3">Kampus Pondok Pesantren Al-Bahjah Bogor, Jawa Barat.</p>
-                    <a href="tel:081122334455" class="text-sm text-gray-300 hover:text-white block mb-2">📞 0811-2233-4455</a>
-                    <button onclick="toggleChat()" class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-primary-green hover:bg-emerald-600 rounded-lg transition-colors">
-                        <i data-lucide="phone-call" class="w-4 h-4"></i> Layanan CS Poskestren
+                    <h4 class="text-xs font-semibold text-warm-yellow mb-3">Kontak Darurat</h4>
+                    <p class="text-xs text-gray-300 leading-relaxed mb-2">Kampus Pondok Pesantren Al-Bahjah Bogor, Jawa Barat.</p>
+                    <a href="tel:081122334455" class="text-xs font-mono text-gray-200 hover:text-white block mb-2.5">Hotline: 0811-2233-4455</a>
+                    <button onclick="toggleChat()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-primary-green hover:bg-emerald-700 rounded-lg transition-colors">
+                        <i data-lucide="message-square" class="w-3.5 h-3.5"></i> Layanan CS Poskestren
                     </button>
                 </div>
             </div>
@@ -324,55 +287,41 @@ require_once 'koneksi.php';
 
     <!-- CS CHAT WIDGET -->
     <div class="fixed bottom-6 right-6 z-50">
-        <button id="chat-toggle-btn" onclick="toggleChat()" class="w-14 h-14 bg-primary-green hover:bg-deep-green text-white rounded-full flex items-center justify-center shadow-2xl transition-all hover:scale-105 relative group" title="Chat dengan Asisten AI Poskestren">
-            <i data-lucide="bot" class="w-7 h-7"></i>
-            <span class="absolute -top-1 -right-1 w-4 h-4 bg-warm-yellow rounded-full border-2 border-white animate-pulse"></span>
+        <button id="chat-toggle-btn" onclick="toggleChat()" class="w-12 h-12 bg-primary-green hover:bg-deep-green text-white rounded-full flex items-center justify-center shadow-lg transition relative" title="Chat Bantuan Poskestren">
+            <i data-lucide="message-circle" class="w-5 h-5"></i>
         </button>
 
-        <div id="chat-box" class="hidden absolute bottom-16 right-0 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-border-color overflow-hidden chat-drawer">
-            <div class="bg-deep-green p-4 text-white flex justify-between items-center shadow-sm">
-                <div class="flex items-center space-x-3">
-                    <div class="w-9 h-9 bg-primary-green rounded-full flex items-center justify-center shadow-inner">
-                        <i data-lucide="bot" class="w-5 h-5 text-white"></i>
-                    </div>
-                    <div>
-                        <h4 class="text-sm font-bold flex items-center gap-1.5">
-                            Asisten AI Poskestren
-                            <span class="text-[10px] bg-emerald-400/20 text-emerald-300 font-medium px-1.5 py-0.5 rounded-full border border-emerald-400/30">AI Live</span>
-                        </h4>
-                        <p class="text-xs text-emerald-300 flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Respons Otomatis 24 Jam</p>
-                    </div>
+        <div id="chat-box" class="hidden absolute bottom-14 right-0 w-80 sm:w-96 bg-white rounded-xl shadow-lg border border-border-color overflow-hidden chat-drawer">
+            <div class="bg-deep-green px-4 py-3 text-white flex justify-between items-center">
+                <div>
+                    <h4 class="text-xs sm:text-sm font-bold">Layanan Bantuan Poskestren</h4>
+                    <p class="text-[11px] text-emerald-200">Asisten informasi &amp; petugas siaga</p>
                 </div>
-                <button onclick="toggleChat()" class="text-gray-300 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="toggleChat()" class="text-gray-300 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
 
             <div id="chat-messages" class="p-4 h-72 overflow-y-auto space-y-3 bg-app-bg text-xs">
                 <div class="flex items-start space-x-2">
-                    <div class="w-7 h-7 bg-primary-green text-white rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold shadow-sm">
-                        <i data-lucide="bot" class="w-4 h-4"></i>
-                    </div>
-                    <div class="bg-white p-3 rounded-2xl rounded-tl-none border border-border-color text-text-main max-w-[85%] shadow-sm">
-                        <p class="font-semibold text-primary-green mb-1 flex items-center gap-1">
-                            <span>Asisten AI Poskestren</span>
-                            <span class="text-[9px] bg-emerald-50 text-emerald-700 px-1 py-0.2 rounded border border-emerald-200">Bot Medis</span>
-                        </p>
-                        Assalamu'alaikum Wr. Wb. Saya Asisten Virtual AI Poskestren Al-Bahjah Bogor. Ada yang bisa saya bantu terkait jadwal operasional, informasi antrean santri, panduan triase SAW, atau pertolongan pertama kesehatan?
+                    <div class="w-7 h-7 bg-primary-green text-white rounded-full flex items-center justify-center flex-shrink-0 text-[10px] font-bold">CS</div>
+                    <div class="bg-white p-3 rounded-xl rounded-tl-none border border-border-color text-text-main max-w-[85%]">
+                        <p class="font-semibold text-primary-green mb-1">Asisten Poskestren</p>
+                        Assalamu'alaikum Wr. Wb. Ada yang bisa dibantu terkait jadwal layanan, informasi antrean santri, alur triase, atau pertolongan pertama?
                     </div>
                 </div>
             </div>
 
             <!-- Quick prompt pills -->
             <div class="px-3 py-2 bg-white border-t border-border-color flex gap-1.5 overflow-x-auto text-[11px] no-scrollbar">
-                <button onclick="sendQuickMsg('Jam operasional poskestren?')" class="px-2.5 py-1 bg-app-bg border border-border-color hover:bg-primary-green/10 hover:border-primary-green text-text-main rounded-lg whitespace-nowrap transition-colors flex items-center gap-1">⏱️ Jam Buka</button>
-                <button onclick="sendQuickMsg('Berapa antrean pasien saat ini?')" class="px-2.5 py-1 bg-app-bg border border-border-color hover:bg-primary-green/10 hover:border-primary-green text-text-main rounded-lg whitespace-nowrap transition-colors flex items-center gap-1">📊 Cek Antrean</button>
-                <button onclick="sendQuickMsg('Bagaimana alur triase SAW santri?')" class="px-2.5 py-1 bg-app-bg border border-border-color hover:bg-primary-green/10 hover:border-primary-green text-text-main rounded-lg whitespace-nowrap transition-colors flex items-center gap-1">🩺 Triase SAW</button>
-                <button onclick="sendQuickMsg('Pertolongan pertama santri demam')" class="px-2.5 py-1 bg-app-bg border border-border-color hover:bg-primary-green/10 hover:border-primary-green text-text-main rounded-lg whitespace-nowrap transition-colors flex items-center gap-1">🌡️ Santri Demam</button>
-                <button onclick="sendQuickMsg('Berapa nomor telepon darurat poskestren?')" class="px-2.5 py-1 bg-app-bg border border-border-color hover:bg-primary-green/10 hover:border-primary-green text-text-main rounded-lg whitespace-nowrap transition-colors flex items-center gap-1">📞 Darurat</button>
+                <button onclick="sendQuickMsg('Jam operasional poskestren?')" class="px-2.5 py-1 bg-app-bg border border-border-color hover:border-primary-green text-text-main rounded-lg whitespace-nowrap transition-colors">Jam Buka</button>
+                <button onclick="sendQuickMsg('Berapa antrean pasien saat ini?')" class="px-2.5 py-1 bg-app-bg border border-border-color hover:border-primary-green text-text-main rounded-lg whitespace-nowrap transition-colors">Cek Antrean</button>
+                <button onclick="sendQuickMsg('Bagaimana alur triase SAW santri?')" class="px-2.5 py-1 bg-app-bg border border-border-color hover:border-primary-green text-text-main rounded-lg whitespace-nowrap transition-colors">Triase SAW</button>
+                <button onclick="sendQuickMsg('Pertolongan pertama santri demam')" class="px-2.5 py-1 bg-app-bg border border-border-color hover:border-primary-green text-text-main rounded-lg whitespace-nowrap transition-colors">Santri Demam</button>
+                <button onclick="sendQuickMsg('Berapa nomor telepon darurat poskestren?')" class="px-2.5 py-1 bg-app-bg border border-border-color hover:border-primary-green text-text-main rounded-lg whitespace-nowrap transition-colors">Darurat</button>
             </div>
 
             <form id="chat-form" class="p-3 bg-white border-t border-border-color flex gap-2">
-                <input type="text" id="chat-input" placeholder="Tanyakan ke Asisten AI..." class="flex-1 text-xs border border-border-color rounded-xl px-3 py-2 focus:outline-none focus:border-primary-green bg-app-bg" required autocomplete="off">
-                <button type="submit" id="chat-send-btn" class="p-2 bg-primary-green text-white rounded-xl hover:bg-deep-green transition-colors shadow-sm flex items-center justify-center">
+                <input type="text" id="chat-input" placeholder="Tulis pertanyaan Anda..." class="flex-1 text-xs border border-border-color rounded-lg px-3 py-2 focus:outline-none focus:border-primary-green bg-app-bg focus:bg-white" required autocomplete="off">
+                <button type="submit" id="chat-send-btn" class="px-3 py-2 bg-primary-green text-white rounded-lg hover:bg-deep-green transition-colors flex items-center justify-center">
                     <i data-lucide="send" class="w-4 h-4"></i>
                 </button>
             </form>
@@ -504,7 +453,7 @@ require_once 'koneksi.php';
             const t = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
             container.insertAdjacentHTML('beforeend', `
                 <div class="flex items-start justify-end space-x-2">
-                    <div class="bg-primary-green text-white p-3 rounded-2xl rounded-tr-none text-xs max-w-[85%] shadow-sm leading-relaxed">
+                    <div class="bg-primary-green text-white p-3 rounded-xl rounded-tr-none text-xs max-w-[85%] leading-relaxed">
                         ${escapeHtml(text)}
                         <span class="block text-[10px] text-emerald-200 text-right mt-1">${t}</span>
                     </div>
@@ -515,19 +464,16 @@ require_once 'koneksi.php';
         // ── Render Pesan AI / CS ──────────────────────────────────────
         function appendAIMsg(container, text, time, sender) {
             const t = time || new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-            const senderName = sender || 'Asisten AI Poskestren';
+            const senderName = sender || 'Asisten Poskestren';
             const formattedText = formatAIMessage(text);
 
             container.insertAdjacentHTML('beforeend', `
                 <div class="flex items-start space-x-2">
-                    <div class="w-7 h-7 bg-primary-green text-white rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold shadow-sm">
-                        <i data-lucide="bot" class="w-4 h-4"></i>
+                    <div class="w-7 h-7 bg-primary-green text-white rounded-full flex items-center justify-center flex-shrink-0 text-[10px] font-bold">
+                        CS
                     </div>
-                    <div class="bg-white p-3 rounded-2xl rounded-tl-none border border-border-color text-xs text-text-main max-w-[85%] shadow-sm">
-                        <p class="font-semibold text-primary-green mb-1 flex items-center gap-1">
-                            <span>${escapeHtml(senderName)}</span>
-                            <span class="text-[9px] bg-emerald-50 text-emerald-700 px-1 py-0.2 rounded border border-emerald-200">AI</span>
-                        </p>
+                    <div class="bg-white p-3 rounded-xl rounded-tl-none border border-border-color text-xs text-text-main max-w-[85%]">
+                        <p class="font-semibold text-primary-green mb-1">${escapeHtml(senderName)}</p>
                         <div class="leading-relaxed space-y-1">${formattedText}</div>
                         <span class="block text-[10px] text-gray-400 mt-1.5">${t}</span>
                     </div>

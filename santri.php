@@ -240,8 +240,8 @@ $res_santri = $conn->query($sql);
 </div>
 
 <!-- MODAL TAMBAH SANTRI -->
-<div id="modalTambahSantri" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="card max-w-lg w-full p-6 shadow-2xl relative max-h-[92vh] overflow-y-auto">
+<div id="modalTambahSantri" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+    <div class="card max-w-lg w-full p-5 shadow-lg relative max-h-[92vh] overflow-y-auto">
         <div class="flex items-center justify-between pb-3 border-b border-[#DCE7E0] mb-4">
             <h3 class="font-extrabold text-[#0B3D2E] text-base">Tambah Data Santri Baru</h3>
             <button type="button" onclick="document.getElementById('modalTambahSantri').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
@@ -308,8 +308,8 @@ $res_santri = $conn->query($sql);
 </div>
 
 <!-- MODAL EDIT SANTRI -->
-<div id="modalEditSantri" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="card max-w-lg w-full p-6 shadow-2xl relative max-h-[92vh] overflow-y-auto">
+<div id="modalEditSantri" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+    <div class="card max-w-lg w-full p-5 shadow-lg relative max-h-[92vh] overflow-y-auto">
         <div class="flex items-center justify-between pb-3 border-b border-[#DCE7E0] mb-4">
             <h3 class="font-extrabold text-[#0B3D2E] text-base">Ubah Data Santri</h3>
             <button type="button" onclick="document.getElementById('modalEditSantri').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>

@@ -60,59 +60,55 @@ $wa_message = urlencode("Assalamu'alaikum Wr. Wb. Petugas Poskestren Al-Bahjah B
 <body class="bg-app-bg text-text-main min-h-screen flex flex-col justify-between">
 
     <header class="bg-white border-b border-border-color sticky top-0 z-30">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-20 flex justify-between items-center">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex justify-between items-center">
             <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 bg-deep-green text-white rounded-xl flex items-center justify-center font-bold shadow-md">
-                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                <div class="w-9 h-9 bg-deep-green text-white rounded-lg flex items-center justify-center font-bold">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
                 </div>
                 <div>
-                    <span class="text-sm font-bold text-deep-green block leading-tight">Portal Keluarga & Wali Santri</span>
+                    <span class="text-sm font-bold text-deep-green block leading-tight">Portal Keluarga &amp; Wali Santri</span>
                     <span class="text-xs text-text-muted">Poskestren Al-Bahjah Bogor</span>
                 </div>
             </div>
-            <div class="flex items-center gap-4">
+            <div class="flex items-center gap-3">
                 <div class="text-right hidden sm:block">
                     <p class="text-xs font-bold text-deep-green"><?php echo htmlspecialchars($nama_wali); ?></p>
-                    <p class="text-[11px] text-text-muted">Wali Terautentikasi</p>
+                    <p class="text-[11px] text-text-muted">Wali Santri</p>
                 </div>
-                <a href="logout.php" class="p-2 bg-red-50 hover:bg-emergency-red text-emergency-red hover:text-white rounded-xl transition-colors" title="Keluar">
-                    <i data-lucide="log-out" class="w-5 h-5"></i>
+                <a href="logout.php" class="px-3 py-1.5 bg-red-50 hover:bg-emergency-red text-emergency-red hover:text-white rounded-lg border border-red-200 text-xs font-semibold transition-colors" title="Keluar">
+                    Keluar
                 </a>
             </div>
         </div>
     </header>
 
-    <main class="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6 w-full">
-        <!-- Banner -->
-        <div class="bg-white border border-border-color p-6 sm:p-8 rounded-2xl shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div class="space-y-2">
-                <span class="px-3 py-1 bg-primary-green/10 text-primary-green rounded-full text-[11px] font-semibold">Layanan Transparansi Keluarga</span>
-                <h1 class="text-xl sm:text-2xl font-bold text-deep-green">Selamat Datang, <?php echo htmlspecialchars($nama_wali); ?></h1>
-                <p class="text-xs text-text-muted">Data kesehatan anak Anda terhubung otomatis dari sistem pesantren.</p>
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-5 w-full">
+        <!-- Ringkasan -->
+        <div class="bg-white border border-border-color p-5 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+                <h1 class="text-lg sm:text-xl font-bold text-deep-green">Wali: <?php echo htmlspecialchars($nama_wali); ?></h1>
+                <p class="text-xs text-text-muted mt-0.5">Informasi kesehatan dan riwayat pemeriksaan santri dari Poskestren.</p>
             </div>
-            <!-- Tombol WA CS -->
-            <a href="https://wa.me/<?php echo $whatsapp_cs; ?>?text=<?php echo $wa_message; ?>" target="_blank" class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs flex items-center gap-2 shadow-sm transition-all shrink-0">
-                <i data-lucide="phone-call" class="w-4 h-4"></i> <span>Hubungi CS Poskes (WhatsApp)</span>
+            <a href="https://wa.me/<?php echo $whatsapp_cs; ?>?text=<?php echo $wa_message; ?>" target="_blank" class="px-4 py-2 bg-primary-green hover:bg-deep-green text-white font-semibold rounded-lg text-xs flex items-center gap-2 transition shrink-0">
+                <i data-lucide="phone-call" class="w-3.5 h-3.5"></i> <span>Hubungi CS Poskes (WhatsApp)</span>
             </a>
         </div>
 
         <!-- Dokter Pemeriksa Aktif -->
-        <div class="bg-white p-6 rounded-2xl border border-border-color shadow-sm flex items-start gap-4">
-            <div class="w-12 h-12 bg-deep-green/10 text-deep-green rounded-xl flex items-center justify-center shrink-0">
-                <i data-lucide="stethoscope" class="w-6 h-6"></i>
+        <div class="bg-white p-5 rounded-xl border border-border-color flex items-start gap-3.5">
+            <div class="w-10 h-10 bg-emerald-50 text-deep-green border border-emerald-200 rounded-lg flex items-center justify-center shrink-0">
+                <i data-lucide="stethoscope" class="w-5 h-5"></i>
             </div>
-            <div class="space-y-1">
-                <span class="text-[11px] font-bold text-deep-green uppercase tracking-wider">Dokter Spesialis / Pemeriksa Poskes Saat Ini</span>
-                <h3 class="text-base font-bold text-deep-green"><?php echo htmlspecialchars($dokter_jaga['nama']); ?></h3>
-                <p class="text-xs text-text-muted"><?php echo htmlspecialchars($dokter_jaga['spesialisasi']); ?> • Jadwal: <?php echo htmlspecialchars($dokter_jaga['jadwal']); ?></p>
+            <div class="space-y-0.5">
+                <span class="text-[11px] font-semibold text-primary-green">Dokter Pemeriksa Poskes</span>
+                <h3 class="text-sm font-bold text-deep-green"><?php echo htmlspecialchars($dokter_jaga['nama']); ?></h3>
+                <p class="text-xs text-text-muted"><?php echo htmlspecialchars($dokter_jaga['spesialisasi']); ?> &bull; Jadwal: <?php echo htmlspecialchars($dokter_jaga['jadwal']); ?></p>
             </div>
         </div>
 
-        <!-- Informasi Anak Sesuai Pendaftaran NIS -->
-        <div class="bg-white rounded-2xl border border-border-color shadow-sm p-6 space-y-6">
-            <h2 class="text-base font-bold text-deep-green flex items-center gap-2">
-                <i data-lucide="users" class="w-5 h-5 text-primary-green"></i> Keadaan & Rekam Medis Anak Anda
-            </h2>
+        <!-- Informasi Anak -->
+        <div class="bg-white rounded-xl border border-border-color p-5 space-y-5">
+            <h2 class="text-sm font-bold text-deep-green">Keadaan &amp; Rekam Medis Anak</h2>
 
             <div class="p-5 bg-app-bg rounded-xl border border-border-color grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
                 <div>

@@ -1600,7 +1600,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
     </div>
 
     <!-- Live Chat Floating Window -->
-    <div id="wali-chat-box" class="hidden fixed bottom-22 right-6 z-50 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-border-color overflow-hidden flex-col"
+    <div id="wali-chat-box" class="hidden fixed bottom-22 right-6 z-50 w-80 sm:w-96 bg-white rounded-xl shadow-lg border border-border-color overflow-hidden flex-col"
          style="max-height:520px; display:none;">
 
         <!-- Header Chat -->
@@ -1637,7 +1637,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
         <div id="wali-chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 text-xs bg-app-bg custom-scrollbar" style="min-height:220px; max-height:280px;">
             <div class="flex items-start gap-2">
                 <div class="w-7 h-7 bg-primary-green text-white rounded-full flex items-center justify-center flex-shrink-0 text-[10px] font-bold">CS</div>
-                <div class="bg-white p-3 rounded-2xl rounded-tl-none border border-border-color max-w-[85%] shadow-2xs">
+                <div class="bg-white p-3 rounded-xl rounded-tl-none border border-border-color max-w-[85%]">
                     <p class="font-bold text-primary-green mb-0.5 text-[11px]">Petugas Poskestren</p>
                     Assalamu’alaikum, Ayah / Bunda <strong><?= htmlspecialchars($user_name); ?></strong>. Ada yang bisa kami bantu terkait kondisi kesehatan ananda?
                     <span class="block text-[9px] text-text-muted mt-1"><?= date('H:i'); ?> WIB</span>
@@ -1648,7 +1648,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
         <!-- Panel Profil Saya -->
         <div id="wali-profil-panel" class="hidden flex-1 overflow-y-auto p-4 text-xs bg-white custom-scrollbar" style="max-height:280px;">
             <div class="text-center mb-4">
-                <div class="w-14 h-14 bg-deep-green text-white rounded-2xl flex items-center justify-center font-bold text-xl mx-auto mb-2 shadow-xs">
+                <div class="w-12 h-12 bg-deep-green text-white rounded-xl flex items-center justify-center font-bold text-lg mx-auto mb-2">
                     <?= strtoupper(substr($user_name, 0, 1)); ?>
                 </div>
                 <div class="font-bold text-sm text-deep-green"><?= htmlspecialchars($user_name); ?></div>

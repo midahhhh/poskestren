@@ -112,7 +112,7 @@ if ($user) {
         <p class="text-sm text-gray-500 mt-1">Buat Kata Sandi Baru</p>
     </div>
 
-    <div class="bg-white rounded-2xl shadow-sm border border-[#d8e6de] p-8">
+    <div class="bg-white rounded-xl border border-[#d8e6de] p-8">
 
         <?php if (!empty($error) && !$user): ?>
             <!-- Token tidak valid / expired -->

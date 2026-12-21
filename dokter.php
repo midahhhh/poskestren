@@ -292,9 +292,9 @@ $res_diagnosa = $conn->query(
             <div class="flex-shrink-0 flex flex-col items-end gap-1">
                 <?= badge_triase($ant['tingkat_prioritas'], $ant['skor_saw_akhir']); ?>
                 <?php if ($sudah_rekam): ?>
-                <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold">✓ Sudah Diperiksa</span>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold">Sudah Diperiksa</span>
                 <?php else: ?>
-                <span class="text-[10px] px-2 py-0.5 rounded bg-red-100 text-red-700 font-semibold animate-pulse">⚑ Belum Diperiksa</span>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-red-100 text-red-700 font-semibold">Belum Diperiksa</span>
                 <?php endif; ?>
             </div>
 

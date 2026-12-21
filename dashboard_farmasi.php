@@ -707,8 +707,8 @@ if ($res_kategori) {
     <!-- ============================================================== -->
     <!-- MODAL 1: TAMBAH OBAT BARU                                      -->
     <!-- ============================================================== -->
-    <div id="modal-tambah" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-3.5 border border-[#DCE7E0] shadow-xl my-auto">
+    <div id="modal-tambah" class="fixed inset-0 z-50 hidden bg-slate-900/45 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-3.5 border border-[#DCE7E0] shadow-lg my-auto">
             <div class="flex items-center justify-between pb-2.5 border-b border-[#DCE7E0]">
                 <h3 class="font-bold text-sm text-[#0B3D2E]">Tambah Data Obat Baru</h3>
                 <button type="button" onclick="tutupModal('modal-tambah')" class="text-[#64756D] hover:text-black font-bold">&times;</button>
@@ -766,8 +766,8 @@ if ($res_kategori) {
     <!-- ============================================================== -->
     <!-- MODAL 2: EDIT OBAT                                             -->
     <!-- ============================================================== -->
-    <div id="modal-edit" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-3.5 border border-[#DCE7E0] shadow-xl my-auto">
+    <div id="modal-edit" class="fixed inset-0 z-50 hidden bg-slate-900/45 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-3.5 border border-[#DCE7E0] shadow-lg my-auto">
             <div class="flex items-center justify-between pb-2.5 border-b border-[#DCE7E0]">
                 <h3 class="font-bold text-sm text-[#0B3D2E]">Edit Data Obat</h3>
                 <button type="button" onclick="tutupModal('modal-edit')" class="text-[#64756D] hover:text-black font-bold">&times;</button>
@@ -826,8 +826,8 @@ if ($res_kategori) {
     <!-- ============================================================== -->
     <!-- MODAL 3: RESTOCK OBAT                                          -->
     <!-- ============================================================== -->
-    <div id="modal-restock" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl max-w-sm w-full p-5 space-y-3.5 border border-[#DCE7E0] shadow-xl">
+    <div id="modal-restock" class="fixed inset-0 z-50 hidden bg-slate-900/45 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-sm w-full p-5 space-y-3.5 border border-[#DCE7E0] shadow-lg">
             <div class="flex items-center justify-between pb-2 border-b border-[#DCE7E0]">
                 <h3 class="font-bold text-sm text-[#0B3D2E]">Tambah Stok Obat</h3>
                 <button type="button" onclick="tutupModal('modal-restock')" class="text-[#64756D] hover:text-black font-bold">&times;</button>
@@ -858,8 +858,8 @@ if ($res_kategori) {
     <!-- ============================================================== -->
     <!-- MODAL 4: CATATAN UNTUK ADMIN                                   -->
     <!-- ============================================================== -->
-    <div id="modal-catatan" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-3.5 border border-[#DCE7E0] shadow-xl">
+    <div id="modal-catatan" class="fixed inset-0 z-50 hidden bg-slate-900/45 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-3.5 border border-[#DCE7E0] shadow-lg">
             <div class="flex items-center justify-between pb-2 border-b border-[#DCE7E0]">
                 <h3 class="font-bold text-sm text-[#0B3D2E]">Kirim Catatan ke Admin</h3>
                 <button type="button" onclick="tutupModal('modal-catatan')" class="text-[#64756D] hover:text-black font-bold">&times;</button>

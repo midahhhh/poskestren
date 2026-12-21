@@ -124,7 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <p class="text-sm text-gray-500 mt-1">Reset Kata Sandi</p>
     </div>
 
-    <div class="bg-white rounded-2xl shadow-sm border border-[#d8e6de] p-8">
+    <div class="bg-white rounded-xl border border-[#d8e6de] p-8">
 
         <?php if ($step === 'request'): ?>
 

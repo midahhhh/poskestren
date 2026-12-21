@@ -149,7 +149,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
 
         <!-- Card Login -->
-        <div class="bg-white rounded-2xl shadow-sm border border-[#d8e6de] p-8">
+        <div class="bg-white rounded-xl border border-[#d8e6de] p-8">
 
             <?php if (!empty($error)): ?>
                 <div class="mb-5 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
@@ -221,14 +221,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 
     <!-- Modal Detail Lisensi -->
-    <div id="modalLisensiLogin" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onclick="if (event.target === this) this.classList.add('hidden')">
-        <div class="bg-white rounded-2xl border border-[#DCE7E0] max-w-md w-full overflow-hidden shadow-xl">
-            <div class="bg-[#0B3D2E] text-white px-5 py-4 flex items-center justify-between">
-                <div>
-                    <p class="text-[11px] text-emerald-200 uppercase tracking-wider font-semibold">Informasi Lisensi Perangkat Lunak</p>
-                    <h3 class="text-base font-bold"><?= htmlspecialchars($app_license['nama_instansi']); ?></h3>
-                </div>
-                <button type="button" onclick="document.getElementById('modalLisensiLogin').classList.add('hidden')" class="text-white/80 hover:text-white text-xl font-bold leading-none">&times;</button>
+    <div id="modalLisensiLogin" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" onclick="if (event.target === this) this.classList.add('hidden')">
+        <div class="bg-white rounded-xl border border-[#DCE7E0] max-w-md w-full overflow-hidden shadow-lg">
+            <div class="bg-white border-b border-[#DCE7E0] px-5 py-3.5 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-[#0B3D2E]"><?= htmlspecialchars($app_license['nama_instansi']); ?></h3>
+                <button type="button" onclick="document.getElementById('modalLisensiLogin').classList.add('hidden')" class="text-[#64756D] hover:text-[#0B3D2E] text-xl font-bold leading-none">&times;</button>
             </div>
             <div class="p-5 space-y-3 text-xs text-[#182923]">
                 <div class="p-3 rounded-xl bg-[#F5F8F6] border border-[#DCE7E0] space-y-1.5">

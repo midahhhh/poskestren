@@ -737,8 +737,8 @@ $res_rujukan_dok = $conn->query(
     <!-- ============================================================== -->
     <!-- MODAL RUJUKAN RS CEPAT                                         -->
     <!-- ============================================================== -->
-    <div id="modal-rujuk" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-4 border border-[#DCE7E0] shadow-xl">
+    <div id="modal-rujuk" class="fixed inset-0 z-50 hidden bg-slate-900/45 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-4 border border-[#DCE7E0] shadow-lg">
             <div class="flex items-center justify-between pb-2.5 border-b border-[#DCE7E0]">
                 <h3 class="font-bold text-sm text-[#991B1B]">Rujuk Santri ke Rumah Sakit / Faskes</h3>
                 <button type="button" onclick="tutupModalRujuk()" class="text-[#64756D] hover:text-black font-bold">&times;</button>
@@ -801,8 +801,8 @@ $res_rujukan_dok = $conn->query(
     <!-- ============================================================== -->
     <!-- MODAL PENETAPAN PASIEN SEMBUH                                  -->
     <!-- ============================================================== -->
-    <div id="modal-sembuh" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-4 border border-[#DCE7E0] shadow-xl">
+    <div id="modal-sembuh" class="fixed inset-0 z-50 hidden bg-slate-900/45 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-4 border border-[#DCE7E0] shadow-lg">
             <div class="flex items-center justify-between pb-2.5 border-b border-[#DCE7E0]">
                 <h3 class="font-bold text-sm text-[#0B3D2E]">Konfirmasi Pasien Pulih / Selesai</h3>
                 <button type="button" onclick="tutupModalSembuh()" class="text-[#64756D] hover:text-black font-bold">&times;</button>

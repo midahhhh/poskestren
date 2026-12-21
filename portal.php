@@ -156,31 +156,26 @@ if (!empty($portal_kids)) {
 }
 ?>
 
-<!-- BANNER PORTAL RAMAH KELUARGA SANTRI -->
-<div class="card-custom p-6 mb-6 bg-gradient-to-r from-emerald-900 to-[#0B3D2E] text-white border-0 shadow-lg relative overflow-hidden">
-    <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+<!-- HEADER PENCARIAN & RINGKASAN PORTAL -->
+<div class="card-custom p-5 mb-6 bg-white">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 mb-2">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-amber-400 text-slate-950 uppercase tracking-wider">
-                    Panel Santri & Wali
-                </span>
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-500 text-white animate-pulse">
-                    <?= count($daftar_semua_sakit); ?> Ananda Sedang Sakit
+            <div class="flex items-center gap-2 mb-1">
+                <h2 class="text-base sm:text-lg font-bold text-[#0B3D2E]">Pemantauan Kesehatan &amp; Penanganan Santri</h2>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-red-50 text-[#D64545] border border-red-200">
+                    <?= count($daftar_semua_sakit); ?> Dalam Penanganan
                 </span>
             </div>
-            <h2 class="text-xl sm:text-2xl font-extrabold text-white leading-tight">
-                Layanan Informasi Kesehatan & Pemantauan Ananda
-            </h2>
-            <p class="text-xs text-emerald-200/90 max-w-xl mt-1 leading-relaxed">
-                Pantau perkembangan medis santri secara transparan dan hubungi nakes siaga langsung melalui tombol Telepon WhatsApp otomatis.
+            <p class="text-xs text-[#64756D]">
+                Pantau diagnosis dokter, tanda vital, dan resep obat santri, atau cari data santri berdasarkan NIS.
             </p>
         </div>
 
         <!-- Form Cari NIS Santri -->
-        <form method="GET" action="portal.php" class="flex items-center gap-2 bg-white/10 backdrop-blur-md p-2 rounded-2xl border border-white/20">
+        <form method="GET" action="portal.php" class="flex items-center gap-2 shrink-0">
             <input type="text" name="nis_cari" value="<?= htmlspecialchars($nis_cari); ?>" placeholder="Masukkan NIS Santri..."
-                   class="px-3.5 py-2 rounded-xl bg-white text-xs font-mono font-bold text-[#182923] placeholder-slate-400 focus:outline-none w-44">
-            <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs transition">
+                   class="px-3 py-2 rounded-lg bg-[#F5F8F6] text-xs font-mono font-semibold text-[#182923] placeholder-slate-400 border border-[#DCE7E0] focus:outline-none focus:border-[#16845B] focus:bg-white w-44 sm:w-52">
+            <button type="submit" class="px-4 py-2 rounded-lg bg-[#16845B] hover:bg-[#0B3D2E] text-white font-semibold text-xs transition">
                 Cek Santri
             </button>
         </form>
@@ -293,14 +288,14 @@ if (!empty($portal_kids)) {
     <!-- PROFIL SANTRI YANG SEDANG DITELUSURI -->
     <div class="card-custom p-5 mb-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="flex items-center gap-4">
-                <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-[#16845B] font-black text-2xl flex items-center justify-center border border-emerald-200">
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-[#0B3D2E] text-white font-bold text-lg flex items-center justify-center shrink-0">
                     <?= substr($santri_data['nama_lengkap'], 0, 1); ?>
                 </div>
                 <div>
-                    <h3 class="font-extrabold text-lg text-[#0B3D2E] leading-tight"><?= htmlspecialchars($santri_data['nama_lengkap']); ?></h3>
+                    <h3 class="font-bold text-base text-[#0B3D2E] leading-tight"><?= htmlspecialchars($santri_data['nama_lengkap']); ?></h3>
                     <p class="text-xs text-[#64756D] mt-0.5">
-                        NIS: <span class="font-mono font-bold text-[#16845B]"><?= $santri_data['nis']; ?></span> • Asrama: <?= $santri_data['kamar_asrama']; ?> (<?= $santri_data['kompleks_asrama']; ?>)
+                        NIS: <span class="font-mono font-bold text-[#16845B]"><?= $santri_data['nis']; ?></span> &bull; Asrama: <?= $santri_data['kamar_asrama']; ?> (<?= $santri_data['kompleks_asrama']; ?>)
                     </p>
                     <p class="text-[11px] text-[#64756D]">
                         Wali Santri: <strong><?= htmlspecialchars($santri_data['nama_wali'] ?: 'Orang Tua / Wali'); ?></strong>
@@ -403,13 +398,10 @@ if (!empty($portal_kids)) {
             <?php endif; ?>
         </div>
     <?php elseif ($is_portal_sakit): ?>
-        <div class="card-custom p-6 mb-6 border-emerald-300 bg-white">
+        <div class="card-custom p-5 mb-6 bg-white">
             <div class="flex items-center justify-between pb-3 border-b border-[#DCE7E0] mb-4">
-                <div class="flex items-center gap-2">
-                    <span class="w-3 h-3 rounded-full bg-[#16845B] animate-pulse"></span>
-                    <h3 class="font-extrabold text-[#0B3D2E] text-base">Pantauan Kunjungan Terkini</h3>
-                </div>
-                <span class="text-xs font-mono font-bold text-[#16845B] bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                <h3 class="font-bold text-[#0B3D2E] text-sm sm:text-base">Pantauan Kunjungan Terkini</h3>
+                <span class="text-xs font-mono font-semibold text-[#16845B] bg-[#F5F8F6] px-2.5 py-1 rounded-lg border border-[#DCE7E0]">
                     No. Antrean: <?= $antrean_aktif['no_antrean']; ?>
                 </span>
             </div>
@@ -488,25 +480,20 @@ if (!empty($portal_kids)) {
             </div>
             <?php endif; ?>
 
-            <!-- FITUR TELEPON / HUBUNGI OTOMATIS KE WA -->
-            <div class="p-4 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-300 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-[#25D366] text-white flex items-center justify-center flex-shrink-0 shadow-sm">
-                        <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                    </div>
-                    <div>
-                        <h4 class="font-extrabold text-[#0B3D2E] text-xs">Ingin Bertanya Langsung atau Minta Telepon Ananda?</h4>
-                        <p class="text-[11px] text-[#64756D]">Kirim pesan WhatsApp otomatis ke Nakes Siaga Poskestren Al-Bahjah Bogor.</p>
-                    </div>
+            <!-- HUBUNGI NAKES / WHATSAPP -->
+            <div class="p-4 rounded-xl bg-[#F5F8F6] border border-[#DCE7E0] flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="text-xs">
+                    <h4 class="font-bold text-[#0B3D2E]">Hubungi Nakes Siaga Poskestren</h4>
+                    <p class="text-[11px] text-[#64756D]">Kirim pesan WhatsApp dengan identitas dan status santri yang sudah terisi otomatis.</p>
                 </div>
                 <div class="flex items-center gap-2 w-full sm:w-auto">
-                    <a href="tel:081122334455" class="px-3 py-2 rounded-xl bg-white border border-[#DCE7E0] hover:bg-slate-50 text-[#0B3D2E] font-bold text-xs transition">
-                        📞 Telepon
+                    <a href="tel:081122334455" class="px-3 py-2 rounded-lg bg-white border border-[#DCE7E0] hover:bg-slate-50 text-[#0B3D2E] font-semibold text-xs transition">
+                        Telepon
                     </a>
                     <a href="<?= build_portal_wa_url($santri_data['nama_lengkap'], $santri_data['nis'], $santri_data['kamar_asrama'], $antrean_aktif['keluhan_utama'], $antrean_aktif['tingkat_prioritas'], $antrean_aktif['skor_saw_akhir'], $antrean_aktif['status_antrean']); ?>" 
                        target="_blank" 
-                       class="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-[#25D366] hover:bg-[#128C7E] text-white font-extrabold text-xs transition shadow-xs flex items-center justify-center gap-2">
-                        <span>Telepon Otomatis ke WA</span>
+                       class="flex-1 sm:flex-none px-4 py-2 rounded-lg bg-[#16845B] hover:bg-[#0B3D2E] text-white font-semibold text-xs transition flex items-center justify-center gap-2">
+                        <span>WhatsApp Nakes</span>
                     </a>
                 </div>
             </div>

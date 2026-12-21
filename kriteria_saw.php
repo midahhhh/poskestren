@@ -221,8 +221,8 @@ while ($s = $res_sub->fetch_assoc()) {
 </div>
 
 <!-- MODAL TAMBAH SUB-KRITERIA -->
-<div id="modalTambahSub" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="card max-w-md w-full p-6 shadow-2xl relative max-h-[92vh] overflow-y-auto">
+<div id="modalTambahSub" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+    <div class="card max-w-md w-full p-5 shadow-lg relative max-h-[92vh] overflow-y-auto">
         <div class="flex items-center justify-between pb-3 border-b border-[#DCE7E0] mb-4">
             <h3 class="font-extrabold text-[#0B3D2E] text-base">Tambah Skala Sub-Kriteria</h3>
             <button type="button" onclick="document.getElementById('modalTambahSub').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
