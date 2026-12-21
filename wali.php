@@ -502,44 +502,6 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
         </div>
     </header>
 
-    <!-- BANNER STATUS MEDIS (SAKIT / SUDAH SEMBUH) -->
-    <?php if (!empty($daftar_ananda_sakit)): ?>
-    <div class="bg-red-50 border-b border-red-200 text-red-900">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                <div class="flex items-center gap-2">
-                    <svg class="w-4 h-4 text-emergency-red shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
-                    <span>
-                        <strong class="font-bold">Status: Sedang Sakit</strong> &mdash;
-                        Terdapat <strong><?= count($daftar_ananda_sakit); ?> ananda</strong> dalam penanganan medis Poskestren Al-Bahjah.
-                    </span>
-                </div>
-                <a href="#status-klinis" class="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-emergency-red hover:bg-red-700 text-white font-semibold text-[11px] transition w-fit">
-                    <span>Lihat Kondisi</span>
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                </a>
-            </div>
-        </div>
-    </div>
-    <?php elseif ($santri_data && $kunjungan_terakhir && $kunjungan_terakhir['status_antrean'] === 'selesai'): ?>
-    <div class="bg-emerald-50 border-b border-emerald-200 text-deep-green">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                <div class="flex items-center gap-2">
-                    <svg class="w-4 h-4 text-primary-green shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    <span>
-                        <strong class="font-bold">Status: Sudah Sembuh</strong> &mdash;
-                        Ananda <strong><?= htmlspecialchars($santri_data['nama_lengkap']); ?></strong> dinyatakan pulih oleh <?= htmlspecialchars($kunjungan_terakhir['dokter_pemeriksa'] ?: 'Dokter Poskestren'); ?>.
-                    </span>
-                </div>
-                <a href="#ananda" class="text-primary-green hover:underline font-semibold whitespace-nowrap">
-                    Lihat Ringkasan &rarr;
-                </a>
-            </div>
-        </div>
-    </div>
-    <?php endif; ?>
-
     <!-- Flash message -->
     <?php 
     $flash_sukses = get_flash('success');
