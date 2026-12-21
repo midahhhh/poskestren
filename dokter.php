@@ -565,28 +565,29 @@ $res_diagnosa = $conn->query(
                 <div class="p-3 bg-blue-50 border border-blue-100 rounded-xl text-xs text-blue-900 min-h-[60px]">
                     <?= nl2br(htmlspecialchars($ri['catatan_perkembangan'] ?? '-')); ?>
                 </div>
-                <!-- Update catatan -->
-                <form method="POST" action="dokter.php#rawat-inap" class="space-y-2">
-                    <input type="hidden" name="action" value="update_catatan">
-                    <input type="hidden" name="rawat_inap_id" value="<?= $ri['ri_id']; ?>">
-                    <textarea name="catatan" rows="2" placeholder="Tambah catatan perkembangan..."
-                              class="w-full text-xs px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-none focus:border-[#16845B] resize-none"></textarea>
-                    <div class="flex gap-2">
-                        <button type="submit"
-                                class="flex-1 text-xs font-semibold text-white bg-[#16845B] hover:bg-[#0B3D2E] px-3 py-2 rounded-lg transition">
-                            Simpan Catatan
-                        </button>
-                        <form method="POST" action="dokter.php#rawat-inap" class="inline">
-                            <input type="hidden" name="action" value="selesai_rawat">
-                            <input type="hidden" name="kunjungan_id" value="<?= $ri['kunjungan_id']; ?>">
+                    <!-- Tabular actions without nested form -->
+                    <form method="POST" action="dokter.php#rawat-inap" class="space-y-2">
+                        <input type="hidden" name="action" value="update_catatan">
+                        <input type="hidden" name="rawat_inap_id" value="<?= (int)$ri['ri_id']; ?>">
+                        <textarea name="catatan" rows="2" placeholder="Tambah catatan perkembangan..."
+                                  class="w-full text-xs px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-none focus:border-[#16845B] resize-none"></textarea>
+                        <div class="flex gap-2">
                             <button type="submit"
-                                    onclick="return confirm('Tandai pasien <?= addslashes($ri['nama_lengkap']); ?> sudah selesai rawat inap?')"
-                                    class="text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-2 rounded-lg transition whitespace-nowrap">
-                                ✓ Selesai Rawat
+                                    class="flex-1 text-xs font-semibold text-white bg-[#16845B] hover:bg-[#0B3D2E] px-3 py-2 rounded-lg transition">
+                                Simpan Catatan
                             </button>
-                        </form>
-                    </div>
-                </form>
+                            <button type="submit"
+                                    form="form-selesai-rawat-<?= (int)$ri['kunjungan_id']; ?>"
+                                    onclick="return confirm('Tandai pasien <?= htmlspecialchars(addslashes($ri['nama_lengkap'])); ?> sudah selesai rawat inap?')"
+                                    class="text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-2 rounded-lg transition whitespace-nowrap">
+                                Selesai Rawat
+                            </button>
+                        </div>
+                    </form>
+                    <form id="form-selesai-rawat-<?= (int)$ri['kunjungan_id']; ?>" method="POST" action="dokter.php#rawat-inap" class="hidden">
+                        <input type="hidden" name="action" value="selesai_rawat">
+                        <input type="hidden" name="kunjungan_id" value="<?= (int)$ri['kunjungan_id']; ?>">
+                    </form>
             </div>
 
         </div>
@@ -629,10 +630,10 @@ $res_diagnosa = $conn->query(
                     </td>
                     <td class="px-4 py-3 font-mono whitespace-nowrap">
                         <?php if ($rv['suhu_tubuh']): ?>
-                        <span class="<?= $rv['suhu_tubuh'] >= 39 ? 'text-red-600 font-bold' : 'text-gray-600'; ?>">🌡<?= number_format($rv['suhu_tubuh'],1); ?>°C</span>
+                        <span class="<?= $rv['suhu_tubuh'] >= 39 ? 'text-red-600 font-bold' : 'text-gray-600'; ?>"><?= number_format((float)$rv['suhu_tubuh'],1); ?>°C</span>
                         <?php endif; ?>
                         <?php if ($rv['saturasi_oksigen']): ?>
-                        <span class="ml-1 <?= $rv['saturasi_oksigen'] < 95 ? 'text-red-600 font-bold' : 'text-gray-600'; ?>">💓<?= $rv['saturasi_oksigen']; ?>%</span>
+                        <span class="ml-1.5 <?= $rv['saturasi_oksigen'] < 95 ? 'text-red-600 font-bold' : 'text-gray-600'; ?>">SpO2 <?= (int)$rv['saturasi_oksigen']; ?>%</span>
                         <?php endif; ?>
                         <?php if (!$rv['suhu_tubuh'] && !$rv['saturasi_oksigen']): ?><span class="text-gray-400">—</span><?php endif; ?>
                     </td>

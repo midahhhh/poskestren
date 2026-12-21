@@ -188,7 +188,7 @@ $res_santri = $conn->query($sql);
                             <span class="px-1.5 py-0.5 rounded text-[10px] font-bold <?= $s['jenis_kelamin'] === 'L' ? 'bg-blue-100 text-blue-800' : 'bg-pink-100 text-pink-800'; ?>">
                                 <?= $s['jenis_kelamin'] === 'L' ? 'Ikhwan (L)' : 'Akhwat (P)'; ?>
                             </span>
-                            <span class="text-[10px] text-[#64756D]">Lahir: <?= date('d/m/Y', strtotime($s['tanggal_lahir'])); ?></span>
+                            <span class="text-[10px] text-[#64756D]">Lahir: <?= !empty($s['tanggal_lahir']) ? date('d/m/Y', strtotime($s['tanggal_lahir'])) : '-'; ?></span>
                         </div>
                     </td>
                     <td class="py-3.5 px-4">

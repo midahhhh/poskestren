@@ -262,9 +262,9 @@ $hampir_exp    = $conn->query("SELECT COUNT(*) c FROM obat WHERE exp_date<=DATE_
                         $st_bg  = $st==='selesai'?'#f0fdf4':($st==='diproses'?'#eff6ff':'#fffbeb');
                         $st_bd  = $st==='selesai'?'#bbf7d0':($st==='diproses'?'#bfdbfe':'#fde68a');
                         $st_cl  = $st==='selesai'?'#15803d':($st==='diproses'?'#1d4ed8':'#92400e');
-                        $st_lbl = $st==='selesai'?'✓ Diserahkan':($st==='diproses'?'⚙ Sedang Disiapkan':'⏳ Menunggu');
+                        $st_lbl = $st==='selesai'?'Diserahkan':($st==='diproses'?'Sedang Disiapkan':'Menunggu');
                     ?>
-                    <div style="border:1px solid #d8e6de;border-radius:12px;overflow:hidden;<?=$st==='selesai'?'opacity:.75':'';?>">
+                    <div class="border border-[#d8e6de] rounded-xl overflow-hidden <?= $st==='selesai'?'opacity-75':''; ?>">
                         <!-- Header resep -->
                         <div style="background:<?=$st_bg?>;border-bottom:1px solid <?=$st_bd?>;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
                             <div style="display:flex;align-items:center;gap:12px;">
@@ -297,29 +297,29 @@ $hampir_exp    = $conn->query("SELECT COUNT(*) c FROM obat WHERE exp_date<=DATE_
                                 <?php endwhile; ?>
                             </div>
                             <?php if (!empty($r['catatan_resep'])): ?>
-                            <div style="margin-top:10px;font-size:11px;color:#64756D;font-style:italic;">📝 "<?=htmlspecialchars($r['catatan_resep'])?>"</div>
+                            <div class="mt-2.5 text-[11px] text-[#64756D] italic">Catatan: "<?=htmlspecialchars($r['catatan_resep'])?>"</div>
                             <?php endif; ?>
                         </div>
 
                         <!-- Aksi -->
                         <?php if ($st !== 'selesai'): ?>
-                        <div style="padding:12px 16px;border-top:1px solid #e8f0eb;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:#f8faf9;">
-                            <div style="font-size:11px;color:#64756D;">Verifikasi stok fisik sebelum penyerahan.</div>
-                            <div style="display:flex;gap:8px;">
+                        <div class="px-4 py-3 border-t border-[#DCE7E0] bg-[#f8faf9] flex items-center justify-between flex-wrap gap-2">
+                            <div class="text-[11px] text-[#64756D]">Verifikasi stok fisik sebelum penyerahan.</div>
+                            <div class="flex gap-2">
                                 <?php if ($st==='menunggu_proses'): ?>
-                                <a href="farmasi.php?proses_resep_id=<?=$r['id']?>" class="btn" style="background:#1d4ed8;color:#fff;font-size:12px;padding:7px 14px;">
+                                <a href="farmasi.php?proses_resep_id=<?=$r['id']?>" class="px-3.5 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition">
                                     <i data-lucide="settings" style="width:13px;height:13px;"></i> Siapkan
                                 </a>
                                 <?php endif; ?>
-                                <button onclick="serahkan(<?=$r['id']?>, '<?=addslashes($r['nama_lengkap'])?>')"
-                                        class="btn btn-green" style="font-size:12px;padding:7px 14px;">
+                                <button onclick="serahkan(<?=$r['id']?>, '<?=htmlspecialchars(addslashes($r['nama_lengkap']))?>')"
+                                        class="btn-green" style="font-size:12px;padding:7px 14px;">
                                     <i data-lucide="check" style="width:13px;height:13px;"></i> Serahkan ke Pasien
                                 </button>
                             </div>
                         </div>
                         <?php else: ?>
-                        <div style="padding:10px 16px;border-top:1px solid #d1fae5;font-size:11px;color:#15803d;background:#f0fdf4;">
-                            ✓ Diserahkan oleh <?=htmlspecialchars($r['nama_apoteker']??'Apoteker')?>
+                        <div class="px-4 py-2.5 border-t border-emerald-200 text-[11px] text-emerald-700 bg-emerald-50">
+                            Diserahkan oleh <?=htmlspecialchars($r['nama_apoteker']??'Apoteker')?>
                         </div>
                         <?php endif; ?>
                     </div>
@@ -340,65 +340,65 @@ $hampir_exp    = $conn->query("SELECT COUNT(*) c FROM obat WHERE exp_date<=DATE_
                     </button>
                 </div>
                 <div style="overflow-x:auto;">
-                    <table style="width:100%;border-collapse:collapse;">
+                    <table class="tbl">
                         <thead>
-                            <tr style="background:#f8faf9;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#64756D;border-bottom:1px solid #d8e6de;">
-                                <th style="padding:10px 16px;text-align:left;">Kode & Nama</th>
-                                <th style="padding:10px 16px;text-align:left;">Kategori</th>
-                                <th style="padding:10px 16px;text-align:left;">Satuan</th>
-                                <th style="padding:10px 16px;text-align:center;">Stok</th>
-                                <th style="padding:10px 16px;text-align:center;">Min</th>
-                                <th style="padding:10px 16px;text-align:left;">Expired</th>
-                                <th style="padding:10px 16px;text-align:right;" class="no-print">Aksi</th>
+                            <tr>
+                                <th>Kode &amp; Nama</th>
+                                <th>Kategori</th>
+                                <th>Satuan</th>
+                                <th class="text-center">Stok</th>
+                                <th class="text-center">Min</th>
+                                <th>Expired</th>
+                                <th class="text-right no-print">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if ($res_obat) while ($ob=$res_obat->fetch_assoc()):
                                 $kritis = $ob['stok_sekarang'] <= $ob['stok_minimal'];
-                                $exp60  = strtotime($ob['exp_date']) <= strtotime('+60 days');
-                                $row_bg = $kritis ? '#fef2f2' : '#fff';
+                                $exp_ts = !empty($ob['exp_date']) ? strtotime($ob['exp_date']) : false;
+                                $exp60  = $exp_ts !== false && $exp_ts <= strtotime('+60 days');
                             ?>
-                            <tr style="border-bottom:1px solid #e8f0eb;background:<?=$row_bg?>;" onmouseover="this.style.background='#f8faf9'" onmouseout="this.style.background='<?=$row_bg?>'">
-                                <td style="padding:12px 16px;">
-                                    <div style="font-weight:600;font-size:13px;color:#0B3D2E;"><?=htmlspecialchars($ob['nama_obat'])?></div>
-                                    <div style="font-family:monospace;font-size:10px;color:#64756D;"><?=$ob['kode_obat']?></div>
+                            <tr class="<?= $kritis ? 'bg-red-50/40' : ''; ?>">
+                                <td>
+                                    <div class="font-semibold text-[13px] text-[#0B3D2E]"><?=htmlspecialchars($ob['nama_obat'])?></div>
+                                    <div class="font-mono text-[10px] text-[#64756D]"><?=htmlspecialchars($ob['kode_obat'])?></div>
                                     <?php if (!empty($ob['keterangan'])): ?>
-                                    <div style="margin-top:4px;padding:3px 8px;border-radius:6px;background:#fffbeb;border:1px solid #fde68a;font-size:10px;color:#92400e;max-width:260px;">
+                                    <div class="mt-1 px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] text-amber-800 max-w-[260px]">
                                         <strong>Catatan Apoteker:</strong> <?=htmlspecialchars($ob['keterangan'])?>
                                     </div>
                                     <?php endif; ?>
                                 </td>
-                                <td style="padding:12px 16px;font-size:12px;color:#64756D;"><?=htmlspecialchars($ob['nama_kategori']??'-')?></td>
-                                <td style="padding:12px 16px;font-size:12px;"><?=$ob['satuan']?></td>
-                                <td style="padding:12px 16px;text-align:center;">
-                                    <span style="padding:3px 12px;border-radius:999px;font-size:12px;font-weight:700;background:<?=$kritis?'#fef2f2':'#f0fdf4'?>;color:<?=$kritis?'#D64545':'#16845B'?>;border:1px solid <?=$kritis?'#fecaca':'#bbf7d0'?>;"><?=$ob['stok_sekarang']?></span>
+                                <td class="text-xs text-[#64756D]"><?=htmlspecialchars($ob['nama_kategori']??'-')?></td>
+                                <td class="text-xs"><?=htmlspecialchars($ob['satuan'])?></td>
+                                <td class="text-center">
+                                    <span class="px-2.5 py-0.5 rounded text-xs font-bold border <?= $kritis ? 'bg-red-50 text-[#D64545] border-red-200' : 'bg-emerald-50 text-[#16845B] border-emerald-200'; ?>"><?=(int)$ob['stok_sekarang']?></span>
                                 </td>
-                                <td style="padding:12px 16px;text-align:center;font-size:12px;font-weight:600;color:#64756D;"><?=$ob['stok_minimal']?></td>
-                                <td style="padding:12px 16px;">
-                                    <div style="font-size:12px;font-weight:600;color:<?=$exp60?'#D64545':'#182923'?>;"><?=date('d/m/Y',strtotime($ob['exp_date']))?></div>
-                                    <?php if ($exp60): ?><div style="font-size:10px;color:#D64545;font-weight:600;">⚠ Mendekati ED!</div><?php endif; ?>
+                                <td class="text-center text-xs font-semibold text-[#64756D]"><?=(int)$ob['stok_minimal']?></td>
+                                <td>
+                                    <div class="text-xs font-semibold <?= $exp60 ? 'text-[#D64545]' : 'text-[#182923]'; ?>"><?=$exp_ts ? date('d/m/Y',$exp_ts) : '-'?></div>
+                                    <?php if ($exp60): ?><div class="text-[10px] text-[#D64545] font-semibold">Mendekati ED</div><?php endif; ?>
                                 </td>
-                                <td style="padding:12px 16px;text-align:right;" class="no-print">
-                                    <div style="display:inline-flex;gap:6px;align-items:center;">
+                                <td class="text-right no-print">
+                                    <div class="inline-flex gap-1.5 items-center">
                                         <button type="button" 
-                                                data-id="<?=$ob['id']?>" 
+                                                data-id="<?=(int)$ob['id']?>" 
                                                 data-nama="<?=htmlspecialchars($ob['nama_obat'], ENT_QUOTES, 'UTF-8')?>" 
                                                 data-satuan="<?=htmlspecialchars($ob['satuan'], ENT_QUOTES, 'UTF-8')?>" 
                                                 onclick="bukaRestock(this.dataset.id, this.dataset.nama, this.dataset.satuan)"
-                                                class="btn btn-dark" style="font-size:11px;padding:5px 10px;">
+                                                class="px-2.5 py-1 rounded-lg bg-[#0B3D2E] hover:bg-[#16845B] text-white text-[11px] font-semibold transition">
                                             + Restock
                                         </button>
                                         <button type="button" 
                                                 data-obat='<?=htmlspecialchars(json_encode($ob, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8')?>' 
                                                 onclick="bukaEditObat(JSON.parse(this.dataset.obat))"
-                                                class="btn" style="font-size:11px;padding:5px 10px;background:#f0fdf4;color:#16845B;border:1px solid #bbf7d0;">
+                                                class="px-2.5 py-1 rounded-lg bg-emerald-50 text-[#16845B] border border-emerald-200 hover:bg-emerald-100 text-[11px] font-semibold transition">
                                             Edit
                                         </button>
                                         <button type="button" 
-                                                data-id="<?=$ob['id']?>" 
+                                                data-id="<?=(int)$ob['id']?>" 
                                                 data-nama="<?=htmlspecialchars($ob['nama_obat'], ENT_QUOTES, 'UTF-8')?>" 
                                                 onclick="hapusObat(this.dataset.id, this.dataset.nama)"
-                                                class="btn" style="font-size:11px;padding:5px 10px;background:#fef2f2;color:#D64545;border:1px solid #fecaca;">
+                                                class="px-2.5 py-1 rounded-lg bg-red-50 text-[#D64545] border border-red-200 hover:bg-red-100 text-[11px] font-semibold transition">
                                             Hapus
                                         </button>
                                     </div>
@@ -418,34 +418,34 @@ $hampir_exp    = $conn->query("SELECT COUNT(*) c FROM obat WHERE exp_date<=DATE_
                     <div style="font-size:12px;color:#64756D;margin-top:2px;">Riwayat semua perubahan stok masuk & keluar (20 terkini).</div>
                 </div>
                 <div style="overflow-x:auto;">
-                    <table style="width:100%;border-collapse:collapse;">
+                    <table class="tbl">
                         <thead>
-                            <tr style="background:#f8faf9;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#64756D;border-bottom:1px solid #d8e6de;">
-                                <th style="padding:10px 16px;text-align:left;">Waktu</th>
-                                <th style="padding:10px 16px;text-align:left;">Nama Obat</th>
-                                <th style="padding:10px 16px;text-align:center;">Jenis</th>
-                                <th style="padding:10px 16px;text-align:center;">Jumlah</th>
-                                <th style="padding:10px 16px;text-align:left;">Keterangan</th>
-                                <th style="padding:10px 16px;text-align:right;">Petugas</th>
+                            <tr>
+                                <th>Waktu</th>
+                                <th>Nama Obat</th>
+                                <th class="text-center">Jenis</th>
+                                <th class="text-center">Jumlah</th>
+                                <th>Keterangan</th>
+                                <th class="text-right">Petugas</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if (!$res_mutasi || $res_mutasi->num_rows===0): ?>
-                            <tr><td colspan="6" style="padding:32px;text-align:center;color:#9ca3af;font-size:13px;">Belum ada data mutasi.</td></tr>
+                            <tr><td colspan="6" class="py-8 text-center text-[#64756D] text-xs">Belum ada data mutasi.</td></tr>
                             <?php else: while ($m=$res_mutasi->fetch_assoc()):
                                 $masuk = $m['jenis_mutasi']==='masuk';
                             ?>
-                            <tr style="border-bottom:1px solid #e8f0eb;" onmouseover="this.style.background='#f8faf9'" onmouseout="this.style.background=''">
-                                <td style="padding:11px 16px;font-size:12px;font-family:monospace;color:#64756D;"><?=tgl_indo($m['created_at'],true)?></td>
-                                <td style="padding:11px 16px;font-size:13px;font-weight:600;color:#0B3D2E;"><?=htmlspecialchars($m['nama_obat'])?></td>
-                                <td style="padding:11px 16px;text-align:center;">
-                                    <span style="padding:3px 10px;border-radius:999px;font-size:10px;font-weight:700;text-transform:uppercase;background:<?=$masuk?'#f0fdf4':'#fef2f2'?>;color:<?=$masuk?'#16845B':'#D64545'?>;border:1px solid <?=$masuk?'#bbf7d0':'#fecaca'?>;"><?=$m['jenis_mutasi']?></span>
+                            <tr>
+                                <td class="text-xs font-mono text-[#64756D]"><?=tgl_indo($m['created_at'],true)?></td>
+                                <td class="text-[13px] font-semibold text-[#0B3D2E]"><?=htmlspecialchars($m['nama_obat'])?></td>
+                                <td class="text-center">
+                                    <span class="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase border <?= $masuk ? 'bg-emerald-50 text-[#16845B] border-emerald-200' : 'bg-red-50 text-[#D64545] border-red-200'; ?>"><?=$m['jenis_mutasi']?></span>
                                 </td>
-                                <td style="padding:11px 16px;text-align:center;font-size:13px;font-weight:700;color:<?=$masuk?'#16845B':'#D64545'?>;">
-                                    <?=$masuk?'+':'-'?><?=$m['jumlah']?> <?=$m['satuan']?>
+                                <td class="text-center text-[13px] font-bold <?= $masuk ? 'text-[#16845B]' : 'text-[#D64545]'; ?>">
+                                    <?=$masuk?'+':'-'?><?=$m['jumlah']?> <?=htmlspecialchars($m['satuan'])?>
                                 </td>
-                                <td style="padding:11px 16px;font-size:12px;color:#64756D;"><?=htmlspecialchars($m['keterangan'])?></td>
-                                <td style="padding:11px 16px;font-size:12px;text-align:right;color:#182923;"><?=htmlspecialchars($m['nama_user']??'Sistem')?></td>
+                                <td class="text-xs text-[#64756D]"><?=htmlspecialchars($m['keterangan'])?></td>
+                                <td class="text-xs text-right text-[#182923]"><?=htmlspecialchars($m['nama_user']??'Sistem')?></td>
                             </tr>
                             <?php endwhile; endif; ?>
                         </tbody>

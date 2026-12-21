@@ -90,28 +90,28 @@ while ($u = $res_users->fetch_assoc()) {
 
 // Konfigurasi posisi
 $posisi_config = [
-    'dokter'  => ['label'=>'Dokter Jaga',   'icon'=>'🩺', 'color'=>'#16845B', 'bg'=>'#f0fdf4', 'border'=>'#bbf7d0', 'list'=>$dokter_list],
-    'perawat' => ['label'=>'Perawat Triase', 'icon'=>'💉', 'color'=>'#1d4ed8', 'bg'=>'#eff6ff', 'border'=>'#bfdbfe', 'list'=>$perawat_list],
-    'farmasi' => ['label'=>'Apoteker Jaga',  'icon'=>'💊', 'color'=>'#7c3aed', 'bg'=>'#f5f3ff', 'border'=>'#ddd6fe', 'list'=>$farmasi_list],
+    'dokter'  => ['label'=>'Dokter Jaga',   'badge'=>'bg-emerald-50 text-[#16845B] border-emerald-200', 'btn'=>'bg-[#16845B] hover:bg-[#0B3D2E]', 'border'=>'border-t-[#16845B]', 'list'=>$dokter_list],
+    'perawat' => ['label'=>'Perawat Triase', 'badge'=>'bg-blue-50 text-blue-700 border-blue-200',         'btn'=>'bg-blue-700 hover:bg-blue-800',   'border'=>'border-t-blue-600',   'list'=>$perawat_list],
+    'farmasi' => ['label'=>'Apoteker Jaga',  'badge'=>'bg-purple-50 text-purple-700 border-purple-200',   'btn'=>'bg-purple-700 hover:bg-purple-800','border'=>'border-t-purple-600', 'list'=>$farmasi_list],
 ];
 ?>
 
 <!-- Flash messages -->
 <?php if (!empty($flash_ok)): ?>
 <div class="mb-5 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center justify-between">
-    <span>✓ <?= htmlspecialchars($flash_ok); ?></span>
-    <button onclick="this.parentElement.remove()" class="text-emerald-600 font-bold ml-3">×</button>
+    <span><?= htmlspecialchars($flash_ok); ?></span>
+    <button onclick="this.parentElement.remove()" class="text-emerald-600 font-bold ml-3">&times;</button>
 </div>
 <?php endif; ?>
 <?php if (!empty($flash_err)): ?>
 <div class="mb-5 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm flex items-center justify-between">
-    <span>⚠ <?= htmlspecialchars($flash_err); ?></span>
-    <button onclick="this.parentElement.remove()" class="text-red-600 font-bold ml-3">×</button>
+    <span><?= htmlspecialchars($flash_err); ?></span>
+    <button onclick="this.parentElement.remove()" class="text-red-600 font-bold ml-3">&times;</button>
 </div>
 <?php endif; ?>
 
 <!-- Header info -->
-<div class="flex items-center justify-between mb-6">
+<div class="flex items-center justify-between mb-6 flex-wrap gap-2">
     <div>
         <p class="text-sm text-gray-500 mt-0.5">
             Shift aktif saat ini &mdash;
@@ -120,14 +120,14 @@ $posisi_config = [
         </p>
     </div>
     <?php if ($user_role === 'admin'): ?>
-    <span class="text-xs font-semibold px-3 py-1.5 rounded-full bg-purple-100 text-purple-700 border border-purple-200">
-        ✏ Mode Admin — Bisa Edit Shift
+    <span class="text-xs font-semibold px-3 py-1 rounded-lg bg-purple-100 text-purple-700 border border-purple-200">
+        Mode Admin — Kelola Shift
     </span>
     <?php endif; ?>
 </div>
 
-<!-- ── PAPAN NAMA SHIFT (3 kartu besar) ────────────────────── -->
-<div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+<!-- ── PAPAN NAMA SHIFT (3 kartu bersih) ────────────────────── -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-7">
     <?php foreach ($posisi_config as $posisi => $cfg):
         $data = $shift[$posisi] ?? null;
         $nama_jaga   = $data['nama']    ?? '(Belum diatur)';
@@ -135,23 +135,22 @@ $posisi_config = [
         $diubah_oleh  = $data['diubah_oleh'] ?? null;
         $diubah_saat  = $data['updated_at']  ?? null;
     ?>
-    <div style="background:<?= $cfg['bg']; ?>; border:2px solid <?= $cfg['border']; ?>; border-radius:16px; padding:24px; display:flex; flex-direction:column; gap:12px;">
+    <div class="card p-5 border-t-4 <?= $cfg['border']; ?> flex flex-col gap-3">
 
         <!-- Badge posisi -->
         <div class="flex items-center justify-between">
-            <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:<?= $cfg['color']; ?>;">
+            <span class="px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider border <?= $cfg['badge']; ?>">
                 <?= $cfg['label']; ?>
             </span>
-            <span style="font-size:24px;"><?= $cfg['icon']; ?></span>
         </div>
 
         <!-- Nama petugas -->
         <div>
-            <div style="font-size:20px;font-weight:700;color:#0B3D2E;line-height:1.3;">
+            <div class="text-lg font-bold text-[#0B3D2E] leading-snug">
                 <?= htmlspecialchars($nama_jaga); ?>
             </div>
             <?php if (!empty($catatan_jaga)): ?>
-            <div style="font-size:12px;color:#64756D;margin-top:4px;">
+            <div class="text-xs text-[#64756D] mt-1">
                 <?= htmlspecialchars($catatan_jaga); ?>
             </div>
             <?php endif; ?>
@@ -159,18 +158,17 @@ $posisi_config = [
 
         <!-- Info update -->
         <?php if ($diubah_oleh && $diubah_saat): ?>
-        <div style="font-size:11px;color:#9ca3af;border-top:1px solid <?= $cfg['border']; ?>;padding-top:10px;">
-            Diperbarui oleh <strong><?= htmlspecialchars($diubah_oleh); ?></strong><br>
+        <div class="text-[11px] text-[#64756D] border-t border-[#DCE7E0] pt-2.5">
+            Diperbarui oleh <strong class="text-[#182923]"><?= htmlspecialchars($diubah_oleh); ?></strong><br>
             <?= tgl_indo($diubah_saat, true); ?>
         </div>
         <?php endif; ?>
 
         <!-- Tombol edit (hanya admin) -->
         <?php if ($user_role === 'admin'): ?>
-        <button onclick="bukaEdit('<?= $posisi; ?>', '<?= addslashes($nama_jaga); ?>', '<?= addslashes($catatan_jaga); ?>', '<?= $cfg['label']; ?>')"
-                style="margin-top:auto;padding:9px 0;background:<?= $cfg['color']; ?>;color:#fff;border:none;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer;transition:opacity .15s;width:100%;"
-                onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
-            ✏ Ganti Petugas Shift
+        <button type="button" onclick="bukaEdit('<?= $posisi; ?>', '<?= htmlspecialchars(addslashes($nama_jaga)); ?>', '<?= htmlspecialchars(addslashes($catatan_jaga)); ?>', '<?= $cfg['label']; ?>')"
+                class="mt-auto py-2 px-3 rounded-lg text-white text-xs font-semibold transition w-full <?= $cfg['btn']; ?>">
+            Ganti Petugas Shift
         </button>
         <?php endif; ?>
     </div>
@@ -225,9 +223,9 @@ $posisi_config = [
                     <td class="px-5 py-3.5 font-mono text-xs text-gray-500"><?= htmlspecialchars($u['no_hp'] ?: '-'); ?></td>
                     <td class="px-5 py-3.5 text-center">
                         <?php if ($u['is_active']): ?>
-                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">● Aktif</span>
+                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-700">Aktif</span>
                         <?php else: ?>
-                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500">○ Nonaktif</span>
+                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded bg-gray-100 text-gray-500">Nonaktif</span>
                         <?php endif; ?>
                     </td>
                 </tr>
@@ -239,35 +237,32 @@ $posisi_config = [
 
 <!-- ── MODAL EDIT SHIFT (hanya admin) ───────────────────────── -->
 <?php if ($user_role === 'admin'): ?>
-<div id="modal-shift" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);align-items:center;justify-content:center;padding:16px;">
-    <div style="background:#fff;border:1px solid #d8e6de;border-radius:16px;padding:28px;width:100%;max-width:460px;max-height:92vh;overflow-y:auto;font-family:'Inter',sans-serif;">
+<div id="modal-shift" class="fixed inset-0 z-50 bg-black/50 items-center justify-center p-4" style="display:none;">
+    <div class="card w-full max-w-md p-6 max-h-[92vh] overflow-y-auto">
 
         <!-- Header modal -->
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid #d8e6de;">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-[#DCE7E0]">
             <div>
-                <div id="modal-title" style="font-weight:700;font-size:15px;color:#0B3D2E;">Ganti Petugas Shift</div>
-                <div style="font-size:12px;color:#64756D;margin-top:2px;">Masukkan nama petugas yang bertugas shift ini.</div>
+                <div id="modal-title" class="font-bold text-sm text-[#0B3D2E]">Ganti Petugas Shift</div>
+                <div class="text-xs text-[#64756D] mt-0.5">Masukkan nama petugas yang bertugas shift ini.</div>
             </div>
-            <button onclick="tutupModal()" style="background:none;border:none;cursor:pointer;font-size:22px;color:#9ca3af;line-height:1;">&times;</button>
+            <button type="button" onclick="tutupModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold leading-none">&times;</button>
         </div>
 
-        <form method="POST" action="nakes.php" style="display:flex;flex-direction:column;gap:16px;">
+        <form method="POST" action="nakes.php" class="space-y-4">
             <input type="hidden" name="action" value="update_shift">
             <input type="hidden" name="posisi" id="modal-posisi">
 
             <div>
-                <label style="display:block;font-size:12px;font-weight:600;color:#182923;margin-bottom:6px;">Nama Petugas Jaga</label>
+                <label class="block text-xs font-semibold text-[#182923] mb-1.5">Nama Petugas Jaga</label>
                 <!-- Input manual -->
                 <input type="text" name="nama" id="modal-nama" required
                        placeholder="Ketik nama lengkap beserta gelar..."
-                       style="width:100%;padding:10px 14px;border:1px solid #d1ddd7;border-radius:8px;font-size:13px;background:#f8faf9;outline:none;font-family:'Inter',sans-serif;"
-                       onfocus="this.style.borderColor='#16845B';this.style.background='#fff'"
-                       onblur="this.style.borderColor='#d1ddd7';this.style.background='#f8faf9'">
+                       class="input-field">
                 <!-- Atau pilih dari akun terdaftar -->
-                <div id="dropdown-container" style="margin-top:8px;">
-                    <label style="display:block;font-size:11px;color:#64756D;margin-bottom:4px;">— atau pilih dari akun terdaftar —</label>
-                    <select id="modal-dropdown" onchange="pilihDariDropdown(this.value)"
-                            style="width:100%;padding:9px 13px;border:1px solid #d1ddd7;border-radius:8px;font-size:13px;background:#f8faf9;outline:none;font-family:'Inter',sans-serif;">
+                <div id="dropdown-container" class="mt-2">
+                    <label class="block text-[11px] text-[#64756D] mb-1">Atau pilih dari akun terdaftar:</label>
+                    <select id="modal-dropdown" onchange="pilihDariDropdown(this.value)" class="input-field">
                         <option value="">Pilih nama dari sistem...</option>
                     </select>
                 </div>
@@ -278,23 +273,18 @@ $posisi_config = [
             </div>
 
             <div>
-                <label style="display:block;font-size:12px;font-weight:600;color:#182923;margin-bottom:6px;">Keterangan / Jabatan</label>
+                <label class="block text-xs font-semibold text-[#182923] mb-1.5">Keterangan / Jabatan</label>
                 <input type="text" name="catatan" id="modal-catatan"
                        placeholder="Contoh: Dokter Penanggung Jawab, Shift Pagi..."
-                       style="width:100%;padding:10px 14px;border:1px solid #d1ddd7;border-radius:8px;font-size:13px;background:#f8faf9;outline:none;font-family:'Inter',sans-serif;"
-                       onfocus="this.style.borderColor='#16845B';this.style.background='#fff'"
-                       onblur="this.style.borderColor='#d1ddd7';this.style.background='#f8faf9'">
+                       class="input-field">
             </div>
 
-            <div style="display:flex;justify-content:flex-end;gap:10px;padding-top:4px;">
-                <button type="button" onclick="tutupModal()"
-                        style="padding:9px 18px;background:#fff;border:1px solid #d1ddd7;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;color:#182923;">
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="tutupModal()" class="btn-outline">
                     Batal
                 </button>
-                <button type="submit"
-                        style="padding:9px 20px;background:#16845B;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s;"
-                        onmouseover="this.style.background='#0B3D2E'" onmouseout="this.style.background='#16845B'">
-                    💾 Simpan Perubahan
+                <button type="submit" class="btn-green">
+                    Simpan Perubahan
                 </button>
             </div>
         </form>

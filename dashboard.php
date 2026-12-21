@@ -430,7 +430,7 @@ $res_obat = $conn->query(
                     <div class="flex items-center justify-between">
                         <div>
                             <div class="text-xs font-semibold text-gray-800"><?= htmlspecialchars($ob['nama_obat']); ?></div>
-                            <div class="text-[10px] text-gray-400">Exp: <?= date('d M Y', strtotime($ob['exp_date'])); ?></div>
+                            <div class="text-[10px] text-gray-400">Exp: <?= !empty($ob['exp_date']) ? date('d M Y', strtotime($ob['exp_date'])) : '-'; ?></div>
                         </div>
                         <span class="text-xs font-bold px-2 py-0.5 rounded
                             <?= $kritis ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'; ?>">
@@ -719,7 +719,7 @@ function htmlEsc(str) {
     return d.innerHTML;
 }
 function cssEsc(str) {
-    return (str || '').replace(/'/g, "\\'").replace(/\\/g, '\\\\');
+    return (str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
 
 // Auto-refresh setiap 8 detik

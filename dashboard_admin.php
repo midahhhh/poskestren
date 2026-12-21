@@ -1,5 +1,7 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 // PROTEKSI KETAT: Hanya role 'admin' yang boleh masuk
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
@@ -281,10 +283,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <div class="pt-4 border-t border-white/10 space-y-3">
             <div class="p-3 bg-white/5 rounded-xl border border-white/10 text-xs">
-                <p class="font-bold text-white truncate"><?php echo htmlspecialchars($_SESSION['nama'] ?? 'Administrator'); ?></p>
+                <p class="font-bold text-white truncate"><?php echo htmlspecialchars($_SESSION['nama_lengkap'] ?? $_SESSION['nama'] ?? 'Administrator'); ?></p>
                 <p class="text-emerald-300 text-[11px]">Role: Admin / Petugas Medis</p>
             </div>
-            <a href="index.php" class="flex items-center justify-center gap-2 w-full py-2.5 px-3 bg-emergency-red/25 hover:bg-emergency-red text-red-100 rounded-xl text-xs font-semibold transition-all">
+            <a href="logout.php" class="flex items-center justify-center gap-2 w-full py-2.5 px-3 bg-emergency-red/25 hover:bg-emergency-red text-red-100 rounded-xl text-xs font-semibold transition-all">
                 <i data-lucide="log-out" class="w-4 h-4"></i> Keluar Sistem
             </a>
         </div>
@@ -301,7 +303,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <button type="button" data-pk-theme-toggle="1" onclick="window.pkToggleTheme()" class="pk-theme-btn" title="Ganti Tema Terang/Gelap">
                     <span>Gelap</span>
                 </button>
-                <a href="index.php" class="md:hidden p-2 text-emergency-red hover:bg-red-50 rounded-xl">
+                <a href="logout.php" class="md:hidden p-2 text-emergency-red hover:bg-red-50 rounded-xl">
                     <i data-lucide="log-out" class="w-5 h-5"></i>
                 </a>
             </div>
@@ -330,60 +332,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div id="tab-dashboard" class="space-y-6">
                 <!-- Status Cards -->
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                    <div class="bg-white p-5 rounded-2xl border border-border-color shadow-sm space-y-1">
-                        <span class="text-xs font-semibold text-text-muted">Antrean Darurat (Merah)</span>
+                    <div class="card bg-white p-5 rounded-xl border border-border-color space-y-1">
+                        <span class="text-xs font-semibold text-text-muted">Antrean Darurat (P1)</span>
                         <p class="text-2xl font-bold text-emergency-red">
                             <?php echo count(array_filter($_SESSION['triage_queue'], fn($q) => str_contains($q['priority'], 'Darurat'))); ?> Pasien
                         </p>
                     </div>
-                    <div class="bg-white p-5 rounded-2xl border border-border-color shadow-sm space-y-1">
-                        <span class="text-xs font-semibold text-text-muted">Antrean Sedang (Kuning)</span>
+                    <div class="card bg-white p-5 rounded-xl border border-border-color space-y-1">
+                        <span class="text-xs font-semibold text-text-muted">Antrean Mendesak (P2)</span>
                         <p class="text-2xl font-bold text-warm-yellow">
                             <?php echo count(array_filter($_SESSION['triage_queue'], fn($q) => str_contains($q['priority'], 'Sedang'))); ?> Pasien
                         </p>
                     </div>
-                    <div class="bg-white p-5 rounded-2xl border border-border-color shadow-sm space-y-1">
+                    <div class="card bg-white p-5 rounded-xl border border-border-color space-y-1">
                         <span class="text-xs font-semibold text-text-muted">Santri Dirawat di Poskes</span>
                         <p class="text-2xl font-bold text-deep-green">
                             <?php echo count(array_filter($_SESSION['santri_list'], fn($s) => $s['status'] === 'Dirawat / Di Poskes')); ?> Santri
                         </p>
                     </div>
-                    <div class="bg-white p-5 rounded-2xl border border-border-color shadow-sm space-y-1">
+                    <div class="card bg-white p-5 rounded-xl border border-border-color space-y-1">
                         <span class="text-xs font-semibold text-text-muted">Obat Stok Kritis</span>
                         <p class="text-2xl font-bold text-amber-600">
-                            <div class="bg-white p-5 rounded-2xl border border-border-color shadow-sm space-y-1">
-    <span class="text-xs font-semibold text-text-muted">Obat Stok Kritis</span>
-    <p class="text-2xl font-bold text-amber-600">
-        <?php 
-        echo count(array_filter($_SESSION['medicines'], function($m) {
-            // Menggunakan ?? 20 untuk mencegah error jika min_stok tidak ada
-            $min = isset($m['min_stok']) ? $m['min_stok'] : 20;
-            return $m['stok'] <= $min;
-        })); 
-        ?> Jenis
-    </p>
-</div>
+                            <?php
+                            echo count(array_filter($_SESSION['medicines'], function($m) {
+                                $min = isset($m['min_stok']) ? $m['min_stok'] : 20;
+                                return $m['stok'] <= $min;
+                            }));
+                            ?> Jenis
                         </p>
                     </div>
                 </div>
 
                 <!-- Tabel Urutan Antrean SAW -->
-                <div class="bg-white rounded-2xl border border-border-color shadow-sm overflow-hidden">
-                    <div class="p-6 border-b border-border-color flex justify-between items-center">
+                <div class="card bg-white rounded-xl border border-border-color overflow-hidden">
+                    <div class="p-5 border-b border-border-color flex justify-between items-center gap-3">
                         <div>
                             <h2 class="text-base font-bold text-deep-green">Hasil Pemeringkatan Triase SAW (Antrean Aktif)</h2>
                             <p class="text-xs text-text-muted">Pasien yang sedang dalam antrean aktif pemeriksaan medis</p>
                         </div>
-                        <button onclick="switchTab('pemeriksaan')" class="px-3.5 py-2 bg-primary-green hover:bg-deep-green text-white font-semibold rounded-xl text-xs transition-colors flex items-center gap-1.5">
-                            <i data-lucide="plus" class="w-4 h-4"></i> + Pemeriksaan Baru
+                        <button onclick="switchTab('pemeriksaan')" class="px-3.5 py-2 bg-primary-green hover:bg-deep-green text-white font-semibold rounded-lg text-xs transition-colors flex items-center gap-1.5">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Pemeriksaan Baru
                         </button>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs">
                             <thead class="bg-app-bg text-text-muted border-b border-border-color uppercase font-semibold">
                                 <tr>
-                                    <th class="px-4 py-3">Peringkat & Skor SAW</th>
-                                    <th class="px-4 py-3">Nama Santri & NIS</th>
+                                    <th class="px-4 py-3">Peringkat &amp; Skor SAW</th>
+                                    <th class="px-4 py-3">Nama Santri &amp; NIS</th>
                                     <th class="px-4 py-3">Keluhan Klinis</th>
                                     <th class="px-4 py-3">Kategori Triase</th>
                                     <th class="px-4 py-3">Waktu Masuk</th>
@@ -400,7 +396,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                         <tr>
                                             <td class="px-4 py-4">
                                                 <span class="font-bold text-sm text-deep-green">#<?php echo $rank + 1; ?></span>
-                                                <span class="ml-2 px-2 py-0.5 bg-gray-100 rounded text-mono font-bold">Skor: <?php echo $q['saw_score']; ?></span>
+                                                <span class="ml-2 px-2 py-0.5 bg-gray-100 rounded font-mono font-bold">Skor: <?php echo $q['saw_score']; ?></span>
                                             </td>
                                             <td class="px-4 py-4">
                                                 <span class="font-bold text-deep-green block"><?php echo htmlspecialchars($q['santri_nama']); ?></span>
@@ -409,11 +405,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                             <td class="px-4 py-4 max-w-xs truncate"><?php echo htmlspecialchars($q['keluhan']); ?></td>
                                             <td class="px-4 py-4">
                                                 <?php if (str_contains($q['priority'], 'Darurat')): ?>
-                                                    <span class="px-2.5 py-1 rounded-full bg-red-100 text-emergency-red font-bold text-[10px]">🔴 Darurat (Merah)</span>
+                                                    <span class="px-2.5 py-0.5 rounded bg-red-100 text-emergency-red border border-red-200 font-bold text-[10px]">P1 - Darurat</span>
                                                 <?php elseif (str_contains($q['priority'], 'Sedang')): ?>
-                                                    <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">🟡 Sedang (Kuning)</span>
+                                                    <span class="px-2.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[10px]">P2 - Mendesak</span>
                                                 <?php else: ?>
-                                                    <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">🟢 Ringan (Hijau)</span>
+                                                    <span class="px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[10px]">P3 - Biasa</span>
                                                 <?php endif; ?>
                                             </td>
                                             <td class="px-4 py-4 text-text-muted"><?php echo $q['time']; ?></td>
@@ -426,7 +422,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                                     <input type="hidden" name="keluhan" value="<?php echo htmlspecialchars($q['keluhan']); ?>">
                                                     <input type="hidden" name="status_keluar" value="Selesai Diperiksa / Sembuh">
                                                     <button type="submit" class="px-3 py-1.5 bg-primary-green hover:bg-deep-green text-white font-semibold rounded-lg transition-colors">
-                                                        Selesai & Catat Laporan
+                                                        Selesai &amp; Catat Laporan
                                                     </button>
                                                 </form>
                                             </td>
@@ -443,7 +439,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <!-- TAB 2: INPUT PEMERIKSAAN TRIASE -->
             <!-- =============================================================== -->
             <div id="tab-pemeriksaan" class="hidden space-y-6">
-                <div class="bg-white rounded-2xl border border-border-color shadow-sm p-6 space-y-6">
+                <div class="card bg-white rounded-xl border border-border-color p-6 space-y-6">
                     <div>
                         <h2 class="text-base font-bold text-deep-green">Form Observasi & Kalkulasi Triase SAW</h2>
                         <p class="text-xs text-text-muted">Isi parameter kriteria klinis awal santri untuk menghasilkan pemeringkatan prioritas antrean</p>
@@ -539,8 +535,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <input type="checkbox" name="eskalasi_darurat" value="1" class="w-5 h-5 text-emergency-red rounded border-border-color focus:ring-emergency-red">
                         </div>
 
-                        <button type="submit" class="py-3 px-6 bg-primary-green hover:bg-deep-green text-white font-semibold rounded-xl text-xs transition-colors shadow-sm">
-                            Kalkulasi Skor SAW & Simpan Antrean
+                        <button type="submit" class="py-3 px-6 bg-primary-green hover:bg-deep-green text-white font-semibold rounded-lg text-xs transition-colors">
+                            Kalkulasi Skor SAW &amp; Simpan Antrean
                         </button>
                     </form>
                 </div>
@@ -550,7 +546,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <!-- TAB 3: KONFIGURASI KRITERIA & BOBOT SAW -->
             <!-- =============================================================== -->
             <div id="tab-saw" class="hidden space-y-6">
-                <div class="bg-white rounded-2xl border border-border-color shadow-sm p-6 space-y-6">
+                <div class="card bg-white rounded-xl border border-border-color p-6 space-y-6">
                     <div>
                         <h2 class="text-base font-bold text-deep-green">Pengaturan Kriteria & Bobot Metode SAW</h2>
                         <p class="text-xs text-text-muted">Atur persentase bobot kriteria medis. Total seluruh bobot kriteria wajib bernilai 100%.</p>
@@ -574,8 +570,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <?php endforeach; ?>
                         </div>
 
-                        <button type="submit" class="py-3 px-6 bg-primary-green hover:bg-deep-green text-white font-semibold rounded-xl text-xs transition-colors">
-                            Validasi & Simpan Bobot SAW
+                        <button type="submit" class="py-3 px-6 bg-primary-green hover:bg-deep-green text-white font-semibold rounded-lg text-xs transition-colors">
+                            Validasi &amp; Simpan Bobot SAW
                         </button>
                     </form>
                 </div>
@@ -585,7 +581,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <!-- TAB 4: FARMASI & MASTER OBAT -->
             <!-- =============================================================== -->
             <div id="tab-farmasi" class="hidden space-y-6">
-                <div class="bg-white rounded-2xl border border-border-color shadow-sm p-6 space-y-6">
+                <div class="card bg-white rounded-xl border border-border-color p-6 space-y-6">
                     <div class="flex justify-between items-center border-b border-border-color pb-4">
                         <div>
                             <h2 class="text-base font-bold text-deep-green">Inventaris Obat & Persediaan Farmasi</h2>
@@ -647,9 +643,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <td class="px-4 py-3"><?php echo htmlspecialchars($m['expired'] ?? '-'); ?></td>
                                         <td class="px-4 py-3 text-right">
                                             <?php if ($m['stok'] <= $m['min_stok']): ?>
-                                                <span class="px-2.5 py-1 bg-red-100 text-emergency-red rounded-full font-bold text-[10px]">⚠️ Stok Kritis</span>
+                                                <span class="px-2.5 py-0.5 bg-red-100 text-emergency-red border border-red-200 rounded font-bold text-[10px]">Stok Kritis</span>
                                             <?php else: ?>
-                                                <span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full font-bold text-[10px]">Aman</span>
+                                                <span class="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded font-bold text-[10px]">Aman</span>
                                             <?php endif; ?>
                                         </td>
                                     </tr>
@@ -664,7 +660,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <!-- TAB 5: CRUD DATA SANTRI -->
             <!-- =============================================================== -->
             <div id="tab-santri" class="hidden space-y-6">
-                <div class="bg-white rounded-2xl border border-border-color shadow-sm p-6 space-y-6">
+                <div class="card bg-white rounded-xl border border-border-color p-6 space-y-6">
                     <div>
                         <h2 class="text-base font-bold text-deep-green">Data Induk Santri Poskestren</h2>
                         <p class="text-xs text-text-muted">Kelola data santri serta status kesehatan (sehat, sakit, atau dirawat di poskes).</p>
@@ -687,9 +683,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <div>
                             <label class="block text-[11px] font-semibold mb-1">Status Kesehatan</label>
                             <select name="s_status" class="w-full text-xs p-2 bg-white border rounded-lg">
-                                <option value="Sehat">🟢 Sehat</option>
-                                <option value="Sakit Ringan">🟡 Sakit Ringan</option>
-                                <option value="Dirawat / Di Poskes">🔴 Dirawat / Di Poskes</option>
+                                <option value="Sehat">Sehat</option>
+                                <option value="Sakit Ringan">Sakit Ringan</option>
+                                <option value="Dirawat / Di Poskes">Dirawat / Di Poskes</option>
                             </select>
                         </div>
                         <div>
@@ -715,11 +711,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                         <td class="px-4 py-3"><?php echo htmlspecialchars($s['asrama']); ?></td>
                                         <td class="px-4 py-3">
                                             <?php if ($s['status'] === 'Dirawat / Di Poskes'): ?>
-                                                <span class="px-2.5 py-1 bg-red-100 text-emergency-red rounded-full font-bold text-[10px]">🔴 Dirawat / Di Poskes</span>
+                                                <span class="px-2.5 py-0.5 bg-red-100 text-emergency-red border border-red-200 rounded font-bold text-[10px]">Dirawat / Di Poskes</span>
                                             <?php elseif ($s['status'] === 'Sakit Ringan'): ?>
-                                                <span class="px-2.5 py-1 bg-amber-100 text-amber-800 rounded-full font-bold text-[10px]">🟡 Sakit Ringan</span>
+                                                <span class="px-2.5 py-0.5 bg-amber-100 text-amber-800 border border-amber-200 rounded font-bold text-[10px]">Sakit Ringan</span>
                                             <?php else: ?>
-                                                <span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full font-bold text-[10px]">🟢 Sehat</span>
+                                                <span class="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded font-bold text-[10px]">Sehat</span>
                                             <?php endif; ?>
                                         </td>
                                     </tr>
@@ -734,7 +730,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <!-- TAB 6: SHIFT & DOKTER JAGA -->
             <!-- =============================================================== -->
             <div id="tab-petugas" class="hidden space-y-6">
-                <div class="bg-white rounded-2xl border border-border-color shadow-sm p-6 space-y-6">
+                <div class="card bg-white rounded-xl border border-border-color p-6 space-y-6">
                     <div>
                         <h2 class="text-base font-bold text-deep-green">Jadwal Shift & Dokter Jaga Poskestren</h2>
                         <p class="text-xs text-text-muted">Atur dan tambahkan jadwal penugasan tenaga medis, dokter, atau perawat jaga harian.</p>
@@ -749,9 +745,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <div>
                             <label class="block text-[11px] font-semibold mb-1">Peran / Posisi</label>
                             <select name="p_role" class="w-full text-xs p-2 bg-white border rounded-lg">
-                                <option value="Dokter Penanggung Jawab">👨‍⚕️ Dokter Penanggung Jawab</option>
-                                <option value="Perawat / Nakes Jaga">💉 Perawat / Nakes Jaga</option>
-                                <option value="Staf Farmasi / Obat">💊 Staf Farmasi / Obat</option>
+                                <option value="Dokter Penanggung Jawab">Dokter Penanggung Jawab</option>
+                                <option value="Perawat / Nakes Jaga">Perawat / Nakes Jaga</option>
+                                <option value="Staf Farmasi / Obat">Staf Farmasi / Obat</option>
                             </select>
                         </div>
                         <div>
@@ -800,13 +796,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <!-- TAB 7: LAPORAN KELUAR POSKES -->
             <!-- =============================================================== -->
             <div id="tab-laporan" class="hidden space-y-6">
-                <div class="bg-white rounded-2xl border border-border-color shadow-sm p-6 space-y-4">
+                <div class="card bg-white rounded-xl border border-border-color p-6 space-y-4">
                     <div class="flex justify-between items-center">
                         <div>
-                            <h2 class="text-base font-bold text-deep-green">Laporan Rekam Medis & Pasien Keluar Poskes</h2>
+                            <h2 class="text-base font-bold text-deep-green">Laporan Rekam Medis &amp; Pasien Keluar Poskes</h2>
                             <p class="text-xs text-text-muted">Arsip rekapitulasi harian pasien yang pernah diperiksa, sakit, dirawat, hingga selesai dari poskestren.</p>
                         </div>
-                        <button onclick="window.print()" class="px-4 py-2 bg-deep-green hover:bg-primary-green text-white font-semibold rounded-xl text-xs transition-colors flex items-center gap-2 shadow-sm">
+                        <button onclick="window.print()" class="px-4 py-2 bg-deep-green hover:bg-primary-green text-white font-semibold rounded-lg text-xs transition-colors flex items-center gap-2">
                             <i data-lucide="printer" class="w-4 h-4"></i> Cetak Laporan
                         </button>
                     </div>
