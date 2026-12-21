@@ -262,28 +262,7 @@ if (!empty($wali_santri_ids)) {
     }
 }
 
-// 4. Data antrean umum poskestren untuk transparansi santri yang sedang dirawat
-$antrean_umum_poskestren = [];
-$res_umum = $conn->query("SELECT k.id, k.no_antrean, k.tingkat_prioritas, k.status_antrean, k.tanggal_berobat, k.keluhan_utama,
-                                 s.nis, s.kamar_asrama, s.kompleks_asrama,
-                                 CONCAT(LEFT(s.nama_lengkap, 3), '***') AS nama_samaran,
-                                 pk.suhu_tubuh, pk.diagnosa_dokter
-                          FROM kunjungan_sakit k
-                          JOIN santri s ON s.id = k.santri_id
-                          LEFT JOIN pemeriksaan_klinis pk ON pk.kunjungan_id = k.id
-                          WHERE k.status_antrean IN ('menunggu_triase', 'pemeriksaan', 'observasi', 'rawat_inap')
-                          ORDER BY CASE k.tingkat_prioritas 
-                              WHEN 'P1_Gawat_Darurat' THEN 1 
-                              WHEN 'P2_Mendesak' THEN 2 
-                              ELSE 3 END ASC, k.skor_saw_akhir DESC, k.id DESC
-                          LIMIT 6");
-if ($res_umum) {
-    while ($ru = $res_umum->fetch_assoc()) {
-        $antrean_umum_poskestren[] = $ru;
-    }
-}
-
-// 5. Data Tim Nakes / Shift Jaga Hari Ini
+// 4. Data Tim Nakes / Shift Jaga Hari Ini
 $tim_jaga = [];
 $res_jaga = $conn->query("SELECT * FROM shift_jaga ORDER BY id ASC");
 if ($res_jaga) {
@@ -410,7 +389,6 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                 <nav class="hidden md:flex items-center gap-1 text-xs font-semibold text-text-muted">
                     <a href="#ananda" class="px-3 py-1.5 rounded-lg hover:text-deep-green hover:bg-app-bg transition">Data Ananda</a>
                     <a href="#riwayat-medis" class="px-3 py-1.5 rounded-lg hover:text-deep-green hover:bg-app-bg transition">Riwayat Medis</a>
-                    <a href="#antrean-umum" class="px-3 py-1.5 rounded-lg hover:text-deep-green hover:bg-app-bg transition">Monitor Antrean</a>
                     <a href="#jadwal-nakes" class="px-3 py-1.5 rounded-lg hover:text-deep-green hover:bg-app-bg transition">Tim &amp; Panduan</a>
                 </nav>
 
@@ -468,7 +446,6 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
         <div id="mobile-nav-wali" class="hidden md:hidden px-4 py-3 border-t border-border-color bg-white space-y-1">
             <a href="#ananda" class="block px-3 py-2 rounded-lg text-deep-green hover:bg-app-bg font-semibold text-xs">Data Ananda</a>
             <a href="#riwayat-medis" class="block px-3 py-2 rounded-lg text-deep-green hover:bg-app-bg font-semibold text-xs">Riwayat Medis</a>
-            <a href="#antrean-umum" class="block px-3 py-2 rounded-lg text-deep-green hover:bg-app-bg font-semibold text-xs">Monitor Antrean</a>
             <a href="#jadwal-nakes" class="block px-3 py-2 rounded-lg text-deep-green hover:bg-app-bg font-semibold text-xs">Tim &amp; Panduan</a>
             <button type="button" onclick="document.getElementById('modal-perangkat-wali').classList.remove('hidden')" class="w-full text-left px-3 py-2 rounded-lg text-primary-green hover:bg-emerald-50 font-semibold text-xs">
                 Perangkat Login (<?= count($wali_devices); ?>) &amp; Info Lisensi
@@ -1134,60 +1111,6 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
         </div>
     </section>
     <?php endif; ?>
-
-    <!-- TRANSPARANSI ANTREAN MEDIS POSKESTREN -->
-    <section id="antrean-umum" class="pb-8">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6">
-            <div class="bg-white rounded-xl border border-border-color p-5 sm:p-6 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border-color">
-                    <div>
-                        <h2 class="text-sm sm:text-base font-bold text-deep-green">Monitor Antrean &amp; Perawatan Poskestren</h2>
-                        <p class="text-xs text-text-muted">Identitas santri lain disamarkan untuk menjaga privasi medis.</p>
-                    </div>
-                    <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-app-bg text-deep-green border border-border-color w-fit">
-                        <?= count($antrean_umum_poskestren); ?> Santri Dalam Rawat
-                    </span>
-                </div>
-
-                <div class="overflow-x-auto custom-scrollbar">
-                    <table class="w-full text-left text-xs border-collapse">
-                        <thead>
-                            <tr class="bg-app-bg text-deep-green font-semibold border-b border-border-color">
-                                <th class="py-2.5 px-3.5">No. Antrean</th>
-                                <th class="py-2.5 px-3.5">Santri</th>
-                                <th class="py-2.5 px-3.5">Asrama</th>
-                                <th class="py-2.5 px-3.5">Prioritas Triase</th>
-                                <th class="py-2.5 px-3.5">Keluhan</th>
-                                <th class="py-2.5 px-3.5 text-center">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-border-color text-text-main">
-                            <?php if (!empty($antrean_umum_poskestren)): ?>
-                                <?php foreach ($antrean_umum_poskestren as $au): ?>
-                                <tr class="hover:bg-app-bg/60 transition">
-                                    <td class="py-2.5 px-3.5 font-mono font-semibold text-deep-green"><?= htmlspecialchars($au['no_antrean']); ?></td>
-                                    <td class="py-2.5 px-3.5 font-semibold"><?= htmlspecialchars($au['nama_samaran']); ?></td>
-                                    <td class="py-2.5 px-3.5 text-text-muted"><?= htmlspecialchars($au['kamar_asrama'] ?? '-'); ?></td>
-                                    <td class="py-2.5 px-3.5"><?= badge_triase($au['tingkat_prioritas']); ?></td>
-                                    <td class="py-2.5 px-3.5 max-w-[200px] truncate text-text-muted"><?= htmlspecialchars($au['keluhan_utama']); ?></td>
-                                    <td class="py-2.5 px-3.5 text-center">
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-blue-50 text-blue-800 border border-blue-200">
-                                            <?= str_replace('_', ' ', $au['status_antrean']); ?>
-                                        </span>
-                                    </td>
-                                </tr>
-                                <?php endforeach; ?>
-                            <?php else: ?>
-                                <tr>
-                                    <td colspan="6" class="py-6 text-center text-text-muted">Tidak ada santri yang sedang dirawat saat ini.</td>
-                                </tr>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </section>
 
     <!-- TIM MEDIS & PANDUAN SINGKAT WALI -->
     <section id="jadwal-nakes" class="pb-10">
