@@ -246,8 +246,8 @@ $res_rujukan_dok = $conn->query(
                 <!-- Brand & Logo -->
                 <div class="flex items-center gap-3">
                     <a href="<?= $logo_target_url; ?>" class="flex items-center gap-2.5">
-                        <div class="w-9 h-9 rounded-lg bg-[#0B3D2E] text-white flex items-center justify-center font-bold text-sm tracking-tight">
-                            AB
+                        <div class="w-10 h-10 rounded-lg pk-logo-badge p-0.5 flex items-center justify-center">
+                            <img src="assets/img/logo-albahjah-bogor.png" alt="Logo Al-Bahjah Bogor">
                         </div>
                         <div>
                             <div class="flex items-center gap-2">
@@ -289,6 +289,9 @@ $res_rujukan_dok = $conn->query(
 
                 <!-- Doctor / Admin Profile & Logout -->
                 <div class="flex items-center gap-2 sm:gap-3">
+                    <button type="button" data-pk-theme-toggle="1" onclick="window.pkToggleTheme()" class="hidden sm:inline-flex pk-theme-btn" title="Ganti Tema Terang/Gelap">
+                        <span>Gelap</span>
+                    </button>
                     <div class="text-right hidden sm:block">
                         <span class="block text-xs font-bold text-[#0B3D2E] leading-tight"><?= htmlspecialchars($user_name); ?></span>
                         <span class="block text-[10px] text-[#64756D]"><?= $user_role_label; ?></span>
@@ -298,6 +301,7 @@ $res_rujukan_dok = $conn->query(
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
                         <span>Keluar</span>
                     </a>
+                    <button type="button" data-pk-theme-toggle="1" data-pk-theme-compact="1" onclick="window.pkToggleTheme()" class="md:hidden pk-theme-btn" title="Ganti Tema Terang/Gelap"></button>
                     <!-- Mobile Hamburger Button -->
                     <button type="button" onclick="const m = document.getElementById('mobile-nav-dokter'); m.classList.toggle('hidden');" 
                             class="md:hidden p-2 rounded-lg text-[#0B3D2E] hover:bg-slate-100 transition flex items-center justify-center" aria-label="Menu">

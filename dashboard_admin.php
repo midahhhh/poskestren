@@ -245,8 +245,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <aside class="w-64 bg-deep-green text-white p-6 flex flex-col justify-between shrink-0 hidden md:flex">
         <div class="space-y-6">
             <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 bg-primary-green text-white rounded-xl flex items-center justify-center font-bold shadow-md">
-                    <i data-lucide="cross" class="w-5 h-5"></i>
+                <div class="w-10 h-10 pk-logo-badge rounded-xl p-0.5 flex items-center justify-center shadow-md">
+                    <img src="assets/img/logo-albahjah-bogor.png" alt="Logo Al-Bahjah Bogor">
                 </div>
                 <div>
                     <span class="text-base font-bold block leading-tight">Poskestren</span>
@@ -297,9 +297,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <h1 class="text-xl font-bold text-deep-green">Sistem Penunjang Keputusan (SPK) Triase Poskestren</h1>
                 <p class="text-xs text-text-muted">Pos Kesehatan Pesantren Al-Bahjah Bogor</p>
             </div>
-            <a href="index.php" class="md:hidden p-2 text-emergency-red hover:bg-red-50 rounded-xl">
-                <i data-lucide="log-out" class="w-5 h-5"></i>
-            </a>
+            <div class="flex items-center gap-2">
+                <button type="button" data-pk-theme-toggle="1" onclick="window.pkToggleTheme()" class="pk-theme-btn" title="Ganti Tema Terang/Gelap">
+                    <span>Gelap</span>
+                </button>
+                <a href="index.php" class="md:hidden p-2 text-emergency-red hover:bg-red-50 rounded-xl">
+                    <i data-lucide="log-out" class="w-5 h-5"></i>
+                </a>
+            </div>
         </header>
 
         <div class="p-6 sm:p-8 space-y-6 max-w-7xl w-full mx-auto">

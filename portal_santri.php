@@ -65,15 +65,18 @@ $riwayat_santri = $all_medical_records[$nama_santri] ?? [
     <header class="bg-white border-b border-border-color sticky top-0 z-30">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex justify-between items-center">
             <div class="flex items-center space-x-3">
-                <div class="w-9 h-9 bg-primary-green text-white rounded-lg flex items-center justify-center font-bold">
-                    <i data-lucide="user" class="w-4 h-4"></i>
+                <div class="w-10 h-10 pk-logo-badge rounded-lg p-0.5 flex items-center justify-center">
+                    <img src="assets/img/logo-albahjah-bogor.png" alt="Logo Al-Bahjah Bogor">
                 </div>
                 <div>
                     <span class="text-sm font-bold text-deep-green block leading-tight">Portal Santri</span>
                     <span class="text-xs text-text-muted">Poskestren Al-Bahjah Bogor</span>
                 </div>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <button type="button" data-pk-theme-toggle="1" onclick="window.pkToggleTheme()" class="pk-theme-btn" title="Ganti Tema Terang/Gelap">
+                    <span>Gelap</span>
+                </button>
                 <div class="text-right hidden sm:block">
                     <p class="text-xs font-bold text-deep-green"><?php echo htmlspecialchars($nama_santri); ?></p>
                     <p class="text-[11px] text-text-muted">NIS: <?php echo htmlspecialchars($nis_santri); ?></p>

@@ -78,8 +78,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <div class="w-full max-w-lg bg-white rounded-xl border border-border-color p-6 sm:p-8 space-y-5">
         <div class="text-center space-y-1.5">
-            <a href="index.php" class="inline-flex items-center justify-center w-10 h-10 bg-deep-green text-white rounded-lg mb-1">
-                <i data-lucide="shield-check" class="w-5 h-5"></i>
+            <a href="index.php" class="inline-flex items-center justify-center w-14 h-14 pk-logo-badge p-1 rounded-xl mb-1">
+                <img src="assets/img/logo-albahjah-bogor.png" alt="Logo Al-Bahjah Bogor">
             </a>
             <h1 class="text-xl font-bold text-deep-green">Pendaftaran Wali Santri</h1>
             <p class="text-xs text-text-muted">Masukkan data diri dan informasi anak Anda di Poskestren</p>

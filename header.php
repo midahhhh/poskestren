@@ -280,7 +280,7 @@ $role_map = [
         <div>
             <div style="padding:16px 18px; border-bottom:1px solid rgba(255,255,255,.1); display:flex; align-items:center; justify-content:space-between; gap:10px;">
                 <a href="<?= get_redirect_url($user_role); ?>" style="display:flex; align-items:center; gap:10px; text-decoration:none; color:inherit;">
-                    <div style="width:36px; height:36px; background:#16845B; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; color:#fff; flex-shrink:0;">AB</div>
+                    <div class="pk-logo-badge" style="width:38px; height:38px; border-radius:10px; padding:2px; display:flex; align-items:center; justify-content:center;"><img src="assets/img/logo-albahjah-bogor.png" alt="Logo Al-Bahjah Bogor"></div>
                     <div>
                         <div style="font-weight:700; font-size:14px; color:#fff; line-height:1.2;">Poskestren</div>
                         <div style="font-size:11px; color:#6faa8a;">Al-Bahjah Bogor</div>
@@ -419,21 +419,24 @@ $role_map = [
     <div class="main-content flex-1 flex flex-col min-h-screen lg:h-screen lg:overflow-y-auto lg:overflow-x-hidden lg:max-w-[calc(100vw-232px)] w-full">
 
         <!-- Top Bar with Mobile Hamburger Toggle -->
-        <header style="background:#fff; border-bottom:1px solid #d8e6de; padding:12px 16px; position:sticky; top:0; z-index:30;" class="flex items-center justify-between sm:px-6">
+        <header style="padding:12px 16px; position:sticky; top:0; z-index:30;" class="pk-topbar flex items-center justify-between sm:px-6">
             <div class="flex items-center gap-3">
                 <!-- Mobile Hamburger Toggle Button -->
                 <button type="button" onclick="toggleSidebar(true)" class="p-2 -ml-1 rounded-lg text-[#0B3D2E] hover:bg-slate-100 lg:hidden transition flex items-center justify-center shrink-0" aria-label="Buka Menu Navigasi">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                 </button>
                 <div>
-                    <div style="font-size:14px; font-weight:700; color:#0B3D2E; line-height:1.3;" class="sm:text-[15px]"><?= htmlspecialchars($page_title ?? 'Dashboard'); ?></div>
+                    <div style="font-size:14px; font-weight:700; line-height:1.3;" class="pk-topbar-title sm:text-[15px]"><?= htmlspecialchars($page_title ?? 'Dashboard'); ?></div>
                     <?php if (!empty($page_desc)): ?>
-                    <div style="font-size:11px; color:#64756D;" class="hidden sm:block"><?= htmlspecialchars($page_desc); ?></div>
+                    <div style="font-size:11px;" class="pk-topbar-desc hidden sm:block"><?= htmlspecialchars($page_desc); ?></div>
                     <?php endif; ?>
                 </div>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-size:11px; font-weight:600; padding:3px 10px; border-radius:999px; border:1px solid #d1ddd7; background:#f8faf9; color:#182923;" class="whitespace-nowrap">
+                <button type="button" data-pk-theme-toggle="1" onclick="window.pkToggleTheme()" class="pk-theme-btn no-print" title="Ganti Tema Terang/Gelap">
+                    <span>Gelap</span>
+                </button>
+                <span style="font-size:11px; font-weight:600; padding:3px 10px; border-radius:999px;" class="pk-role-pill whitespace-nowrap">
                     <?= $badge['label']; ?>
                 </span>
                 <?php if ($user_role === 'admin'): ?>
@@ -466,16 +469,16 @@ $role_map = [
 
         <!-- Flash Messages -->
         <?php if ($flash_success = get_flash('success')): ?>
-        <div style="margin:16px 24px 0; padding:12px 16px; background:#f0fdf4; border:1px solid #d8e6de; border-radius:8px; font-size:13px; color:#15803d; display:flex; align-items:center; justify-content:space-between;">
+        <div style="margin:16px 24px 0; padding:12px 16px; border-radius:8px; font-size:13px; display:flex; align-items:center; justify-content:space-between;" class="pk-flash-success">
             <span><?= htmlspecialchars($flash_success); ?></span>
-            <button onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-weight:700;color:#15803d;font-size:16px;">&times;</button>
+            <button onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-weight:700;color:inherit;font-size:16px;">&times;</button>
         </div>
         <?php endif; ?>
 
         <?php if ($flash_error = get_flash('error')): ?>
-        <div style="margin:16px 24px 0; padding:12px 16px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; font-size:13px; color:#b91c1c; display:flex; align-items:center; justify-content:space-between;">
+        <div style="margin:16px 24px 0; padding:12px 16px; border-radius:8px; font-size:13px; display:flex; align-items:center; justify-content:space-between;" class="pk-flash-error">
             <span><?= htmlspecialchars($flash_error); ?></span>
-            <button onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-weight:700;color:#b91c1c;font-size:16px;">&times;</button>
+            <button onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-weight:700;color:inherit;font-size:16px;">&times;</button>
         </div>
         <?php endif; ?>
 

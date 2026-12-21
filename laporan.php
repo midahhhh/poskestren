@@ -574,12 +574,7 @@ function render_dokumen_laporan_resmi($ctx) {
         <div class="kop-header pb-3 mb-5">
             <div class="flex items-center gap-4">
                 <div class="w-16 h-16 shrink-0 flex items-center justify-center">
-                    <svg class="w-16 h-16" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Lambang Poskestren Al-Bahjah">
-                        <circle cx="40" cy="40" r="37" stroke="#0B3D2E" stroke-width="2.2" fill="#FFFFFF"/>
-                        <circle cx="40" cy="40" r="33" stroke="#0B3D2E" stroke-width="0.9" fill="none"/>
-                        <path d="M36 20C25.5 20 18 28.8 18 40C18 51.2 25.5 60 36 60C29.8 55 27 47.6 27 40C27 32.4 29.8 25 36 20Z" fill="#0B3D2E"/>
-                        <path d="M44 27H51V36H60V44H51V53H44V44H35V36H44V27Z" fill="#16845B"/>
-                    </svg>
+                    <img src="assets/img/logo-albahjah-bogor.png" alt="Lambang Poskestren Al-Bahjah Bogor" class="w-16 h-16 object-contain">
                 </div>
                 <div class="flex-1 text-center pr-0 sm:pr-16">
                     <div class="text-[11px] sm:text-[12px] font-bold tracking-[0.12em] uppercase text-[#1F2937]">

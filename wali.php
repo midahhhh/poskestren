@@ -362,8 +362,8 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
     <header class="bg-white border-b border-border-color sticky top-0 z-40">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
             <a href="wali.php" class="flex items-center gap-2.5 min-w-0">
-                <div class="w-8 h-8 rounded-lg bg-deep-green text-white flex items-center justify-center font-bold text-xs shrink-0">
-                    AB
+                <div class="w-9 h-9 rounded-lg pk-logo-badge p-0.5 flex items-center justify-center">
+                    <img src="assets/img/logo-albahjah-bogor.png" alt="Logo Al-Bahjah Bogor">
                 </div>
                 <div class="min-w-0">
                     <div class="font-bold text-sm text-deep-green leading-tight truncate">Portal Wali Santri</div>
@@ -389,6 +389,10 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                     <?= htmlspecialchars($nama_wali_display); ?>
                 </span>
 
+                <button type="button" data-pk-theme-toggle="1" onclick="window.pkToggleTheme()" class="hidden sm:inline-flex pk-theme-btn" title="Ganti Tema Terang/Gelap">
+                    <span>Gelap</span>
+                </button>
+
                 <button type="button" onclick="document.getElementById('modal-perangkat-wali').classList.remove('hidden')"
                         class="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg border border-border-color hover:bg-app-bg text-xs font-medium text-text-main transition">
                     Perangkat (<?= count($wali_devices); ?>)
@@ -400,10 +404,13 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                     Keluar
                 </a>
 
-                <button type="button" onclick="document.getElementById('mobile-nav-wali').classList.toggle('hidden')"
-                        class="sm:hidden p-1.5 rounded-lg border border-border-color text-deep-green" aria-label="Menu">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
-                </button>
+                <div class="sm:hidden flex items-center gap-1.5">
+                    <button type="button" data-pk-theme-toggle="1" data-pk-theme-compact="1" onclick="window.pkToggleTheme()" class="pk-theme-btn" title="Ganti Tema Terang/Gelap"></button>
+                    <button type="button" onclick="document.getElementById('mobile-nav-wali').classList.toggle('hidden')"
+                            class="p-1.5 rounded-lg border border-border-color text-deep-green" aria-label="Menu">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    </button>
+                </div>
             </div>
         </div>
 

@@ -108,15 +108,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <!-- NAVBAR ATAS NAKES -->
     <header class="bg-deep-green text-white px-6 sm:px-8 py-4 flex items-center justify-between shadow-md">
         <div class="flex items-center space-x-3">
-            <div class="w-10 h-10 bg-primary-green text-white rounded-xl flex items-center justify-center font-bold">
-                <i data-lucide="stethoscope" class="w-5 h-5"></i>
+            <div class="w-10 h-10 pk-logo-badge rounded-xl p-0.5 flex items-center justify-center">
+                <img src="assets/img/logo-albahjah-bogor.png" alt="Logo Al-Bahjah Bogor">
             </div>
             <div>
                 <h1 class="text-base font-bold leading-tight">Dashboard Tenaga Medis (Nakes)</h1>
                 <p class="text-xs text-gray-300">Pos Kesehatan Pesantren Al-Bahjah Bogor</p>
             </div>
         </div>
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-3 sm:gap-4">
+            <button type="button" data-pk-theme-toggle="1" onclick="window.pkToggleTheme()" class="pk-theme-btn pk-theme-btn--on-dark" title="Ganti Tema Terang/Gelap">
+                <span>Gelap</span>
+            </button>
             <div class="text-right hidden sm:block">
                 <p class="text-xs font-bold text-white"><?php echo htmlspecialchars($_SESSION['nama'] ?? 'Petugas Medis'); ?></p>
                 <p class="text-[11px] text-emerald-300">Perawat / Dokter Jaga</p>

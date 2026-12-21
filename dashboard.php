@@ -525,14 +525,28 @@ $res_obat = $conn->query(
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-// ── Chart Triase ────────────────────────────────
-new Chart(document.getElementById('triaseChart'), {
+// ── Chart Triase (Responsif Tema Terang/Gelap) ─────────────────
+function getTriaseChartPalette() {
+    var dark = window.pkGetTheme ? window.pkGetTheme() === 'dark' : false;
+    return {
+        border: dark ? '#131d19' : '#ffffff',
+        legend: dark ? '#93a89e' : '#555555'
+    };
+}
+var initialPalette = getTriaseChartPalette();
+var triaseChartInstance = new Chart(document.getElementById('triaseChart'), {
     type: 'doughnut',
     data: {
         labels: ['P1 Darurat', 'P2 Mendesak', 'P3 Biasa'],
-        datasets: [{ data: [<?= $p1_count; ?>, <?= $p2_count; ?>, <?= $p3_count; ?>], backgroundColor: ['#D64545','#F4C542','#16845B'], borderWidth: 2, borderColor: '#fff' }]
+        datasets: [{ data: [<?= $p1_count; ?>, <?= $p2_count; ?>, <?= $p3_count; ?>], backgroundColor: ['#D64545','#F4C542','#16845B'], borderWidth: 2, borderColor: initialPalette.border }]
     },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 }, color: '#555' } } }, cutout: '68%' }
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 }, color: initialPalette.legend } } }, cutout: '68%' }
+});
+window.addEventListener('pk-theme-change', function () {
+    var p = getTriaseChartPalette();
+    triaseChartInstance.data.datasets[0].borderColor = p.border;
+    triaseChartInstance.options.plugins.legend.labels.color = p.legend;
+    triaseChartInstance.update();
 });
 </script>
 

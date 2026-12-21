@@ -119,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <!-- Brand -->
     <div class="text-center mb-8">
-        <div class="w-12 h-12 rounded-xl bg-[#0B3D2E] text-white flex items-center justify-center font-bold text-lg mx-auto mb-3">AB</div>
+        <div class="w-14 h-14 rounded-xl pk-logo-badge p-1 flex items-center justify-center mx-auto mb-3"><img src="assets/img/logo-albahjah-bogor.png" alt="Logo Al-Bahjah Bogor"></div>
         <h1 class="text-xl font-bold text-[#0B3D2E]">Poskestren Al-Bahjah Bogor</h1>
         <p class="text-sm text-gray-500 mt-1">Reset Kata Sandi</p>
     </div>

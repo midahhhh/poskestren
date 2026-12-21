@@ -1,14 +1,112 @@
 <?php
-// motion_head.php - Sistem Micro-Interaction & Animasi Ringan Poskestren Al-Bahjah Bogor
-// Prinsip: Cepat (160–320ms), halus, aksesibel, bebas efek berlebihan, dan nonaktif saat cetak.
+// motion_head.php - Sistem Micro-Interaction, Favicon & Tema Terang/Gelap Poskestren Al-Bahjah Bogor
+// Prinsip: Cepat (160–320ms), halus, aksesibel, bebas AI slop, dan nonaktif saat cetak.
 if (defined('PK_MOTION_LOADED')) {
     return;
 }
 define('PK_MOTION_LOADED', true);
 ?>
+<link rel="icon" type="image/png" href="assets/img/logo-albahjah-bogor.png">
+<script id="pk-theme-early">
+(function () {
+    try {
+        var saved = localStorage.getItem('pk_theme');
+        var theme = (saved === 'dark' || saved === 'light') ? saved : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+    } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+    }
+})();
+</script>
 <style id="pk-motion-styles">
     html {
         scroll-behavior: smooth;
+    }
+
+    /* Lencana logo resmi Al-Bahjah tetap bersih di mode terang, gelap, maupun sidebar hijau */
+    .pk-logo-badge {
+        background-color: #ffffff !important;
+        border: 1px solid #d8e6de;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+    .pk-logo-badge img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    /* Topbar & komponen header.php yang terintegrasi tema */
+    .pk-topbar {
+        background-color: #ffffff;
+        border-bottom: 1px solid #d8e6de;
+    }
+    .pk-topbar-title {
+        color: #0B3D2E;
+    }
+    .pk-topbar-desc {
+        color: #64756D;
+    }
+    .pk-role-pill {
+        border: 1px solid #d1ddd7;
+        background-color: #f8faf9;
+        color: #182923;
+    }
+    .pk-flash-success {
+        background-color: #f0fdf4;
+        border: 1px solid #d8e6de;
+        color: #15803d;
+    }
+    .pk-flash-error {
+        background-color: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+    }
+
+    /* Tombol pengalih tema ringkas & non-dekoratif */
+    .pk-theme-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 10px;
+        border-radius: 8px;
+        border: 1px solid #d1ddd7;
+        background-color: #ffffff;
+        color: #182923;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1;
+        cursor: pointer;
+        transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+        white-space: nowrap;
+    }
+    .pk-theme-btn:hover {
+        background-color: #f0f4f2;
+        border-color: #b7d3c4;
+    }
+    .pk-theme-btn svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+    }
+    .pk-theme-btn--on-dark {
+        background-color: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.18);
+        color: #ffffff;
+    }
+    .pk-theme-btn--on-dark:hover {
+        background-color: rgba(255, 255, 255, 0.18);
+        border-color: rgba(255, 255, 255, 0.28);
+    }
+    .pk-theme-btn--corner {
+        position: fixed;
+        top: 14px;
+        right: 14px;
+        z-index: 60;
     }
 
     /* Bar progres navigasi tipis di tepi atas layar */
@@ -136,6 +234,347 @@ define('PK_MOTION_LOADED', true);
         animation: pkModalPop 0.20s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
 
+    /* =====================================================================
+       TEMA GELAP (DARK MODE) TERPUSAT — PALET TENANG & KONTRAST MEDIS TINGGI
+       ===================================================================== */
+    @media screen {
+        html[data-theme="dark"] {
+            --pk-bg: #0c1311;
+            --pk-surface: #131d19;
+            --pk-surface-alt: #182520;
+            --pk-surface-hover: #1e2e28;
+            --pk-border: #263932;
+            --pk-border-subtle: #1f3029;
+            --pk-text: #e6efea;
+            --pk-text-heading: #f2f8f5;
+            --pk-text-muted: #93a89e;
+            --pk-accent: #34d399;
+        }
+
+        html[data-theme="dark"] body {
+            background-color: var(--pk-bg) !important;
+            color: var(--pk-text) !important;
+        }
+
+        /* Latar kanvas & area sekunder */
+        html[data-theme="dark"] .bg-app-bg,
+        html[data-theme="dark"] .bg-\[\#F5F8F6\],
+        html[data-theme="dark"] .bg-\[\#f0f4f2\],
+        html[data-theme="dark"] .bg-\[\#eef2f0\],
+        html[data-theme="dark"] .bg-\[\#f8faf9\],
+        html[data-theme="dark"] .bg-slate-50,
+        html[data-theme="dark"] .bg-gray-50 {
+            background-color: var(--pk-surface-alt) !important;
+        }
+        html[data-theme="dark"] body.bg-app-bg,
+        html[data-theme="dark"] body.bg-\[\#F5F8F6\],
+        html[data-theme="dark"] .main-content {
+            background-color: var(--pk-bg) !important;
+        }
+
+        /* Permukaan kartu, header, modal, dan wadah utama */
+        html[data-theme="dark"] .bg-white:not(.formal-sheet):not(.pk-logo-badge),
+        html[data-theme="dark"] .bg-card-bg:not(.formal-sheet),
+        html[data-theme="dark"] .card:not(.formal-sheet),
+        html[data-theme="dark"] .card-custom:not(.formal-sheet),
+        html[data-theme="dark"] .card-panel:not(.formal-sheet),
+        html[data-theme="dark"] .pk-topbar {
+            background-color: var(--pk-surface) !important;
+            border-color: var(--pk-border) !important;
+        }
+
+        html[data-theme="dark"] .bg-slate-100:not(.formal-sheet *),
+        html[data-theme="dark"] .bg-gray-100:not(.formal-sheet *),
+        html[data-theme="dark"] .bg-slate-200:not(.formal-sheet *),
+        html[data-theme="dark"] .bg-gray-200:not(.formal-sheet *) {
+            background-color: var(--pk-surface-hover) !important;
+        }
+
+        /* Sidebar & Footer gelap yang menyatu rapi */
+        html[data-theme="dark"] #app-sidebar,
+        html[data-theme="dark"] aside.bg-deep-green,
+        html[data-theme="dark"] footer.bg-deep-green {
+            background-color: #092920 !important;
+            border-color: var(--pk-border) !important;
+        }
+
+        /* Topbar & Role Pill header.php */
+        html[data-theme="dark"] .pk-topbar-title {
+            color: var(--pk-text-heading) !important;
+        }
+        html[data-theme="dark"] .pk-topbar-desc {
+            color: var(--pk-text-muted) !important;
+        }
+        html[data-theme="dark"] .pk-role-pill {
+            background-color: var(--pk-surface-alt) !important;
+            border-color: var(--pk-border) !important;
+            color: var(--pk-text) !important;
+        }
+        html[data-theme="dark"] .pk-logo-badge {
+            border-color: #2e4a3f !important;
+        }
+        html[data-theme="dark"] .pk-theme-btn:not(.pk-theme-btn--on-dark) {
+            background-color: var(--pk-surface-alt) !important;
+            border-color: var(--pk-border) !important;
+            color: var(--pk-text) !important;
+        }
+        html[data-theme="dark"] .pk-theme-btn:not(.pk-theme-btn--on-dark):hover {
+            background-color: var(--pk-surface-hover) !important;
+            border-color: #355447 !important;
+        }
+
+        /* Garis batas & pemisah tabel/kartu */
+        html[data-theme="dark"] .border-\[\#DCE7E0\]:not(.formal-sheet *),
+        html[data-theme="dark"] .border-\[\#d8e6de\]:not(.formal-sheet *),
+        html[data-theme="dark"] .border-\[\#d1ddd7\]:not(.formal-sheet *),
+        html[data-theme="dark"] .border-border-color:not(.formal-sheet *),
+        html[data-theme="dark"] .border-gray-100:not(.formal-sheet *),
+        html[data-theme="dark"] .border-gray-200:not(.formal-sheet *),
+        html[data-theme="dark"] .border-slate-200:not(.formal-sheet *),
+        html[data-theme="dark"] .border-slate-300:not(.formal-sheet *),
+        html[data-theme="dark"] .divide-border-color > :not([hidden]) ~ :not([hidden]),
+        html[data-theme="dark"] .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+        html[data-theme="dark"] .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+            border-color: var(--pk-border) !important;
+        }
+
+        /* Warna Teks Utama & Judul (tidak menimpa wadah solid berwarna gelap) */
+        html[data-theme="dark"] .text-\[\#0B3D2E\]:not(.bg-\[\#0B3D2E\]):not(.bg-deep-green):not(.formal-sheet *),
+        html[data-theme="dark"] .text-deep-green:not(.bg-\[\#0B3D2E\]):not(.bg-deep-green):not(.formal-sheet *),
+        html[data-theme="dark"] .text-\[\#182923\]:not(.formal-sheet *),
+        html[data-theme="dark"] .text-text-main:not(.formal-sheet *),
+        html[data-theme="dark"] .text-\[\#111827\]:not(.formal-sheet *),
+        html[data-theme="dark"] .text-gray-800:not(.formal-sheet *),
+        html[data-theme="dark"] .text-gray-900:not(.formal-sheet *),
+        html[data-theme="dark"] .text-slate-800:not(.formal-sheet *),
+        html[data-theme="dark"] .text-slate-900:not(.formal-sheet *),
+        html[data-theme="dark"] .text-slate-950:not(.formal-sheet *),
+        html[data-theme="dark"] .text-gray-700:not(.formal-sheet *),
+        html[data-theme="dark"] .text-slate-700:not(.formal-sheet *),
+        html[data-theme="dark"] .text-black:not(.formal-sheet *) {
+            color: var(--pk-text-heading) !important;
+        }
+
+        /* Warna Teks Sekunder */
+        html[data-theme="dark"] .text-\[\#64756D\]:not(.formal-sheet *),
+        html[data-theme="dark"] .text-text-muted:not(.formal-sheet *),
+        html[data-theme="dark"] .text-gray-500:not(.formal-sheet *),
+        html[data-theme="dark"] .text-gray-600:not(.formal-sheet *),
+        html[data-theme="dark"] .text-slate-500:not(.formal-sheet *),
+        html[data-theme="dark"] .text-slate-600:not(.formal-sheet *),
+        html[data-theme="dark"] .text-\[\#4B5563\]:not(.formal-sheet *),
+        html[data-theme="dark"] .text-\[\#374151\]:not(.formal-sheet *),
+        html[data-theme="dark"] .text-gray-400:not(.formal-sheet *),
+        html[data-theme="dark"] .text-slate-400:not(.formal-sheet *) {
+            color: var(--pk-text-muted) !important;
+        }
+
+        /* Warna Teks Aksen Hijau Poskestren */
+        html[data-theme="dark"] .text-\[\#16845B\]:not(.formal-sheet *),
+        html[data-theme="dark"] .text-primary-green:not(.formal-sheet *),
+        html[data-theme="dark"] .text-emerald-600:not(.formal-sheet *),
+        html[data-theme="dark"] .text-emerald-700:not(.formal-sheet *),
+        html[data-theme="dark"] .text-green-600:not(.formal-sheet *) {
+            color: var(--pk-accent) !important;
+        }
+
+        /* Badge & Callout Klinis — tetap terbaca jelas & mempertahankan kode warna P1/P2/P3 */
+        html[data-theme="dark"] .bg-emerald-50:not(.formal-sheet *),
+        html[data-theme="dark"] .bg-emerald-100:not(.formal-sheet *),
+        html[data-theme="dark"] .bg-green-50:not(.formal-sheet *),
+        html[data-theme="dark"] .bg-green-100:not(.formal-sheet *),
+        html[data-theme="dark"] .bg-light-green:not(.formal-sheet *),
+        html[data-theme="dark"] .pk-flash-success {
+            background-color: rgba(16, 185, 129, 0.14) !important;
+        }
+        html[data-theme="dark"] .border-emerald-200:not(.formal-sheet *),
+        html[data-theme="dark"] .border-emerald-300:not(.formal-sheet *),
+        html[data-theme="dark"] .border-green-200:not(.formal-sheet *) {
+            border-color: rgba(52, 211, 153, 0.30) !important;
+        }
+        html[data-theme="dark"] .text-emerald-800:not(.formal-sheet *),
+        html[data-theme="dark"] .text-emerald-900:not(.formal-sheet *),
+        html[data-theme="dark"] .text-emerald-950:not(.formal-sheet *),
+        html[data-theme="dark"] .text-green-800:not(.formal-sheet *),
+        html[data-theme="dark"] .pk-flash-success {
+            color: #6ee7b7 !important;
+        }
+
+        html[data-theme="dark"] .bg-red-50:not(.formal-sheet *),
+        html[data-theme="dark"] .bg-red-100:not(.formal-sheet *),
+        html[data-theme="dark"] .pk-flash-error {
+            background-color: rgba(220, 38, 38, 0.16) !important;
+        }
+        html[data-theme="dark"] .border-red-100:not(.formal-sheet *),
+        html[data-theme="dark"] .border-red-200:not(.formal-sheet *),
+        html[data-theme="dark"] .border-red-300:not(.formal-sheet *) {
+            border-color: rgba(248, 113, 113, 0.32) !important;
+        }
+        html[data-theme="dark"] .text-red-600:not(.formal-sheet *),
+        html[data-theme="dark"] .text-red-700:not(.formal-sheet *),
+        html[data-theme="dark"] .text-red-800:not(.formal-sheet *),
+        html[data-theme="dark"] .text-red-900:not(.formal-sheet *),
+        html[data-theme="dark"] .text-\[\#991B1B\]:not(.formal-sheet *),
+        html[data-theme="dark"] .text-\[\#D64545\]:not(.formal-sheet *),
+        html[data-theme="dark"] .text-emergency-red:not(.bg-emergency-red):not(.formal-sheet *),
+        html[data-theme="dark"] .pk-flash-error {
+            color: #fca5a5 !important;
+        }
+
+        html[data-theme="dark"] .bg-amber-50:not(.formal-sheet *),
+        html[data-theme="dark"] .bg-amber-100:not(.formal-sheet *),
+        html[data-theme="dark"] .bg-yellow-50:not(.formal-sheet *),
+        html[data-theme="dark"] .bg-yellow-100:not(.formal-sheet *),
+        html[data-theme="dark"] .bg-orange-50:not(.formal-sheet *) {
+            background-color: rgba(245, 158, 11, 0.15) !important;
+        }
+        html[data-theme="dark"] .border-amber-100:not(.formal-sheet *),
+        html[data-theme="dark"] .border-amber-200:not(.formal-sheet *),
+        html[data-theme="dark"] .border-amber-300:not(.formal-sheet *),
+        html[data-theme="dark"] .border-yellow-200:not(.formal-sheet *),
+        html[data-theme="dark"] .border-orange-300:not(.formal-sheet *) {
+            border-color: rgba(251, 191, 36, 0.30) !important;
+        }
+        html[data-theme="dark"] .text-amber-600:not(.formal-sheet *),
+        html[data-theme="dark"] .text-amber-700:not(.formal-sheet *),
+        html[data-theme="dark"] .text-amber-800:not(.formal-sheet *),
+        html[data-theme="dark"] .text-amber-900:not(.formal-sheet *),
+        html[data-theme="dark"] .text-yellow-800:not(.formal-sheet *),
+        html[data-theme="dark"] .text-orange-600:not(.formal-sheet *),
+        html[data-theme="dark"] .text-orange-700:not(.formal-sheet *) {
+            color: #fcd34d !important;
+        }
+
+        html[data-theme="dark"] .bg-blue-50:not(.formal-sheet *),
+        html[data-theme="dark"] .bg-blue-100:not(.formal-sheet *) {
+            background-color: rgba(59, 130, 246, 0.15) !important;
+        }
+        html[data-theme="dark"] .border-blue-100:not(.formal-sheet *),
+        html[data-theme="dark"] .border-blue-200:not(.formal-sheet *),
+        html[data-theme="dark"] .border-blue-300:not(.formal-sheet *) {
+            border-color: rgba(96, 165, 250, 0.30) !important;
+        }
+        html[data-theme="dark"] .text-blue-600:not(.formal-sheet *),
+        html[data-theme="dark"] .text-blue-700:not(.formal-sheet *),
+        html[data-theme="dark"] .text-blue-800:not(.formal-sheet *),
+        html[data-theme="dark"] .text-blue-900:not(.formal-sheet *) {
+            color: #93c5fd !important;
+        }
+
+        html[data-theme="dark"] .bg-purple-50:not(.formal-sheet *),
+        html[data-theme="dark"] .bg-purple-100:not(.formal-sheet *) {
+            background-color: rgba(168, 85, 247, 0.15) !important;
+        }
+        html[data-theme="dark"] .border-purple-200:not(.formal-sheet *) {
+            border-color: rgba(192, 132, 252, 0.30) !important;
+        }
+        html[data-theme="dark"] .text-purple-600:not(.formal-sheet *),
+        html[data-theme="dark"] .text-purple-700:not(.formal-sheet *),
+        html[data-theme="dark"] .text-purple-800:not(.formal-sheet *),
+        html[data-theme="dark"] .text-purple-900:not(.formal-sheet *) {
+            color: #d8b4fe !important;
+        }
+
+        /* Form Inputs, Select & Textarea */
+        html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="hidden"]),
+        html[data-theme="dark"] select,
+        html[data-theme="dark"] textarea,
+        html[data-theme="dark"] .input-field,
+        html[data-theme="dark"] .form-input {
+            background-color: var(--pk-surface-alt) !important;
+            border-color: #2c4138 !important;
+            color: var(--pk-text) !important;
+        }
+        html[data-theme="dark"] input:focus:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),
+        html[data-theme="dark"] select:focus,
+        html[data-theme="dark"] textarea:focus,
+        html[data-theme="dark"] .input-field:focus,
+        html[data-theme="dark"] .form-input:focus {
+            background-color: var(--pk-surface) !important;
+            border-color: var(--pk-accent) !important;
+        }
+        html[data-theme="dark"] input::placeholder,
+        html[data-theme="dark"] textarea::placeholder {
+            color: #71887e !important;
+        }
+        html[data-theme="dark"] option {
+            background-color: var(--pk-surface);
+            color: var(--pk-text);
+        }
+
+        /* Tabel & Tombol Outline */
+        html[data-theme="dark"] .tbl thead th,
+        html[data-theme="dark"] table:not(.formal-sheet table) thead th {
+            background-color: var(--pk-surface-alt) !important;
+            color: var(--pk-text-muted) !important;
+            border-color: var(--pk-border) !important;
+        }
+        html[data-theme="dark"] .tbl tbody td,
+        html[data-theme="dark"] table:not(.formal-sheet table) tbody td {
+            border-color: var(--pk-border-subtle) !important;
+        }
+        html[data-theme="dark"] .tbl tbody tr:hover td,
+        html[data-theme="dark"] table:not(.formal-sheet table) tbody tr:hover td,
+        html[data-theme="dark"] .hover\:bg-app-bg:hover,
+        html[data-theme="dark"] .hover\:bg-slate-50:hover,
+        html[data-theme="dark"] .hover\:bg-slate-100:hover,
+        html[data-theme="dark"] .hover\:bg-gray-50:hover,
+        html[data-theme="dark"] .hover\:bg-gray-100:hover {
+            background-color: var(--pk-surface-hover) !important;
+        }
+        html[data-theme="dark"] .btn-outline {
+            background-color: var(--pk-surface-alt) !important;
+            border-color: var(--pk-border) !important;
+            color: var(--pk-text) !important;
+        }
+        html[data-theme="dark"] .btn-outline:hover {
+            background-color: var(--pk-surface-hover) !important;
+            border-color: #355447 !important;
+        }
+
+        /* Hover elevasi kartu di mode gelap */
+        html[data-theme="dark"] a.card:hover,
+        html[data-theme="dark"] a.card-panel:hover,
+        html[data-theme="dark"] .grid > .card:not(:has(table)):not(:has(form)):not(:has(canvas)):hover,
+        html[data-theme="dark"] .grid > .card-panel:not(:has(table)):not(:has(form)):not(:has(canvas)):hover,
+        html[data-theme="dark"] .pk-hover-card:hover {
+            box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.55);
+            border-color: #355447 !important;
+        }
+
+        /* Fallback gaya inline putih/abu pada halaman lama/auth */
+        html[data-theme="dark"] [style*="background:#fff"]:not(.formal-sheet):not(.pk-logo-badge),
+        html[data-theme="dark"] [style*="background: #fff"]:not(.formal-sheet):not(.pk-logo-badge),
+        html[data-theme="dark"] [style*="background-color: #fff"]:not(.formal-sheet):not(.pk-logo-badge) {
+            background-color: var(--pk-surface) !important;
+        }
+        html[data-theme="dark"] [style*="background:#f8faf9"]:not(.formal-sheet *),
+        html[data-theme="dark"] [style*="background:#f0f4f2"]:not(.formal-sheet *) {
+            background-color: var(--pk-surface-alt) !important;
+        }
+        html[data-theme="dark"] [style*="color:#0B3D2E"]:not(.formal-sheet *),
+        html[data-theme="dark"] [style*="color:#182923"]:not(.formal-sheet *) {
+            color: var(--pk-text-heading) !important;
+        }
+        html[data-theme="dark"] [style*="color:#64756D"]:not(.formal-sheet *) {
+            color: var(--pk-text-muted) !important;
+        }
+
+        /* Pratinjau dokumen cetak (.formal-sheet) selalu kertas putih agar sesuai hasil cetak */
+        html[data-theme="dark"] .formal-sheet {
+            background-color: #ffffff !important;
+            color: #111827 !important;
+        }
+
+        /* Scrollbar mode gelap */
+        html[data-theme="dark"] .custom-scrollbar::-webkit-scrollbar-track {
+            background: var(--pk-surface);
+        }
+        html[data-theme="dark"] .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #2f463d;
+        }
+    }
+
     /* Hormati preferensi aksesibilitas & mode cetak */
     @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
@@ -150,7 +589,11 @@ define('PK_MOTION_LOADED', true);
         }
     }
     @media print {
-        #pk-nav-progress { display: none !important; }
+        #pk-nav-progress,
+        .pk-theme-btn,
+        [data-pk-theme-toggle] {
+            display: none !important;
+        }
         *, *::before, *::after {
             animation: none !important;
             transition: none !important;
@@ -168,6 +611,55 @@ define('PK_MOTION_LOADED', true);
     window.__pkMotionInit = true;
 
     const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const SUN_SVG = '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>';
+    const MOON_SVG = '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/></svg>';
+
+    function getTheme() {
+        return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    }
+
+    function syncThemeButtons(theme) {
+        const isDark = theme === 'dark';
+        const buttons = document.querySelectorAll('[data-pk-theme-toggle]');
+        buttons.forEach(function (btn) {
+            const compact = btn.hasAttribute('data-pk-theme-compact');
+            btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+            btn.setAttribute('title', isDark ? 'Beralih ke Tema Terang' : 'Beralih ke Tema Gelap');
+            btn.setAttribute('aria-label', isDark ? 'Beralih ke Tema Terang' : 'Beralih ke Tema Gelap');
+            btn.innerHTML = (isDark ? SUN_SVG : MOON_SVG) + (compact ? '' : '<span>' + (isDark ? 'Terang' : 'Gelap') + '</span>');
+        });
+    }
+
+    function applyTheme(theme) {
+        const next = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        document.documentElement.style.colorScheme = next;
+        try {
+            localStorage.setItem('pk_theme', next);
+        } catch (e) {}
+        syncThemeButtons(next);
+        try {
+            window.dispatchEvent(new CustomEvent('pk-theme-change', { detail: { theme: next } }));
+        } catch (e) {}
+    }
+
+    window.pkGetTheme = getTheme;
+    window.pkSetTheme = applyTheme;
+    window.pkToggleTheme = function () {
+        applyTheme(getTheme() === 'dark' ? 'light' : 'dark');
+    };
+
+    function initThemeControls() {
+        if (document.body && !document.querySelector('[data-pk-theme-toggle]')) {
+            const cornerBtn = document.createElement('button');
+            cornerBtn.type = 'button';
+            cornerBtn.className = 'pk-theme-btn pk-theme-btn--corner no-print';
+            cornerBtn.setAttribute('data-pk-theme-toggle', '1');
+            cornerBtn.setAttribute('onclick', 'window.pkToggleTheme()');
+            document.body.appendChild(cornerBtn);
+        }
+        syncThemeButtons(getTheme());
+    }
 
     function initProgressBar() {
         if (!document.body || document.getElementById('pk-nav-progress')) return;
@@ -202,7 +694,6 @@ define('PK_MOTION_LOADED', true);
     }
 
     function initAuthCardMotion() {
-        // Deteksi kartu autentikasi pada halaman standalone (login, register, reset password, install)
         const path = (window.location.pathname || '').toLowerCase();
         if (/(login|register_wali|lupa_password|reset_password|portal_santri|portal_wali|install)/.test(path)) {
             const firstBox = document.querySelector('body > div');
@@ -214,7 +705,6 @@ define('PK_MOTION_LOADED', true);
 
     function initScrollReveal() {
         if (prefersReduced || !('IntersectionObserver' in window)) return;
-        // Targetkan section di halaman publik/portal atau card di bawah viewport awal
         const targets = document.querySelectorAll('body > section, main > section, main > div.card, main > div.card-panel');
         if (!targets.length) return;
 
@@ -267,7 +757,6 @@ define('PK_MOTION_LOADED', true);
 
     function initStatCountUp() {
         if (prefersReduced) return;
-        // Animasi hitungan singkat (360ms) hanya untuk angka metrik KPI integer
         const candidates = document.querySelectorAll('.card .text-2xl, .card-panel .text-2xl, .card .text-xl.mono-num, .card-panel .text-xl.mono-num');
         candidates.forEach(function (el) {
             if (el.closest('.formal-sheet') || el.closest('table')) return;
@@ -295,6 +784,7 @@ define('PK_MOTION_LOADED', true);
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+        initThemeControls();
         initProgressBar();
         initAuthCardMotion();
         initScrollReveal();

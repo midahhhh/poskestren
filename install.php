@@ -54,8 +54,8 @@ if ($res) {
 <body class="bg-[#F5F8F6] text-[#182923] min-h-screen flex items-center justify-center p-4">
     <div class="max-w-xl w-full bg-white rounded-2xl border border-[#DCE7E0] p-8 shadow-xl">
         <div class="flex items-center gap-3 pb-4 border-b border-[#DCE7E0] mb-6">
-            <div class="w-10 h-10 rounded-xl bg-[#0B3D2E] text-white flex items-center justify-center font-bold text-lg">
-                AB
+            <div class="w-11 h-11 rounded-xl pk-logo-badge p-0.5 flex items-center justify-center">
+                <img src="assets/img/logo-albahjah-bogor.png" alt="Logo Al-Bahjah Bogor">
             </div>
             <div>
                 <h1 class="text-lg font-extrabold text-[#0B3D2E]">Setup Database Dummy</h1>

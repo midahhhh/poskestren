@@ -46,8 +46,8 @@ require_once 'koneksi.php';
         <div class="max-w-6xl mx-auto px-4 sm:px-6">
             <div class="flex justify-between items-center h-16">
                 <a href="#" class="flex items-center space-x-2.5">
-                    <div class="w-9 h-9 bg-deep-green text-white rounded-lg flex items-center justify-center font-bold text-base">
-                        <i data-lucide="cross" class="w-4 h-4"></i>
+                    <div class="w-10 h-10 pk-logo-badge rounded-lg p-0.5 flex items-center justify-center">
+                        <img src="assets/img/logo-albahjah-bogor.png" alt="Logo Al-Bahjah Bogor">
                     </div>
                     <div>
                         <span class="text-sm font-bold text-deep-green block leading-tight">Poskestren</span>
@@ -62,6 +62,9 @@ require_once 'koneksi.php';
                 </nav>
 
                 <div class="hidden md:flex items-center space-x-2.5">
+                    <button type="button" data-pk-theme-toggle="1" onclick="window.pkToggleTheme()" class="pk-theme-btn" title="Ganti Tema Terang/Gelap">
+                        <span>Gelap</span>
+                    </button>
                     <a href="login_petugas.php" class="inline-flex items-center px-3.5 py-2 text-xs font-semibold text-deep-green border border-border-color hover:bg-app-bg rounded-lg transition gap-1.5">
                         <i data-lucide="stethoscope" class="w-3.5 h-3.5"></i> Petugas Medis
                     </a>
@@ -70,7 +73,8 @@ require_once 'koneksi.php';
                     </a>
                 </div>
 
-                <div class="flex md:hidden">
+                <div class="flex md:hidden items-center gap-2">
+                    <button type="button" data-pk-theme-toggle="1" data-pk-theme-compact="1" onclick="window.pkToggleTheme()" class="pk-theme-btn" title="Ganti Tema Terang/Gelap"></button>
                     <button id="mobile-menu-btn" class="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-app-bg">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
@@ -247,8 +251,8 @@ require_once 'koneksi.php';
             <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
                 <div class="space-y-3 md:col-span-2">
                     <div class="flex items-center space-x-2.5">
-                        <div class="w-8 h-8 bg-primary-green text-white rounded-lg flex items-center justify-center font-bold">
-                            <i data-lucide="cross" class="w-4 h-4"></i>
+                        <div class="w-9 h-9 pk-logo-badge rounded-lg p-0.5 flex items-center justify-center">
+                            <img src="assets/img/logo-albahjah-bogor.png" alt="Logo Al-Bahjah Bogor">
                         </div>
                         <span class="text-base font-bold">Poskestren Al-Bahjah Bogor</span>
                     </div>
