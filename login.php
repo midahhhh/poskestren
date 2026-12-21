@@ -210,20 +210,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
                             <label class="block text-sm font-semibold text-gray-700 mb-1.5">No. WhatsApp Wali / NIS Santri</label>
                             <input type="text" name="username" id="inputUsername" class="input-field" placeholder="Contoh: 08123456789 atau 2024-AB-0192" required autofocus>
                         </div>
-                        <div class="mb-4">
+                        <div class="mb-5">
                             <label class="block text-sm font-semibold text-gray-700 mb-1.5">Kata Sandi</label>
                             <input type="password" name="password" id="inputPassword" class="input-field" placeholder="Kata sandi akun wali" required>
                             <div class="text-right mt-1.5">
                                 <a href="lupa_password.php?for=wali" class="text-xs text-[#16845B] hover:underline font-medium">Lupa kata sandi?</a>
                             </div>
                         </div>
-                        <label class="flex items-start gap-2.5 mb-5 cursor-pointer select-none">
-                            <input type="hidden" name="remember_device" value="0">
-                            <input type="checkbox" name="remember_device" value="1" checked class="mt-0.5 w-4 h-4 accent-[#16845B] rounded border-gray-300">
-                            <span class="text-xs text-[#64756D] leading-relaxed">
-                                Simpan sesi di perangkat ini &amp; dukung login hingga <strong class="text-[#0B3D2E]"><?= (int)$app_license['max_devices_per_user']; ?> perangkat</strong> bersamaan (HP Ayah, Ibu, Laptop).
-                            </span>
-                        </label>
                         <button type="submit" class="btn-primary" style="background:#16845B;" onmouseover="this.style.background='#0B3D2E'" onmouseout="this.style.background='#16845B'">
                             Masuk ke Portal
                         </button>
@@ -276,45 +269,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
                     </p>
                 </div>
 
-                <!-- Bar Status Lisensi Resmi -->
-                <div class="mt-5 pt-4 border-t border-[#e8f0eb] flex items-center justify-between gap-2 text-xs">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold <?= !empty($app_license['is_valid']) ? 'bg-emerald-50 text-[#16845B] border border-emerald-200' : 'bg-red-50 text-[#D64545] border border-red-200'; ?> shrink-0">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-                            <?= !empty($app_license['is_valid']) ? 'Lisensi Aktif' : 'Lisensi Nonaktif'; ?>
-                        </span>
-                        <span class="text-[#64756D] truncate font-mono text-[11px]"><?= htmlspecialchars($app_license['license_key']); ?></span>
-                    </div>
-                    <button type="button" onclick="document.getElementById('modalLisensiWaliLogin').classList.remove('hidden')" class="text-[#16845B] hover:underline font-semibold shrink-0">
-                        Info Lisensi
-                    </button>
-                </div>
-
-            </div>
-        </div>
-
-        <!-- Modal Detail Lisensi -->
-        <div id="modalLisensiWaliLogin" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" onclick="if (event.target === this) this.classList.add('hidden')">
-            <div class="bg-white rounded-xl border border-[#DCE7E0] max-w-md w-full overflow-hidden shadow-lg">
-                <div class="bg-white border-b border-[#DCE7E0] px-5 py-3.5 flex items-center justify-between">
-                    <h3 class="text-sm font-bold text-[#0B3D2E]"><?= htmlspecialchars($app_license['nama_instansi']); ?></h3>
-                    <button type="button" onclick="document.getElementById('modalLisensiWaliLogin').classList.add('hidden')" class="text-[#64756D] hover:text-[#0B3D2E] text-xl font-bold leading-none">&times;</button>
-                </div>
-                <div class="p-5 space-y-3 text-xs text-[#182923]">
-                    <div class="p-3 rounded-xl bg-[#F5F8F6] border border-[#DCE7E0] space-y-1.5">
-                        <div class="flex justify-between gap-2"><span class="text-[#64756D]">Kode Lisensi</span><strong class="font-mono text-[#0B3D2E]"><?= htmlspecialchars($app_license['license_key']); ?></strong></div>
-                        <div class="flex justify-between gap-2"><span class="text-[#64756D]">Pemegang</span><strong class="text-right"><?= htmlspecialchars($app_license['pemegang_lisensi']); ?></strong></div>
-                        <div class="flex justify-between gap-2"><span class="text-[#64756D]">Paket</span><strong><?= htmlspecialchars($app_license['paket_lisensi']); ?></strong></div>
-                        <div class="flex justify-between gap-2"><span class="text-[#64756D]">Kuota Multi-Device</span><strong><?= (int)$app_license['max_devices_per_user']; ?> perangkat / akun</strong></div>
-                        <div class="flex justify-between gap-2"><span class="text-[#64756D]">Berlaku Sampai</span><strong><?= date('d M Y', strtotime($app_license['berlaku_sampai'])); ?></strong></div>
-                    </div>
-                    <p class="text-[11px] text-[#64756D] leading-relaxed">
-                        Satu akun wali dapat digunakan bersamaan di beberapa perangkat keluarga (mis. HP Ayah, HP Ibu, atau komputer) sesuai kuota lisensi instansi.
-                    </p>
-                </div>
-                <div class="px-5 py-3 bg-[#F5F8F6] border-t border-[#DCE7E0] text-right">
-                    <button type="button" onclick="document.getElementById('modalLisensiWaliLogin').classList.add('hidden')" class="px-4 py-2 rounded-lg bg-[#16845B] hover:bg-[#0B3D2E] text-white text-xs font-semibold transition">Tutup</button>
-                </div>
             </div>
         </div>
 
