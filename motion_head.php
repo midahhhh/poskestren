@@ -133,11 +133,31 @@ define('PK_MOTION_LOADED', true);
         transform: scaleX(1);
     }
 
-    /* Animasi masuk ringkas tanpa meninggalkan transform aktif setelah selesai */
+    /* Transisi perpindahan halaman ala Slide PowerPoint (Push / Cross-Fade) */
+    @view-transition {
+        navigation: auto;
+    }
+    ::view-transition-old(root) {
+        animation: pkSlideOutLeft 0.22s cubic-bezier(0.4, 0, 1, 1) both;
+    }
+    ::view-transition-new(root) {
+        animation: pkSlideInRight 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes pkSlideOutLeft {
+        from { opacity: 1; transform: translateX(0); }
+        to   { opacity: 0.25; transform: translateX(-18px); }
+    }
+    @keyframes pkSlideInRight {
+        from { opacity: 0.2; transform: translateX(22px); }
+        to   { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Animasi masuk ringkas ala Slide Push / Fly-In PowerPoint */
     @keyframes pkFadeUp {
         from {
             opacity: 0;
-            transform: translateY(8px);
+            transform: translateY(14px);
         }
         to {
             opacity: 1;
@@ -148,7 +168,7 @@ define('PK_MOTION_LOADED', true);
     @keyframes pkSlideDown {
         from {
             opacity: 0;
-            transform: translateY(-6px);
+            transform: translateY(-10px);
         }
         to {
             opacity: 1;
@@ -159,7 +179,7 @@ define('PK_MOTION_LOADED', true);
     @keyframes pkModalPop {
         from {
             opacity: 0;
-            transform: translateY(6px) scale(0.985);
+            transform: translateY(10px) scale(0.96);
         }
         to {
             opacity: 1;
@@ -170,12 +190,26 @@ define('PK_MOTION_LOADED', true);
     @keyframes pkRowFade {
         from {
             opacity: 0;
-            transform: translateY(4px);
+            transform: translateX(-8px);
         }
         to {
             opacity: 1;
-            transform: translateY(0);
+            transform: translateX(0);
         }
+    }
+
+    /* Wipe-in horizontal untuk grafik batang / progress bar */
+    @keyframes pkBarWipe {
+        from {
+            transform: scaleX(0);
+        }
+        to {
+            transform: scaleX(1);
+        }
+    }
+    .pk-bar-wipe {
+        transform-origin: left center;
+        animation: pkBarWipe 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards;
     }
 
     /* Transisi halus saat bertukar tema Terang <-> Gelap */
@@ -269,28 +303,72 @@ define('PK_MOTION_LOADED', true);
         border-color: #b7d3c4;
     }
 
-    /* Responsivitas tombol taktil (tekan halus) */
+    /* Responsivitas & Transisi Tombol ala PowerPoint (Morph Lift + Wipe Sheen + Tactile Click) */
     .btn-green,
     .btn-green-sm,
     .btn-outline,
     .btn-primary,
-    button[type="submit"] {
-        transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+    .filter-btn,
+    .pk-theme-btn,
+    button[type="submit"],
+    a.btn-green,
+    a.btn-green-sm {
+        position: relative;
+        overflow: hidden;
+        transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                    border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                    color 0.2s ease,
+                    box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                    transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .btn-green::after,
+    .btn-green-sm::after,
+    .btn-primary::after,
+    button[type="submit"]::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
+        transform: translateX(-110%);
+        transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+        pointer-events: none;
+    }
+    .btn-green:hover::after,
+    .btn-green-sm:hover::after,
+    .btn-primary:hover::after,
+    button[type="submit"]:hover::after {
+        transform: translateX(110%);
+    }
+    .btn-green:hover,
+    .btn-green-sm:hover,
+    .btn-primary:hover,
+    .btn-outline:hover,
+    .filter-btn:hover,
+    button[type="submit"]:hover {
+        transform: translateY(-1.5px);
+        box-shadow: 0 6px 14px -8px rgba(11, 61, 46, 0.28);
     }
     .btn-green:active,
     .btn-green-sm:active,
     .btn-outline:active,
     .btn-primary:active,
+    .filter-btn:active,
+    .pk-theme-btn:active,
     button[type="submit"]:active {
-        transform: scale(0.985);
+        transform: scale(0.955) translateY(0);
+        box-shadow: none;
+        transition-duration: 0.08s;
     }
 
     /* Transisi tautan sidebar yang rapi */
     .nav-link {
-        transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+        transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.18s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .nav-link:not(.active):hover {
-        transform: translateX(2px);
+        transform: translateX(4px);
+    }
+    .nav-link:active {
+        transform: scale(0.97) translateX(2px);
     }
 
     /* Transisi baris tabel & input form */
