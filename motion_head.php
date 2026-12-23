@@ -623,6 +623,7 @@ define('PK_MOTION_LOADED', true);
             background-color: var(--pk-surface) !important;
         }
         html[data-theme="dark"] [style*="background:#f8faf9"]:not(.formal-sheet *),
+        html[data-theme="dark"] [style*="background:#fafcfb"]:not(.formal-sheet *),
         html[data-theme="dark"] [style*="background:#f0f4f2"]:not(.formal-sheet *) {
             background-color: var(--pk-surface-alt) !important;
         }
@@ -726,6 +727,9 @@ define('PK_MOTION_LOADED', true);
 
     window.pkGetTheme = getTheme;
     window.pkSetTheme = applyTheme;
+    window.pkSyncTheme = function () {
+        syncThemeButtons(getTheme());
+    };
     window.pkToggleTheme = function () {
         applyTheme(getTheme() === 'dark' ? 'light' : 'dark');
     };

@@ -40,7 +40,7 @@ $tot_hari   = $conn->query("SELECT COUNT(*) c FROM kunjungan_sakit WHERE DATE(ta
 $p1_aktif   = $conn->query("SELECT COUNT(*) c FROM kunjungan_sakit WHERE status_antrean IN ('menunggu_triase','pemeriksaan') AND tingkat_prioritas='P1_Gawat_Darurat'")->fetch_assoc()['c'];
 $p2_aktif   = $conn->query("SELECT COUNT(*) c FROM kunjungan_sakit WHERE status_antrean IN ('menunggu_triase','pemeriksaan') AND tingkat_prioritas='P2_Mendesak'")->fetch_assoc()['c'];
 $p3_aktif   = $conn->query("SELECT COUNT(*) c FROM kunjungan_sakit WHERE status_antrean IN ('menunggu_triase','pemeriksaan') AND tingkat_prioritas='P3_Biasa'")->fetch_assoc()['c'];
-$rawat_inap = $conn->query("SELECT COUNT(*) c FROM rawat_inap WHERE status_rawat='Dirawat'")->fetch_assoc()['c'];
+$rawat_inap = $conn->query("SELECT COUNT(*) c FROM rawat_inap ri JOIN kunjungan_sakit k ON k.id = ri.kunjungan_id JOIN santri s ON s.id = k.santri_id WHERE ri.status_rawat='Dirawat'")->fetch_assoc()['c'];
 $blm_rekam  = $conn->query("SELECT COUNT(*) c FROM kunjungan_sakit k LEFT JOIN pemeriksaan_klinis pk ON pk.kunjungan_id=k.id WHERE k.status_antrean IN ('menunggu_triase','pemeriksaan') AND pk.id IS NULL")->fetch_assoc()['c'];
 
 // ── Antrean aktif + detail SAW ────────────────────────────────
@@ -165,8 +165,11 @@ $res_diagnosa = $conn->query(
 <div class="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-6">
 
     <!-- Distribusi Penyakit -->
-    <div class="card p-5">
-        <div class="font-bold text-sm text-[#0B3D2E] mb-4">Penyakit Terbanyak <span class="text-xs font-normal text-gray-400">(30 hari)</span></div>
+    <div class="card p-5 xl:col-span-2">
+        <div class="flex items-center justify-between gap-2 mb-4">
+            <div class="font-bold text-sm text-[#0B3D2E]">Penyakit Terbanyak <span class="text-xs font-normal text-gray-400">(30 hari terakhir)</span></div>
+            <a href="laporan.php?jenis=diagnosa" class="text-xs font-semibold text-[#16845B] hover:underline">Lihat Laporan →</a>
+        </div>
         <div class="space-y-2.5">
             <?php
             $max_diag = 1;
@@ -196,47 +199,28 @@ $res_diagnosa = $conn->query(
         </div>
     </div>
 
-    <!-- Ringkasan Cepat Dokter -->
-    <div class="card p-5 xl:col-span-2">
-        <div class="font-bold text-sm text-[#0B3D2E] mb-4">Ringkasan Klinis Hari Ini</div>
-        <div class="grid grid-cols-2 gap-3 text-xs">
-            <div class="p-3 bg-red-50 border border-red-100 rounded-xl">
-                <div class="font-bold text-red-700 text-base"><?= $p1_aktif; ?></div>
-                <div class="text-red-600 font-semibold">Gawat Darurat (P1)</div>
-                <div class="text-gray-400 mt-0.5">Perlu tindakan segera</div>
-            </div>
-            <div class="p-3 bg-amber-50 border border-amber-100 rounded-xl">
-                <div class="font-bold text-amber-700 text-base"><?= $p2_aktif; ?></div>
-                <div class="text-amber-600 font-semibold">Mendesak (P2)</div>
-                <div class="text-gray-400 mt-0.5">Antri &lt; 30 menit</div>
-            </div>
-            <div class="p-3 bg-blue-50 border border-blue-100 rounded-xl">
-                <div class="font-bold text-blue-700 text-base"><?= $rawat_inap; ?></div>
-                <div class="text-blue-600 font-semibold">Rawat Inap Aktif</div>
-                <div class="text-gray-400 mt-0.5">Perlu monitoring</div>
-            </div>
-            <div class="p-3 bg-<?= $blm_rekam > 0 ? 'red' : 'green'; ?>-50 border border-<?= $blm_rekam > 0 ? 'red' : 'green'; ?>-100 rounded-xl">
-                <div class="font-bold text-<?= $blm_rekam > 0 ? 'red' : 'green'; ?>-700 text-base"><?= $blm_rekam; ?></div>
-                <div class="text-<?= $blm_rekam > 0 ? 'red' : 'green'; ?>-600 font-semibold"><?= $blm_rekam > 0 ? 'Belum Diperiksa' : 'Semua Tertangani'; ?></div>
-                <div class="text-gray-400 mt-0.5"><?= $blm_rekam > 0 ? 'Segera lakukan anamnesis' : 'Tidak ada antrian tertunda'; ?></div>
-            </div>
+    <!-- Aksi Cepat & Navigasi -->
+    <div class="card p-5 flex flex-col justify-between gap-4">
+        <div>
+            <div class="font-bold text-sm text-[#0B3D2E] mb-1">Navigasi Modul Klinis</div>
+            <p class="text-xs text-gray-500">Akses cepat input triase baru, arsip rekam medis, dan pemantauan bed rawat inap.</p>
         </div>
-        <div class="mt-4 flex flex-wrap gap-2">
-            <a href="triase.php" class="text-xs font-semibold text-white bg-[#16845B] hover:bg-[#0B3D2E] px-3 py-2 rounded-lg transition">+ Input Triase</a>
-            <a href="rekam_medis_admin.php" class="text-xs font-semibold text-[#0B3D2E] bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg transition">Rekam Medis Pasien</a>
-            <a href="#rawat-inap" class="text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-2 rounded-lg transition">Monitor Rawat Inap</a>
+        <div class="flex flex-col gap-2">
+            <a href="triase.php" class="text-xs font-semibold text-white bg-[#16845B] hover:bg-[#0B3D2E] px-3.5 py-2.5 rounded-lg transition text-center">+ Input Pemeriksaan Triase</a>
+            <a href="rekam_medis_admin.php" class="text-xs font-semibold text-[#0B3D2E] bg-gray-100 hover:bg-gray-200 px-3.5 py-2.5 rounded-lg transition text-center">Arsip Rekam Medis Pasien</a>
+            <a href="#rawat-inap" class="text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-3.5 py-2.5 rounded-lg transition text-center">Monitor Rawat Inap (<?= $rawat_inap; ?> Bed)</a>
         </div>
     </div>
 </div>
 
 <!-- ── ANTREAN AKTIF + DETAIL GEJALA ─────────────────────────── -->
 <div class="card mb-6" id="antrean">
-    <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+    <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-2">
         <div>
-            <h2 class="text-sm font-bold text-[#0B3D2E]">Antrean Aktif — Kondisi & Gejala Santri</h2>
-            <p class="text-xs text-gray-400 mt-0.5">Klik baris untuk melihat detail klinis, skor SAW, dan parameter gejala.</p>
+            <h2 class="text-sm font-bold text-[#0B3D2E]">Antrean Aktif — Kondisi &amp; Gejala Santri</h2>
+            <p class="text-xs text-gray-400 mt-0.5">Klik baris pasien untuk membuka atau menutup detail klinis dan parameter gejala.</p>
         </div>
-        <a href="triase.php" class="text-xs font-semibold text-white bg-[#16845B] hover:bg-[#0B3D2E] px-3 py-1.5 rounded-lg transition">+ Input Triase</a>
+        <a href="triase.php" class="text-xs font-semibold text-white bg-[#16845B] hover:bg-[#0B3D2E] px-3 py-1.5 rounded-lg transition shrink-0">+ Input Triase</a>
     </div>
 
     <?php if (!$res_antrean || $res_antrean->num_rows === 0): ?>
@@ -256,7 +240,7 @@ $res_diagnosa = $conn->query(
              onclick="toggleDetail('<?= $detail_id; ?>')">
 
             <!-- Rank badge -->
-            <div class="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold
+            <div class="flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold
                 <?= $darurat ? 'bg-red-500 text-white' : ($sedang ? 'bg-amber-400 text-white' : 'bg-gray-100 text-gray-600'); ?>">
                 <?= $rank; ?>
             </div>
@@ -265,12 +249,12 @@ $res_diagnosa = $conn->query(
             <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                     <span class="font-bold text-sm text-[#0B3D2E]"><?= htmlspecialchars($ant['nama_lengkap']); ?></span>
-                    <span class="text-xs text-gray-400"><?= $ant['nis']; ?></span>
+                    <span class="text-xs font-mono text-gray-400"><?= htmlspecialchars($ant['nis']); ?></span>
                     <?php if ($umur): ?><span class="text-xs text-gray-400"><?= $umur; ?> th</span><?php endif; ?>
-                    <span class="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-500"><?= $ant['jenis_kelamin'] === 'L' ? '♂ Ikhwan' : '♀ Akhwat'; ?></span>
+                    <span class="text-[11px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600"><?= $ant['jenis_kelamin'] === 'L' ? 'Putra' : 'Putri'; ?></span>
                 </div>
                 <div class="text-xs text-gray-500 truncate mt-0.5">
-                    📍 <?= htmlspecialchars($ant['kamar_asrama']); ?> — <?= htmlspecialchars($ant['kompleks_asrama']); ?>
+                    <?= htmlspecialchars($ant['kamar_asrama']); ?> — <?= htmlspecialchars($ant['kompleks_asrama']); ?>
                 </div>
             </div>
 
@@ -278,14 +262,6 @@ $res_diagnosa = $conn->query(
             <div class="hidden sm:block flex-1 min-w-0">
                 <div class="text-xs text-gray-700 font-medium truncate"><?= htmlspecialchars($ant['keluhan_utama']); ?></div>
                 <div class="text-xs text-gray-400 mt-0.5"><?= tgl_indo($ant['tanggal_berobat'], true); ?></div>
-            </div>
-
-            <!-- Skor SAW -->
-            <div class="flex-shrink-0 text-center">
-                <div class="text-base font-black font-mono <?= $darurat ? 'text-red-600' : ($sedang ? 'text-amber-600' : 'text-green-600'); ?>">
-                    <?= number_format($ant['skor_saw_akhir'], 3); ?>
-                </div>
-                <div class="text-[10px] text-gray-400">Skor SAW</div>
             </div>
 
             <!-- Prioritas & status rekam -->
@@ -307,7 +283,7 @@ $res_diagnosa = $conn->query(
         </div>
 
         <!-- Detail Panel (collapsible) -->
-        <div id="<?= $detail_id; ?>" class="hidden border-t border-gray-100" style="background:#fafcfb;">
+        <div id="<?= $detail_id; ?>" class="hidden border-t border-gray-100 bg-[#f8faf9]">
             <div class="p-5 grid grid-cols-1 md:grid-cols-3 gap-5">
 
                 <!-- Kolom 1: Data Santri & Wali -->
@@ -369,15 +345,14 @@ $res_diagnosa = $conn->query(
                     </div>
                 </div>
 
-                <!-- Kolom 2: Parameter SAW / Gejala Klinis -->
+                <!-- Kolom 2: Parameter Gejala Klinis -->
                 <div class="space-y-3">
-                    <h4 class="text-xs font-bold text-gray-500 uppercase tracking-widest">Parameter Gejala (SAW)</h4>
+                    <h4 class="text-xs font-bold text-gray-500 uppercase tracking-widest">Parameter Gejala Klinis</h4>
                     <?php if (empty($saw_rows)): ?>
-                    <p class="text-xs text-gray-400 italic">Data parameter SAW belum tersedia.</p>
+                    <p class="text-xs text-gray-400 italic">Data parameter gejala belum tersedia.</p>
                     <?php else: ?>
                     <div class="space-y-2.5">
                         <?php
-                        $icons = ['🌡','😣','🏥','⏱','💓'];
                         $c_colors = ['text-red-600','text-orange-600','text-purple-600','text-blue-600','text-green-600'];
                         foreach ($saw_rows as $ci => $sv):
                             $crisp = (int)$sv['nilai_raw'];
@@ -387,33 +362,22 @@ $res_diagnosa = $conn->query(
                         <div class="p-2.5 bg-white rounded-xl border border-gray-100">
                             <div class="flex items-start justify-between gap-2 mb-1.5">
                                 <span class="text-[11px] font-bold text-gray-700 leading-tight">
-                                    <?= $icons[$ci] ?? '•'; ?> <?= htmlspecialchars($sv['nama_kriteria']); ?>
-                                    <span class="text-gray-400 font-normal">(<?= number_format($sv['bobot_persen'],0); ?>%)</span>
+                                    <?= htmlspecialchars($sv['nama_kriteria']); ?>
                                 </span>
-                                <span class="text-xs font-black <?= $c_colors[$ci % count($c_colors)]; ?> flex-shrink-0"><?= $crisp; ?>/5</span>
+                                <span class="text-xs font-bold <?= $c_colors[$ci % count($c_colors)]; ?> flex-shrink-0">Level <?= $crisp; ?>/5</span>
                             </div>
                             <!-- Progress bar -->
                             <div class="h-1.5 bg-gray-100 rounded-full mb-1.5">
                                 <div class="h-1.5 rounded-full" style="width:<?= $bar_w; ?>%; background:<?= $bar_c; ?>;"></div>
                             </div>
                             <div class="text-[10px] text-gray-500 leading-snug"><?= htmlspecialchars($sv['deskripsi'] ?? '-'); ?></div>
-                            <div class="flex justify-between text-[10px] text-gray-400 mt-1">
-                                <span>Bobot: <?= number_format($sv['nilai_terbobot'], 4); ?></span>
-                                <span>Norm: <?= number_format($sv['nilai_normalisasi'], 4); ?></span>
-                            </div>
                         </div>
                         <?php endforeach; ?>
                     </div>
-                    <!-- Total skor -->
-                    <div class="p-3 rounded-xl border-2 <?= $darurat ? 'border-red-300 bg-red-50' : ($sedang ? 'border-amber-300 bg-amber-50' : 'border-green-200 bg-green-50'); ?>">
-                        <div class="flex justify-between items-center">
-                            <span class="text-xs font-bold text-gray-600">Total Skor V (SAW):</span>
-                            <span class="text-xl font-black font-mono <?= $darurat ? 'text-red-600' : ($sedang ? 'text-amber-600' : 'text-green-600'); ?>">
-                                <?= number_format($ant['skor_saw_akhir'], 4); ?>
-                            </span>
-                        </div>
-                        <div class="text-[10px] text-gray-500 mt-0.5 text-right">
-                            <?= $darurat ? 'P1 ≥ 0.80 — Gawat Darurat' : ($sedang ? 'P2 ≥ 0.50 — Mendesak' : 'P3 < 0.50 — Ringan'); ?>
+                    <div class="p-2.5 rounded-xl border <?= $darurat ? 'border-red-300 bg-red-50' : ($sedang ? 'border-amber-300 bg-amber-50' : 'border-emerald-200 bg-emerald-50'); ?>">
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="font-semibold text-gray-700">Tingkat Prioritas Triase:</span>
+                            <?= badge_triase($ant['tingkat_prioritas'], $ant['skor_saw_akhir']); ?>
                         </div>
                     </div>
                     <?php endif; ?>
@@ -460,12 +424,11 @@ $res_diagnosa = $conn->query(
                     </div>
                     <?php else: ?>
                     <div class="flex flex-col items-center justify-center h-40 bg-red-50 border border-red-100 rounded-xl text-center p-4">
-                        <div class="text-2xl mb-2">⚑</div>
                         <p class="text-xs font-bold text-red-700 mb-1">Belum ada rekam medis</p>
                         <p class="text-xs text-gray-500 mb-3">Santri ini belum mendapatkan pemeriksaan dokter.</p>
                         <a href="rekam_medis_admin.php?detail_id=<?= $ant['id']; ?>"
                            class="text-xs font-bold text-white bg-[#0B3D2E] hover:bg-[#16845B] px-4 py-2 rounded-lg transition">
-                            Lihat Rekam Medis →
+                            Lihat Detail Triase / EMR →
                         </a>
                     </div>
                     <?php endif; ?>
@@ -500,13 +463,13 @@ $res_diagnosa = $conn->query(
             <!-- Info Pasien -->
             <div>
                 <div class="flex items-start gap-3 mb-3">
-                    <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-base flex-shrink-0 <?= $ri_darurat ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'; ?>">
+                    <div class="w-10 h-10 rounded-lg flex items-center justify-center font-bold text-base flex-shrink-0 <?= $ri_darurat ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'; ?>">
                         <?= strtoupper(mb_substr($ri['nama_lengkap'], 0, 1)); ?>
                     </div>
                     <div>
                         <div class="font-bold text-sm text-[#0B3D2E]"><?= htmlspecialchars($ri['nama_lengkap']); ?></div>
                         <div class="text-xs text-gray-400"><?= htmlspecialchars($ri['nis']); ?> &bull; <?= htmlspecialchars($ri['kamar_asrama']); ?></div>
-                        <div class="text-xs text-gray-400"><?= $ri['jenis_kelamin'] === 'L' ? '♂ Ikhwan' : '♀ Akhwat'; ?></div>
+                        <div class="text-xs text-gray-400"><?= $ri['jenis_kelamin'] === 'L' ? 'Putra' : 'Putri'; ?></div>
                     </div>
                 </div>
                 <div class="space-y-1.5 text-xs">
@@ -675,15 +638,16 @@ $res_diagnosa = $conn->query(
 function toggleDetail(id) {
     const el   = document.getElementById(id);
     const icon = document.getElementById('icon_' + id);
+    if (!el) return;
     const open = !el.classList.contains('hidden');
     el.classList.toggle('hidden');
     if (icon) icon.style.transform = open ? '' : 'rotate(180deg)';
 }
 
-// Auto-buka pasien darurat P1
-document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('[id^="detail_"]').forEach(el => {
-        const row  = el.previousElementSibling;
+// Auto-buka pasien darurat P1 langsung tanpa menunggu resource eksternal
+(function () {
+    document.querySelectorAll('[id^="detail_"]').forEach(function (el) {
+        const row   = el.previousElementSibling;
         const badge = row ? row.querySelector('.bg-red-500') : null;
         if (badge) {
             el.classList.remove('hidden');
@@ -691,7 +655,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (icon) icon.style.transform = 'rotate(180deg)';
         }
     });
-});
+})();
 </script>
 
 <?php require_once 'footer.php'; ?>

@@ -234,10 +234,85 @@ if ($santri_data) {
                                  ORDER BY sk.id ASC");
         if ($res_tri) {
             while ($tri = $res_tri->fetch_assoc()) {
+                $tri['nama_kriteria_asli'] = $tri['nama_kriteria'];
+                $tri['nama_kriteria'] = ramah_wali_kriteria($tri['kode_kriteria'] ?? '', $tri['nama_kriteria'] ?? '');
+                $tri['sub_deskripsi'] = ramah_wali_teks($tri['sub_deskripsi'] ?? '');
                 $triase_per_kunjungan[(int)$tri['kunjungan_id']][] = $tri;
             }
         }
     }
+}
+
+// Helper: Ubah istilah medis menjadi bahasa sederhana yang mudah dipahami orang tua
+function ramah_wali_teks($teks) {
+    $t = trim((string)$teks);
+    if ($t === '' || $t === '-') return $t;
+
+    $map = [
+        'Normal Rendah (36.5 - 37.4 °C)'                    => 'Normal (36,5–37,4 °C)',
+        'Subfebris (37.5 - 38.0 °C)'                        => 'Agak hangat / demam ringan (37,5–38,0 °C)',
+        'Hipotermia (< 36.5 °C)'                            => 'Suhu tubuh terlalu rendah (< 36,5 °C)',
+        'Demam Sedang (38.1 - 38.9 °C)'                     => 'Demam sedang (38,1–38,9 °C)',
+        'Demam Tinggi (>= 39.0 °C)'                         => 'Demam tinggi (39,0 °C ke atas)',
+        'Tidak Ada Nyeri (Skala 0)'                         => 'Tidak terasa nyeri',
+        'Nyeri Ringan (Skala 1-3)'                          => 'Nyeri ringan',
+        'Nyeri Sedang (Skala 4-6)'                          => 'Nyeri sedang',
+        'Nyeri Berat (Skala 7-8)'                           => 'Nyeri cukup berat',
+        'Nyeri Sangat Berat / Tak Tertahankan (Skala 9-10)' => 'Nyeri sangat berat',
+        'Tidak Ada Riwayat Komorbid'                        => 'Tidak ada penyakit bawaan',
+        'Ada Riwayat Penyakit Menular'                      => 'Ada riwayat penyakit menular',
+        'Komorbid Ringan Terkontrol (Alergi Ringan)'        => 'Ada alergi ringan (terkontrol)',
+        'Komorbid Sedang (Gastritis Akut / Alergi Berat)'   => 'Ada riwayat maag atau alergi berat',
+        'Komorbid Berat Aktif (Asma Akut / Jantung / Kejang)' => 'Ada riwayat penyakit khusus (asma/jantung/kejang)',
+        'Keluhan Berkala / Kontrol Rutin'                   => 'Kontrol rutin / keluhan ringan berulang',
+        'Kronis (> 3 Hari tanpa perburukan)'                => 'Sudah lebih dari 3 hari',
+        'Subakut (1 - 3 Hari)'                              => 'Sudah 1–3 hari',
+        'Akut (3 - 12 Jam)'                                 => 'Baru terasa 3–12 jam',
+        'Mendadak Akut (< 3 Jam dengan perburukan)'         => 'Baru muncul (< 3 jam) dan makin berat',
+        'Kompos Mentis Penuh / TTV Normal'                  => 'Sadar penuh dan kondisi stabil',
+        'Tanda Vital Sedikit Berubah (SpO2 93-95%)'         => 'Sadar, sedang dipantau lebih dekat',
+        'Gelisah / Tampak Sangat Lemah (Verbal response)'   => 'Tampak lemas / gelisah (masih menyahut saat dipanggil)',
+        'GCS < 13 / Penurunan Kesadaran (Unresponsive/Pain)' => 'Penurunan kesadaran (butuh penanganan segera)',
+        'Sesak Napas Berat (RR > 30x/mnt / SpO2 < 92%)'     => 'Sesak napas berat (butuh penanganan segera)',
+    ];
+    if (isset($map[$t])) return $map[$t];
+
+    // Terjemahan umum bila ada istilah medis Inggris/klinis baru dari input petugas
+    $t = str_ireplace(
+        ['(Verbal response)', '(Unresponsive/Pain)', '(Pain response)', 'Compos Mentis', 'Kompos Mentis', 'Subfebris', 'Hipotermia', 'Gastritis Akut', 'Komorbid', 'TTV Normal'],
+        ['(masih menyahut saat dipanggil)', '(butuh penanganan segera)', '(hanya merespons rangsangan)', 'Sadar penuh', 'Sadar penuh', 'Demam ringan', 'Suhu tubuh rendah', 'Maag', 'penyakit bawaan', 'kondisi stabil'],
+        $t
+    );
+    return trim(preg_replace('/\s+/', ' ', $t));
+}
+
+function ramah_wali_kriteria($kode, $default = '') {
+    $map = [
+        'C1' => 'Suhu Tubuh',
+        'C2' => 'Rasa Nyeri',
+        'C3' => 'Riwayat Penyakit / Alergi',
+        'C4' => 'Lama Keluhan',
+        'C5' => 'Kondisi Umum',
+    ];
+    return $map[$kode] ?? $default;
+}
+
+function ramah_wali_rawat($teks, $status = '') {
+    $t = trim((string)$teks);
+    if ($t === '' || $t === 'Menunggu Disposisi Dokter') {
+        if ($status === 'rawat_inap') return 'Istirahat di ruang perawatan Poskestren';
+        if ($status === 'rujuk_faskes') return 'Perlu dirujuk ke Rumah Sakit / Klinik';
+        if ($status === 'rawat_jalan') return 'Boleh istirahat di asrama';
+        return 'Belum diputuskan (masih antre periksa)';
+    }
+    $map = [
+        'Rawat Jalan'            => 'Boleh istirahat di asrama (Rawat Jalan)',
+        'Rawat Inap Poskestren'  => 'Istirahat di ruang perawatan Poskestren',
+        'Rujuk RS'               => 'Perlu dirujuk ke Rumah Sakit / Klinik',
+        'Rujuk RS / Faskes Lanjutan' => 'Perlu dirujuk ke Rumah Sakit / Klinik',
+        'Rujuk Faskes Lanjutan'  => 'Perlu dirujuk ke Rumah Sakit / Klinik',
+    ];
+    return $map[$t] ?? $t;
 }
 
 // 3. Kueri ananda milik wali yang saat ini sedang dalam penanganan medis
@@ -564,46 +639,46 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                 $suhu = (float)($klinis_aktif['suhu_tubuh'] ?? 0);
                 $c1_txt = $triase_aktif_map['C1'] ?? '';
                 $c5_txt = $triase_aktif_map['C5'] ?? '';
-                $suhu_disp = $suhu > 0 ? number_format($suhu, 1) . ' °C' : ($c1_txt !== '' ? $c1_txt : 'Belum diukur');
-                $tensi_disp = trim((string)($klinis_aktif['tekanan_darah'] ?? '')) ?: 'Menunggu pemeriksaan';
-                $nadi_disp  = ((int)($klinis_aktif['nadi'] ?? 0) > 0) ? ((int)$klinis_aktif['nadi'] . ' bpm') : 'Menunggu pemeriksaan';
+                $suhu_disp = $suhu > 0 ? number_format($suhu, 1, ',', '.') . ' °C' : ($c1_txt !== '' ? $c1_txt : 'Belum dicek');
+                $tensi_disp = trim((string)($klinis_aktif['tekanan_darah'] ?? '')) ?: 'Belum dicek';
+                $nadi_disp  = ((int)($klinis_aktif['nadi'] ?? 0) > 0) ? ((int)$klinis_aktif['nadi'] . ' kali/menit') : 'Belum dicek';
                 $spo2_val   = (int)($klinis_aktif['saturasi_oksigen'] ?? 0);
-                $vital_disp = $spo2_val > 0 ? ($spo2_val . '%') : ($c5_txt !== '' ? $c5_txt : 'Dalam observasi');
+                $vital_disp = $spo2_val > 0 ? ($spo2_val . '%') : ($c5_txt !== '' ? $c5_txt : 'Sedang dipantau');
 
                 $diag_raw_aktif = trim((string)($klinis_aktif['diagnosa_dokter'] ?? ''));
                 $diag_aktif_txt = ($diag_raw_aktif !== '' && $diag_raw_aktif !== '-')
                     ? $diag_raw_aktif
-                    : (!empty($antrean_aktif['catatan_dokter']) ? $antrean_aktif['catatan_dokter'] : 'Menunggu penetapan diagnosis dokter');
+                    : (!empty($antrean_aktif['catatan_dokter']) ? $antrean_aktif['catatan_dokter'] : 'Belum diperiksa dokter');
                 $dokter_aktif_txt = !empty($antrean_aktif['dokter_pemeriksa'])
                     ? $antrean_aktif['dokter_pemeriksa']
                     : (!empty($klinis_aktif['nama_nakes_pk']) ? $klinis_aktif['nama_nakes_pk'] : 'Tim Medis Poskestren');
                 $tindakan_aktif_txt = trim((string)($klinis_aktif['tindakan_pertama'] ?? ''));
-                $rekomendasi_aktif_txt = $klinis_aktif['rekomendasi_rawat'] ?? ($antrean_aktif['status_antrean'] === 'rawat_inap' ? 'Rawat Inap Poskestren' : ($antrean_aktif['status_antrean'] === 'rujuk_faskes' ? 'Rujuk RS / Faskes Lanjutan' : 'Menunggu Disposisi Dokter'));
+                $rekomendasi_aktif_txt = ramah_wali_rawat($klinis_aktif['rekomendasi_rawat'] ?? '', $antrean_aktif['status_antrean'] ?? '');
             ?>
             <div id="status-klinis" class="p-5 space-y-4 text-xs">
                 <div class="border border-border-color rounded-lg divide-y divide-border-color">
                     <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border-color">
                         <div class="p-3">
-                            <div class="text-[11px] text-text-muted">No. Antrean &amp; Tanggal</div>
+                            <div class="text-[11px] text-text-muted">Nomor Antrean &amp; Waktu Datang</div>
                             <div class="font-semibold text-deep-green mt-0.5"><span class="font-mono"><?= htmlspecialchars($antrean_aktif['no_antrean'] ?? '-'); ?></span> &bull; <?= tgl_indo($antrean_aktif['tanggal_berobat']); ?></div>
                         </div>
                         <div class="p-3">
-                            <div class="text-[11px] text-text-muted">Pemeriksa</div>
+                            <div class="text-[11px] text-text-muted">Ditangani Oleh</div>
                             <div class="font-semibold text-deep-green mt-0.5"><?= htmlspecialchars($dokter_aktif_txt); ?></div>
                         </div>
                         <div class="p-3">
-                            <div class="text-[11px] text-text-muted">Disposisi / Rawat</div>
+                            <div class="text-[11px] text-text-muted">Rencana Perawatan</div>
                             <div class="font-semibold text-primary-green mt-0.5"><?= htmlspecialchars($rekomendasi_aktif_txt); ?></div>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border-color">
                         <div class="p-3">
-                            <div class="text-[11px] text-text-muted">Keluhan Utama</div>
+                            <div class="text-[11px] text-text-muted">Keluhan Anak</div>
                             <div class="font-medium text-text-main mt-0.5"><?= htmlspecialchars($antrean_aktif['keluhan_utama'] ?: '-'); ?></div>
                         </div>
                         <div class="p-3">
-                            <div class="text-[11px] text-text-muted">Diagnosis Medis Dokter</div>
+                            <div class="text-[11px] text-text-muted">Hasil Pemeriksaan Dokter</div>
                             <div class="font-bold text-deep-green mt-0.5"><?= htmlspecialchars($diag_aktif_txt); ?></div>
                         </div>
                     </div>
@@ -612,13 +687,13 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                     <div class="p-3 space-y-1">
                         <?php if ($tindakan_aktif_txt !== '' && $tindakan_aktif_txt !== '-'): ?>
                         <div>
-                            <span class="text-text-muted">Tindakan:</span>
+                            <span class="text-text-muted">Penanganan:</span>
                             <span class="font-medium text-text-main"><?= htmlspecialchars($tindakan_aktif_txt); ?></span>
                         </div>
                         <?php endif; ?>
                         <?php if ($rujukan_aktif): ?>
                         <div class="text-emergency-red font-medium">
-                            Rujukan: <?= htmlspecialchars($rujukan_aktif['faskes_tujuan']); ?> (<?= htmlspecialchars($rujukan_aktif['poli_tujuan']); ?>) &mdash; <?= htmlspecialchars($rujukan_aktif['alasan_rujukan']); ?>
+                            Dirujuk ke: <?= htmlspecialchars($rujukan_aktif['faskes_tujuan']); ?> (<?= htmlspecialchars($rujukan_aktif['poli_tujuan']); ?>) &mdash; <?= htmlspecialchars($rujukan_aktif['alasan_rujukan']); ?>
                         </div>
                         <?php endif; ?>
                     </div>
@@ -638,7 +713,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                             <div class="font-semibold text-deep-green mt-0.5"><?= htmlspecialchars($nadi_disp); ?></div>
                         </div>
                         <div class="p-3">
-                            <div class="text-[11px] text-text-muted"><?= $spo2_val > 0 ? 'Saturasi SpO2' : 'Kesadaran / Vital'; ?></div>
+                            <div class="text-[11px] text-text-muted"><?= $spo2_val > 0 ? 'Kadar Oksigen' : 'Kondisi Umum'; ?></div>
                             <div class="font-semibold text-deep-green mt-0.5"><?= htmlspecialchars($vital_disp); ?></div>
                         </div>
                     </div>
@@ -675,12 +750,12 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <button type="button" onclick="bukaModalDiagnosis(<?= (int)$antrean_aktif['id']; ?>)"
                             class="px-3.5 py-2 rounded-lg bg-deep-green hover:bg-primary-green text-white font-semibold transition">
-                        Lihat Rincian Pemeriksaan
+                        Lihat Detail Lengkap
                     </button>
                     <a href="<?= buat_url_wa_wali($santri_data['nama_lengkap'], $santri_data['nis'], $santri_data['kamar_asrama'], $antrean_aktif['keluhan_utama'], $antrean_aktif['tingkat_prioritas'], $antrean_aktif['skor_saw_akhir'], $antrean_aktif['status_antrean']); ?>"
                        target="_blank"
                        class="px-3.5 py-2 rounded-lg border border-border-color hover:bg-app-bg text-primary-green font-semibold transition">
-                        Hubungi Nakes (WhatsApp)
+                        Tanya Petugas (WhatsApp)
                     </a>
                 </div>
             </div>
@@ -705,16 +780,16 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                 <div class="border border-border-color rounded-lg divide-y divide-border-color">
                     <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border-color">
                         <div class="p-3">
-                            <div class="text-[11px] text-text-muted">Diagnosis Terakhir</div>
+                            <div class="text-[11px] text-text-muted">Hasil Pemeriksaan Terakhir</div>
                             <div class="font-bold text-deep-green mt-0.5"><?= htmlspecialchars($diag_last_txt); ?></div>
                         </div>
                         <div class="p-3">
-                            <div class="text-[11px] text-text-muted">Tindakan / Perawatan</div>
+                            <div class="text-[11px] text-text-muted">Perawatan yang Diberikan</div>
                             <div class="font-medium text-text-main mt-0.5"><?= htmlspecialchars($tind_last_txt); ?></div>
                         </div>
                         <div class="p-3 flex items-center justify-between gap-2">
                             <div>
-                                <div class="text-[11px] text-text-muted">Tanda Vital Terakhir</div>
+                                <div class="text-[11px] text-text-muted">Kondisi Fisik Terakhir</div>
                                 <div class="font-semibold text-deep-green mt-0.5"><?= htmlspecialchars($ttv_last_txt); ?></div>
                             </div>
                             <button type="button" onclick="bukaModalDiagnosis(<?= (int)$kunjungan_terakhir['id']; ?>)"
@@ -884,7 +959,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                 'diagnosa'        => $diag_a !== '' ? $diag_a : $default_diag_a,
                 'tindakan'        => $tind_a !== '' ? $tind_a : $default_tind_a,
                 'catatan_dokter'  => $sanitize_diag_val($antrean_aktif['catatan_dokter'] ?? ''),
-                'rekomendasi'     => $klinis_aktif['rekomendasi_rawat'] ?? ($antrean_aktif['rekomendasi_rawat'] ?? ($st_a === 'rujuk_faskes' ? 'Rujuk Faskes Lanjutan' : 'Menunggu Disposisi Dokter')),
+                'rekomendasi'     => ramah_wali_rawat($klinis_aktif['rekomendasi_rawat'] ?? ($antrean_aktif['rekomendasi_rawat'] ?? ''), $st_a),
                 'dokter'          => !empty($antrean_aktif['dokter_pemeriksa']) ? $antrean_aktif['dokter_pemeriksa'] : (!empty($klinis_aktif['nama_nakes_pk']) ? $klinis_aktif['nama_nakes_pk'] : (!empty($klinis_aktif['nama_nakes']) ? $klinis_aktif['nama_nakes'] : 'Tim Medis Poskestren')),
                 'suhu'            => $klinis_aktif['suhu_tubuh'] ?? null,
                 'tekanan_darah'   => $klinis_aktif['tekanan_darah'] ?? null,
@@ -931,7 +1006,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                     'diagnosa'        => $diag_r !== '' ? $diag_r : $default_diag_r,
                     'tindakan'        => $tind_r !== '' ? $tind_r : $default_tind_r,
                     'catatan_dokter'  => $sanitize_diag_val($rk['catatan_dokter'] ?? ''),
-                    'rekomendasi'     => $rk['rekomendasi_rawat'] ?? ($st_r === 'menunggu_triase' ? 'Menunggu Disposisi Dokter' : 'Rawat Jalan'),
+                    'rekomendasi'     => ramah_wali_rawat($rk['rekomendasi_rawat'] ?? '', $st_r),
                     'dokter'          => ($rk['dokter_pemeriksa'] ?? '') ?: (($rk['nama_nakes_pk'] ?? '') ?: 'Tim Medis Poskestren'),
                     'suhu'            => $rk['suhu_tubuh'] ?? null,
                     'tekanan_darah'   => $rk['tekanan_darah'] ?? null,
@@ -954,7 +1029,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
     <div id="modal-diagnosis-wali" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45" role="dialog" aria-modal="true" aria-labelledby="modal-diag-title" onclick="if (event.target === this) tutupModalDiagnosis()">
         <div class="bg-white rounded-xl shadow-lg border border-border-color w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
             <div class="bg-white border-b border-border-color px-5 py-3.5 flex items-center justify-between gap-4 flex-shrink-0">
-                <h3 id="modal-diag-title" class="text-sm sm:text-base font-bold text-deep-green truncate">Detail Pemeriksaan &amp; Diagnosis Medis</h3>
+                <h3 id="modal-diag-title" class="text-sm sm:text-base font-bold text-deep-green truncate">Rincian Pemeriksaan Anak</h3>
                 <button type="button" onclick="tutupModalDiagnosis()" class="w-8 h-8 rounded-lg hover:bg-app-bg text-text-muted hover:text-deep-green flex items-center justify-center transition flex-shrink-0" aria-label="Tutup">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -1002,18 +1077,18 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
             triaseList.forEach(t => { triaseByKode[t.kode_kriteria] = t.sub_deskripsi || ''; });
 
             const ttvPlaceholder = (d.status === 'menunggu_triase' || d.status === 'pemeriksaan')
-                ? 'Menunggu pemeriksaan'
-                : (d.status === 'rujuk_faskes' ? 'Dipantau di Faskes' : 'Tidak dicatat');
+                ? 'Belum dicek'
+                : (d.status === 'rujuk_faskes' ? 'Dipantau di RS / Klinik' : 'Tidak dicatat');
 
             const c1Desc = triaseByKode['C1'] || '';
             const c5Desc = triaseByKode['C5'] || '';
             const ttvItems = [
                 { label: 'Suhu Tubuh', val: d.suhu ? `${d.suhu} °C` : (c1Desc || ttvPlaceholder) },
                 { label: 'Tekanan Darah', val: d.tekanan_darah || ttvPlaceholder },
-                { label: 'Nadi', val: d.nadi ? `${d.nadi} x/mnt` : ttvPlaceholder },
-                { label: 'Laju Napas', val: d.laju_respirasi ? `${d.laju_respirasi} x/mnt` : ttvPlaceholder },
-                { label: 'Saturasi SpO2', val: d.saturasi ? `${d.saturasi}%` : ttvPlaceholder },
-                { label: 'Kesadaran', val: d.kesadaran || (c5Desc || ttvPlaceholder) }
+                { label: 'Denyut Nadi', val: d.nadi ? `${d.nadi} kali/menit` : ttvPlaceholder },
+                { label: 'Pernapasan', val: d.laju_respirasi ? `${d.laju_respirasi} kali/menit` : ttvPlaceholder },
+                { label: 'Kadar Oksigen', val: d.saturasi ? `${d.saturasi}%` : ttvPlaceholder },
+                { label: 'Kondisi Umum', val: d.kesadaran || (c5Desc || ttvPlaceholder) }
             ];
             const ttvHtml = ttvItems.map(item => `
                 <div class="p-2.5 bg-app-bg/60 border border-border-color rounded-lg">
@@ -1025,12 +1100,12 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
             if (triaseList.length > 0) {
                 const triRows = triaseList.map(t => `
                     <tr class="border-b border-border-color last:border-b-0">
-                        <td class="py-1.5 pr-3 text-text-muted whitespace-nowrap">${esc(t.kode_kriteria)} &bull; ${esc(t.nama_kriteria)}</td>
+                        <td class="py-1.5 pr-3 text-text-muted whitespace-nowrap">${esc(t.nama_kriteria)}</td>
                         <td class="py-1.5 font-medium text-deep-green text-right">${esc(t.sub_deskripsi || '-')}</td>
                     </tr>`).join('');
                 triaseHtml = `
                 <div class="py-3.5">
-                    <h4 class="font-bold text-deep-green mb-2">Hasil Skrining Triase Awal</h4>
+                    <h4 class="font-bold text-deep-green mb-2">Kondisi Awal Saat Datang</h4>
                     <table class="w-full text-xs border-collapse">
                         <tbody>${triRows}</tbody>
                     </table>
@@ -1042,9 +1117,9 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                 rujukanHtml = `
                 <div class="py-3.5">
                     <div class="p-3 rounded-lg bg-red-50 border border-red-200 text-red-900 space-y-1">
-                        <div class="font-bold text-emergency-red">Rujukan Faskes Lanjutan</div>
-                        <div>Faskes Tujuan: <strong>${esc(d.faskes_tujuan || '-')}</strong> ${d.poli_tujuan ? `(${esc(d.poli_tujuan)})` : ''}</div>
-                        ${d.no_rujukan ? `<div>No. Rujukan: <span class="font-mono font-semibold">${esc(d.no_rujukan)}</span></div>` : ''}
+                        <div class="font-bold text-emergency-red">Rujukan ke Rumah Sakit / Klinik</div>
+                        <div>Tujuan: <strong>${esc(d.faskes_tujuan || '-')}</strong> ${d.poli_tujuan ? `(${esc(d.poli_tujuan)})` : ''}</div>
+                        ${d.no_rujukan ? `<div>Nomor Rujukan: <span class="font-mono font-semibold">${esc(d.no_rujukan)}</span></div>` : ''}
                         ${d.alasan_rujukan ? `<div>Alasan: ${esc(d.alasan_rujukan)}</div>` : ''}
                     </div>
                 </div>`;
@@ -1085,7 +1160,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                 <div class="pb-3.5 flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <div class="font-semibold text-deep-green"><span class="font-mono">${esc(d.no_antrean)}</span> &bull; ${esc(d.tanggal)}</div>
-                        <div class="text-text-muted mt-0.5">Pemeriksa: <strong class="text-text-main">${esc(d.dokter)}</strong></div>
+                        <div class="text-text-muted mt-0.5">Ditangani oleh: <strong class="text-text-main">${esc(d.dokter)}</strong></div>
                     </div>
                     <span class="px-2.5 py-1 rounded-md text-[11px] font-semibold border ${stInfo.cls}">
                         ${esc(stInfo.text)}
@@ -1094,21 +1169,21 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
 
                 <div class="py-3.5 space-y-2.5">
                     <div>
-                        <div class="text-[11px] text-text-muted">Diagnosis Medis</div>
+                        <div class="text-[11px] text-text-muted">Hasil Pemeriksaan Dokter</div>
                         <div class="text-sm font-bold text-deep-green mt-0.5">${esc(d.diagnosa)}</div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                         <div>
-                            <div class="text-[11px] text-text-muted">Keluhan</div>
+                            <div class="text-[11px] text-text-muted">Keluhan Anak</div>
                             <div class="font-medium text-text-main mt-0.5">${esc(d.keluhan)}</div>
                         </div>
                         <div>
-                            <div class="text-[11px] text-text-muted">Disposisi Rawat</div>
+                            <div class="text-[11px] text-text-muted">Rencana Perawatan</div>
                             <div class="font-semibold text-primary-green mt-0.5">${esc(d.rekomendasi)}</div>
                         </div>
                     </div>
                     <div>
-                        <div class="text-[11px] text-text-muted">Tindakan &amp; Terapi</div>
+                        <div class="text-[11px] text-text-muted">Penanganan &amp; Perawatan</div>
                         <div class="text-text-main mt-0.5 leading-relaxed">${esc(d.tindakan)}</div>
                         ${d.catatan_dokter ? `<div class="text-text-muted mt-1.5">Catatan dokter: ${esc(d.catatan_dokter)}</div>` : ''}
                     </div>
@@ -1117,7 +1192,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                 ${rujukanHtml}
 
                 <div class="py-3.5">
-                    <h4 class="font-bold text-deep-green mb-2">Tanda-Tanda Vital (TTV)</h4>
+                    <h4 class="font-bold text-deep-green mb-2">Hasil Cek Kondisi Fisik</h4>
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${ttvHtml}</div>
                 </div>
 

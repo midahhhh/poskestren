@@ -119,7 +119,7 @@ $role_map = [
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@latest" defer></script>
     <style>
         /* ===== Base: selaraskan dengan design login ===== */
         body {
@@ -448,6 +448,7 @@ $role_map = [
                 <?php endif; ?>
             </div>
         </header>
+        <script>if (window.pkSyncTheme) window.pkSyncTheme();</script>
 
         <script>
             function toggleSidebar(open) {
