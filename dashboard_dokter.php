@@ -254,24 +254,19 @@ $res_rujukan_dok = $conn->query(
     <!-- ============================================================== -->
     <!-- TOP HORIZONTAL NAVBAR                                          -->
     <!-- ============================================================== -->
-    <header class="sticky top-0 z-40 bg-white border-b border-[#DCE7E0] shadow-xs">
+    <header class="sticky top-0 z-40 bg-white border-b border-[#DCE7E0]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center h-16">
+            <div class="flex justify-between items-center h-14">
                 
                 <!-- Brand & Logo -->
                 <div class="flex items-center gap-3">
                     <a href="<?= $logo_target_url; ?>" class="flex items-center gap-2.5">
-                        <div class="w-10 h-10 rounded-lg pk-logo-badge p-0.5 flex items-center justify-center">
+                        <div class="w-9 h-9 rounded-lg pk-logo-badge p-0.5 flex items-center justify-center">
                             <img src="assets/img/logo-albahjah-bogor.png" alt="Logo Al-Bahjah Bogor">
                         </div>
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="font-bold text-sm text-[#0B3D2E] tracking-tight">Poskestren Al-Bahjah</span>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold <?= $unit_badge_class; ?>">
-                                    <?= $unit_badge; ?>
-                                </span>
-                            </div>
-                            <p class="text-[11px] text-[#64756D] leading-none mt-0.5">Sistem Pelayanan Rekam Medis & Triase Santri</p>
+                        <div class="leading-tight">
+                            <span class="font-bold text-sm text-[#0B3D2E] block">Poli Dokter</span>
+                            <span class="text-[11px] text-[#64756D] block">Poskestren Al-Bahjah Bogor</span>
                         </div>
                     </a>
                 </div>
@@ -399,90 +394,52 @@ $res_rujukan_dok = $conn->query(
         </div>
         <?php endif; ?>
 
-        <!-- ============================================================== -->
-        <!-- CLINICAL STATUS HEADER & WORKSPACE META                        -->
-        <!-- ============================================================== -->
-        <div class="card-panel p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+        <!-- Header Halaman Ringkas -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <div class="flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
-                    <h1 class="text-base font-bold text-[#0B3D2E]">Pelayanan Rawat Jalan & Pemeriksaan Medis Santri</h1>
-                </div>
-                <p class="text-xs text-[#64756D] mt-0.5">
-                    Hari ini: <strong><?= date('l, d F Y'); ?></strong> • Unit Poskestren Al-Bahjah Cabang Bogor
-                </p>
+                <h1 class="text-lg font-bold text-[#0B3D2E]">Antrean Pemeriksaan Dokter</h1>
+                <p class="text-xs text-[#64756D]"><?= date('d F Y'); ?> &bull; <?= htmlspecialchars($user_name); ?></p>
             </div>
-            <div class="flex items-center gap-2">
-                <a href="rekam_medis.php" class="px-3.5 py-2 rounded-lg bg-[#16845B] hover:bg-[#0B3D2E] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-2xs">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                    <span>Form Pemeriksaan Baru</span>
-                </a>
-            </div>
-        </div>
-
-        <!-- ============================================================== -->
-        <!-- TRIAGE ALERT BAR                                               -->
-        <!-- ============================================================== -->
-        <?php if ($p1_count > 0): ?>
-        <div class="p-3.5 rounded-lg bg-red-50 border border-red-300 text-red-900 text-xs flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <span class="px-2 py-0.5 rounded bg-red-600 text-white font-bold text-[10px] tracking-wide uppercase">
-                    Prioritas 1 Darurat
-                </span>
-                <span class="font-medium">
-                    Terdapat <strong><?= $p1_count; ?> pasien kritis</strong> dalam antrean yang memerlukan evaluasi dokter segera.
-                </span>
-            </div>
-            <a href="#tabel-antrean" class="text-red-800 font-bold hover:underline text-xs">
-                Tangani Pasien P1 ↓
+            <a href="rekam_medis.php" class="px-3.5 py-2 rounded-lg bg-[#16845B] hover:bg-[#0B3D2E] text-white text-xs font-semibold transition inline-flex items-center gap-1.5 self-start sm:self-auto">
+                + Pemeriksaan Baru
             </a>
         </div>
-        <?php else: ?>
-        <div class="p-2.5 rounded-lg bg-emerald-50/60 border border-emerald-200 text-emerald-900 text-xs flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span>Status Triase Terkendali: Tidak ada antrean kritis P1 (Gawat Darurat) saat ini.</span>
-            </div>
-            <span class="text-[11px] text-[#64756D]">Sistem Triase SAW Aktif</span>
+
+        <?php if ($p1_count > 0): ?>
+        <div class="px-3.5 py-2.5 rounded-lg bg-red-50 border border-red-200 text-red-900 text-xs flex items-center justify-between gap-3">
+            <span><strong><?= $p1_count; ?> pasien P1 (Darurat)</strong> menunggu pemeriksaan segera.</span>
+            <a href="#tabel-antrean" class="text-red-800 font-semibold hover:underline shrink-0">Lihat Antrean</a>
         </div>
         <?php endif; ?>
 
-        <!-- ============================================================== -->
-        <!-- 5 CLINICAL KEY METRICS                                         -->
-        <!-- ============================================================== -->
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
-            <div class="card-panel p-3.5">
-                <div class="text-[11px] font-semibold text-[#64756D] uppercase">Menunggu Pemeriksaan</div>
-                <div class="text-2xl font-bold mt-1 text-[#0B3D2E] mono-num"><?= $res_pasien ? $res_pasien->num_rows : 0; ?></div>
-                <div class="text-[11px] text-[#64756D] mt-0.5">
-                    P1: <strong class="text-red-700"><?= $p1_count; ?></strong> • 
-                    P2: <strong class="text-amber-700"><?= $p2_count; ?></strong> • 
-                    P3: <strong class="text-emerald-700"><?= $p3_count; ?></strong>
+        <!-- Ringkasan Angka (1 Baris Bersekat) -->
+        <div class="card-panel overflow-hidden">
+            <div class="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-[#DCE7E0]">
+                <div class="px-4 py-3">
+                    <div class="text-xs text-[#64756D]">Menunggu Periksa</div>
+                    <div class="text-xl font-bold text-[#0B3D2E] mono-num mt-0.5"><?= $res_pasien ? $res_pasien->num_rows : 0; ?></div>
+                    <div class="text-[11px] text-[#64756D]">P1: <?= $p1_count; ?> &bull; P2: <?= $p2_count; ?> &bull; P3: <?= $p3_count; ?></div>
                 </div>
-            </div>
-
-            <div class="card-panel p-3.5">
-                <div class="text-[11px] font-semibold text-[#64756D] uppercase">Observasi / Rawat Inap</div>
-                <div class="text-2xl font-bold mt-1 text-blue-900 mono-num"><?= $rawat_inap; ?></div>
-                <div class="text-[11px] text-[#64756D] mt-0.5">Kamar Rawat Poskestren</div>
-            </div>
-
-            <a href="#panel-rujukan" class="card-panel p-3.5 hover:border-red-300 transition block">
-                <div class="text-[11px] font-semibold text-[#64756D] uppercase">Rujukan RS / Faskes</div>
-                <div class="text-2xl font-bold mt-1 <?= $rujukan_aktif > 0 ? 'text-[#991B1B]' : 'text-[#0B3D2E]'; ?> mono-num"><?= $rujukan_aktif; ?></div>
-                <div class="text-[11px] text-[#64756D] mt-0.5">Dirujuk ke faskes lanjutan</div>
-            </a>
-
-            <div class="card-panel p-3.5">
-                <div class="text-[11px] font-semibold text-[#64756D] uppercase">Selesai / Sembuh Hari Ini</div>
-                <div class="text-2xl font-bold mt-1 text-[#16845B] mono-num"><?= $sembuh_hari_ini; ?></div>
-                <div class="text-[11px] text-[#64756D] mt-0.5">Kembali ke asrama & KBM</div>
-            </div>
-
-            <div class="card-panel p-3.5 col-span-2 md:col-span-1">
-                <div class="text-[11px] font-semibold text-[#64756D] uppercase">Total Registrasi Hari Ini</div>
-                <div class="text-2xl font-bold mt-1 text-[#182923] mono-num"><?= $tot_hari; ?></div>
-                <div class="text-[11px] text-[#64756D] mt-0.5">Semua tingkat triase</div>
+                <div class="px-4 py-3">
+                    <div class="text-xs text-[#64756D]">Rawat Inap</div>
+                    <div class="text-xl font-bold text-[#0B3D2E] mono-num mt-0.5"><?= $rawat_inap; ?></div>
+                    <div class="text-[11px] text-[#64756D]">Sedang dirawat</div>
+                </div>
+                <a href="#panel-rujukan" class="px-4 py-3 hover:bg-[#F5F8F6] transition block">
+                    <div class="text-xs text-[#64756D]">Rujukan RS</div>
+                    <div class="text-xl font-bold <?= $rujukan_aktif > 0 ? 'text-[#991B1B]' : 'text-[#0B3D2E]'; ?> mono-num mt-0.5"><?= $rujukan_aktif; ?></div>
+                    <div class="text-[11px] text-[#64756D]">Dirujuk aktif</div>
+                </a>
+                <div class="px-4 py-3">
+                    <div class="text-xs text-[#64756D]">Sembuh Hari Ini</div>
+                    <div class="text-xl font-bold text-[#16845B] mono-num mt-0.5"><?= $sembuh_hari_ini; ?></div>
+                    <div class="text-[11px] text-[#64756D]">Selesai ditangani</div>
+                </div>
+                <div class="px-4 py-3 col-span-2 sm:col-span-1">
+                    <div class="text-xs text-[#64756D]">Total Hari Ini</div>
+                    <div class="text-xl font-bold text-[#182923] mono-num mt-0.5"><?= $tot_hari; ?></div>
+                    <div class="text-[11px] text-[#64756D]">Kunjungan masuk</div>
+                </div>
             </div>
         </div>
 
