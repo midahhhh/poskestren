@@ -226,7 +226,7 @@ define('PK_MOTION_LOADED', true);
     }
 
     /* Stagger halus untuk blok konten utama & halaman publik/auth */
-    main > *:not(.fixed):not(.no-motion),
+    main > *:not(.fixed):not(.no-motion):not(.pk-scroll-wait),
     body > section:first-of-type .grid > div,
     .pk-auth-card {
         animation: pkFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
@@ -270,15 +270,18 @@ define('PK_MOTION_LOADED', true);
         animation: pkFadeUp 0.20s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
 
-    /* Reveal saat scroll untuk halaman publik/panjang (hanya elemen di bawah viewport awal) */
+    /* Reveal saat scroll (elemen di bawah layar muncul halus saat di-scroll) */
     .pk-scroll-wait {
         opacity: 0;
-        transform: translateY(12px);
-        transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+        transform: translateY(22px) scale(0.992);
+        transition: opacity 0.48s cubic-bezier(0.16, 1, 0.3, 1),
+                    transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
+        will-change: opacity, transform;
     }
     .pk-scroll-wait.is-visible {
         opacity: 1;
-        transform: translateY(0);
+        transform: translateY(0) scale(1);
+        will-change: auto;
     }
 
     /* Elevasi halus khusus kartu kecil/KPI atau kartu tautan (bukan tabel/form besar) */
@@ -868,34 +871,114 @@ define('PK_MOTION_LOADED', true);
 
     function initScrollReveal() {
         if (prefersReduced || !('IntersectionObserver' in window)) return;
-        const targets = document.querySelectorAll('body > section:not(:first-of-type), main > section, main > div.card, main > div.card-custom, main > div.card-panel');
-        if (!targets.length) return;
+
+        const selector = [
+            'body > section:not(:first-of-type)',
+            'body > footer',
+            'main > section',
+            'main > article',
+            'main > div.card',
+            'main > div.card-custom',
+            'main > div.card-panel',
+            'main > div.bg-white',
+            'main > div[id]',
+            'main .card',
+            'main .card-custom',
+            'main .card-panel',
+            'main > div.grid > div',
+            'main > section > div.grid > div',
+            '[data-pk-reveal]'
+        ].join(', ');
+
+        const rawTargets = Array.prototype.slice.call(document.querySelectorAll(selector));
+        if (!rawTargets.length) return;
 
         const viewH = window.innerHeight || document.documentElement.clientHeight;
-        const toObserve = [];
-        targets.forEach(function (el) {
-            if (el.closest('.formal-sheet') || el.classList.contains('fixed')) return;
+        const selected = [];
+        const selectedSet = new Set();
+
+        rawTargets.forEach(function (el) {
+            if (selectedSet.has(el)) return;
+            if (el.closest('.formal-sheet') || el.closest('table') || el.closest('header') || el.closest('nav')) return;
+            if (el.closest('[id*="modal" i]') || el.id === 'chat-box' || el.id === 'wali-chat-box') return;
+            if (el.classList.contains('fixed') || el.classList.contains('sticky') || el.classList.contains('hidden') || el.classList.contains('no-motion')) return;
+
+            const style = window.getComputedStyle(el);
+            if (style.position === 'fixed' || style.position === 'sticky' || style.display === 'none') return;
+
+            // Hindari double-animate: lewati jika ancestor sudah masuk daftar animasi
+            let parent = el.parentElement;
+            while (parent) {
+                if (selectedSet.has(parent)) return;
+                parent = parent.parentElement;
+            }
+
             const rect = el.getBoundingClientRect();
-            if (rect.top > viewH + 30) {
-                el.classList.add('pk-scroll-wait');
-                toObserve.push(el);
+            if (rect.height < 20) return;
+
+            // Hanya animasikan elemen yang berada di bawah batas layar awal
+            if (rect.top > viewH - 20) {
+                selected.push(el);
+                selectedSet.add(el);
             }
         });
 
-        if (!toObserve.length) return;
+        if (!selected.length) return;
+
+        selected.forEach(function (el) {
+            el.classList.add('pk-scroll-wait');
+        });
+
+        function revealElement(el, delayMs) {
+            if (el.classList.contains('is-visible')) return;
+            if (delayMs > 0) {
+                el.style.transitionDelay = delayMs + 'ms';
+            }
+            el.classList.add('is-visible');
+            setTimeout(function () {
+                el.style.transitionDelay = '';
+            }, 600 + delayMs);
+        }
 
         const observer = new IntersectionObserver(function (entries) {
+            let staggerIdx = 0;
             entries.forEach(function (entry) {
                 if (entry.isIntersecting) {
-                    entry.target.classList.add('is-visible');
+                    const delay = Math.min(staggerIdx * 65, 260);
+                    staggerIdx++;
+                    revealElement(entry.target, delay);
                     observer.unobserve(entry.target);
                 }
             });
-        }, { threshold: 0.06, rootMargin: '0px 0px -24px 0px' });
+        }, { threshold: 0.08, rootMargin: '0px 0px -36px 0px' });
 
-        toObserve.forEach(function (el) {
+        selected.forEach(function (el) {
             observer.observe(el);
         });
+
+        // Pengaman untuk scroll cepat, lompatan anchor, atau sampai paling bawah halaman
+        let scrollTicking = false;
+        function checkRemainingOnScroll() {
+            scrollTicking = false;
+            const curViewH = window.innerHeight || document.documentElement.clientHeight;
+            const atBottom = (window.scrollY + curViewH) >= (document.documentElement.scrollHeight - 40);
+            let idx = 0;
+            selected.forEach(function (el) {
+                if (el.classList.contains('is-visible')) return;
+                const rect = el.getBoundingClientRect();
+                if (atBottom || rect.top <= curViewH - 20) {
+                    revealElement(el, Math.min(idx * 50, 200));
+                    observer.unobserve(el);
+                    idx++;
+                }
+            });
+        }
+        window.addEventListener('scroll', function () {
+            if (!scrollTicking) {
+                scrollTicking = true;
+                requestAnimationFrame(checkRemainingOnScroll);
+            }
+        }, { passive: true });
     }
 
     function initTableRowMotion() {
