@@ -270,12 +270,12 @@ define('PK_MOTION_LOADED', true);
         animation: pkFadeUp 0.20s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
 
-    /* Reveal saat scroll (elemen di bawah layar muncul halus saat di-scroll) */
+    /* Reveal saat scroll (efek muncul dari bawah ala Slide PowerPoint yang jelas & halus) */
     .pk-scroll-wait {
         opacity: 0;
-        transform: translateY(22px) scale(0.992);
-        transition: opacity 0.48s cubic-bezier(0.16, 1, 0.3, 1),
-                    transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
+        transform: translateY(42px) scale(0.97);
+        transition: opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+                    transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
         will-change: opacity, transform;
     }
     .pk-scroll-wait.is-visible {
@@ -931,26 +931,29 @@ define('PK_MOTION_LOADED', true);
 
         function revealElement(el, delayMs) {
             if (el.classList.contains('is-visible')) return;
-            if (delayMs > 0) {
-                el.style.transitionDelay = delayMs + 'ms';
-            }
+            el.style.transitionDelay = delayMs > 0 ? delayMs + 'ms' : '';
             el.classList.add('is-visible');
-            setTimeout(function () {
-                el.style.transitionDelay = '';
-            }, 600 + delayMs);
+        }
+
+        function hideBelowElement(el) {
+            if (!el.classList.contains('is-visible')) return;
+            el.style.transitionDelay = '';
+            el.classList.remove('is-visible');
         }
 
         const observer = new IntersectionObserver(function (entries) {
             let staggerIdx = 0;
             entries.forEach(function (entry) {
                 if (entry.isIntersecting) {
-                    const delay = Math.min(staggerIdx * 65, 260);
+                    const delay = Math.min(staggerIdx * 80, 280);
                     staggerIdx++;
                     revealElement(entry.target, delay);
-                    observer.unobserve(entry.target);
+                } else if (entry.boundingClientRect.top > (window.innerHeight || document.documentElement.clientHeight)) {
+                    // Reset saat elemen keluar ke bawah layar agar animasi muncul lagi ketika di-scroll turun
+                    hideBelowElement(entry.target);
                 }
             });
-        }, { threshold: 0.08, rootMargin: '0px 0px -36px 0px' });
+        }, { threshold: 0.05, rootMargin: '0px 0px -60px 0px' });
 
         selected.forEach(function (el) {
             observer.observe(el);
@@ -964,12 +967,14 @@ define('PK_MOTION_LOADED', true);
             const atBottom = (window.scrollY + curViewH) >= (document.documentElement.scrollHeight - 40);
             let idx = 0;
             selected.forEach(function (el) {
-                if (el.classList.contains('is-visible')) return;
                 const rect = el.getBoundingClientRect();
-                if (atBottom || rect.top <= curViewH - 20) {
-                    revealElement(el, Math.min(idx * 50, 200));
-                    observer.unobserve(el);
-                    idx++;
+                if (atBottom || (rect.top <= curViewH - 45 && rect.bottom > 0)) {
+                    if (!el.classList.contains('is-visible')) {
+                        revealElement(el, Math.min(idx * 65, 240));
+                        idx++;
+                    }
+                } else if (rect.top > curViewH + 20) {
+                    hideBelowElement(el);
                 }
             });
         }
