@@ -306,7 +306,30 @@ define('PK_MOTION_LOADED', true);
         border-color: #b7d3c4;
     }
 
-    /* Responsivitas & Transisi Tombol ala PowerPoint (Morph Lift + Wipe Sheen + Tactile Click) */
+    /* Responsivitas & Transisi Tombol ala PowerPoint (Morph Lift + Wipe Sheen + Tactile Click + Ripple) */
+    @keyframes pkRipple {
+        from {
+            transform: translate(-50%, -50%) scale(0);
+            opacity: 0.42;
+        }
+        to {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 0;
+        }
+    }
+    .pk-ripple-host {
+        position: relative;
+        overflow: hidden;
+    }
+    .pk-ripple {
+        position: absolute;
+        border-radius: 9999px;
+        background: currentColor;
+        pointer-events: none;
+        animation: pkRipple 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        z-index: 1;
+    }
+
     .btn-green,
     .btn-green-sm,
     .btn-outline,
@@ -315,52 +338,124 @@ define('PK_MOTION_LOADED', true);
     .pk-theme-btn,
     button[type="submit"],
     a.btn-green,
-    a.btn-green-sm {
+    a.btn-green-sm,
+    button[class*="bg-[#16845B]"],
+    button[class*="bg-[#0B3D2E]"],
+    button[class*="bg-[#D64545]"],
+    button[class*="bg-emerald-6"],
+    button[class*="bg-emerald-7"],
+    button[class*="bg-red-6"],
+    button[class*="bg-blue-6"],
+    button[class*="bg-amber-5"],
+    button[class*="bg-amber-6"],
+    a[class*="bg-[#16845B]"],
+    a[class*="bg-[#0B3D2E]"],
+    a[class*="bg-[#D64545]"],
+    a[class*="bg-emerald-6"],
+    a[class*="bg-emerald-7"],
+    a[class*="bg-red-6"],
+    a[class*="bg-blue-6"] {
         position: relative;
         overflow: hidden;
+    }
+
+    .btn-green,
+    .btn-green-sm,
+    .btn-outline,
+    .btn-primary,
+    .filter-btn,
+    .pk-theme-btn,
+    button:not(:disabled):not(.no-motion),
+    a.btn-green,
+    a.btn-green-sm,
+    a.rounded-lg[class*="bg-"]:not(.nav-link),
+    a.rounded-md[class*="bg-"]:not(.nav-link),
+    a.rounded-full[class*="bg-"]:not(.nav-link),
+    a.rounded-xl[class*="bg-"]:not(.nav-link) {
         transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
                     border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
                     color 0.2s ease,
-                    box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-                    transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+                    box-shadow 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+                    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
+
     .btn-green::after,
     .btn-green-sm::after,
     .btn-primary::after,
-    button[type="submit"]::after {
+    button[type="submit"]::after,
+    button[class*="bg-[#16845B]"]::after,
+    button[class*="bg-[#0B3D2E]"]::after,
+    button[class*="bg-[#D64545]"]::after,
+    button[class*="bg-emerald-6"]::after,
+    button[class*="bg-emerald-7"]::after,
+    button[class*="bg-red-6"]::after,
+    button[class*="bg-blue-6"]::after,
+    a[class*="bg-[#16845B]"]::after,
+    a[class*="bg-[#0B3D2E]"]::after,
+    a[class*="bg-[#D64545]"]::after,
+    a[class*="bg-emerald-6"]::after,
+    a[class*="bg-emerald-7"]::after,
+    a[class*="bg-red-6"]::after,
+    a[class*="bg-blue-6"]::after {
         content: "";
         position: absolute;
         inset: 0;
-        background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
-        transform: translateX(-110%);
-        transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+        background: linear-gradient(105deg, transparent 28%, rgba(255, 255, 255, 0.32) 50%, transparent 72%);
+        transform: translateX(-115%);
+        transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
         pointer-events: none;
     }
+
     .btn-green:hover::after,
     .btn-green-sm:hover::after,
     .btn-primary:hover::after,
-    button[type="submit"]:hover::after {
-        transform: translateX(110%);
+    button[type="submit"]:hover::after,
+    button[class*="bg-[#16845B]"]:hover::after,
+    button[class*="bg-[#0B3D2E]"]:hover::after,
+    button[class*="bg-[#D64545]"]:hover::after,
+    button[class*="bg-emerald-6"]:hover::after,
+    button[class*="bg-emerald-7"]:hover::after,
+    button[class*="bg-red-6"]:hover::after,
+    button[class*="bg-blue-6"]:hover::after,
+    a[class*="bg-[#16845B]"]:hover::after,
+    a[class*="bg-[#0B3D2E]"]:hover::after,
+    a[class*="bg-[#D64545]"]:hover::after,
+    a[class*="bg-emerald-6"]:hover::after,
+    a[class*="bg-emerald-7"]:hover::after,
+    a[class*="bg-red-6"]:hover::after,
+    a[class*="bg-blue-6"]:hover::after {
+        transform: translateX(115%);
     }
+
     .btn-green:hover,
     .btn-green-sm:hover,
     .btn-primary:hover,
     .btn-outline:hover,
     .filter-btn:hover,
-    button[type="submit"]:hover {
-        transform: translateY(-1.5px);
-        box-shadow: 0 6px 14px -8px rgba(11, 61, 46, 0.28);
+    .pk-theme-btn:hover,
+    button:not(:disabled):not(.no-motion):hover,
+    a.rounded-lg[class*="bg-"]:not(.nav-link):hover,
+    a.rounded-md[class*="bg-"]:not(.nav-link):hover,
+    a.rounded-full[class*="bg-"]:not(.nav-link):hover,
+    a.rounded-xl[class*="bg-"]:not(.nav-link):hover {
+        transform: translateY(-2.5px) scale(1.015);
+        box-shadow: 0 8px 18px -8px rgba(11, 61, 46, 0.30);
     }
+
     .btn-green:active,
     .btn-green-sm:active,
     .btn-outline:active,
     .btn-primary:active,
     .filter-btn:active,
     .pk-theme-btn:active,
-    button[type="submit"]:active {
-        transform: scale(0.955) translateY(0);
-        box-shadow: none;
-        transition-duration: 0.08s;
+    button:not(:disabled):not(.no-motion):active,
+    a.rounded-lg[class*="bg-"]:not(.nav-link):active,
+    a.rounded-md[class*="bg-"]:not(.nav-link):active,
+    a.rounded-full[class*="bg-"]:not(.nav-link):active,
+    a.rounded-xl[class*="bg-"]:not(.nav-link):active {
+        transform: scale(0.94) translateY(0);
+        box-shadow: 0 2px 6px -4px rgba(11, 61, 46, 0.25);
+        transition-duration: 0.09s;
     }
 
     /* Transisi tautan sidebar yang rapi */
@@ -1066,6 +1161,39 @@ define('PK_MOTION_LOADED', true);
         });
     }
 
+    function initButtonRipple() {
+        if (prefersReduced || !document.body) return;
+        document.addEventListener('pointerdown', function (e) {
+            const btn = e.target.closest('button:not(:disabled), .btn-green, .btn-green-sm, .btn-primary, .btn-outline, .filter-btn, a.rounded-lg[class*="bg-"]:not(.nav-link), a.rounded-md[class*="bg-"]:not(.nav-link), a.rounded-full[class*="bg-"]:not(.nav-link)');
+            if (!btn || btn.classList.contains('no-motion') || btn.closest('.formal-sheet')) return;
+
+            const rect = btn.getBoundingClientRect();
+            if (rect.width < 28 || rect.height < 20) return;
+
+            const size = Math.max(rect.width, rect.height) * 2.1;
+            const ripple = document.createElement('span');
+            ripple.className = 'pk-ripple';
+            ripple.style.width = size + 'px';
+            ripple.style.height = size + 'px';
+            ripple.style.left = (e.clientX - rect.left) + 'px';
+            ripple.style.top = (e.clientY - rect.top) + 'px';
+
+            const pos = window.getComputedStyle(btn).position;
+            const addedHost = pos === 'static';
+            if (addedHost) btn.classList.add('pk-ripple-host');
+
+            btn.appendChild(ripple);
+            const cleanup = function () {
+                if (ripple.parentNode) ripple.parentNode.removeChild(ripple);
+                if (addedHost && !btn.querySelector('.pk-ripple')) {
+                    btn.classList.remove('pk-ripple-host');
+                }
+            };
+            ripple.addEventListener('animationend', cleanup, { once: true });
+            setTimeout(cleanup, 520);
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         initThemeControls();
         initProgressBar();
@@ -1074,6 +1202,7 @@ define('PK_MOTION_LOADED', true);
         initTableRowMotion();
         initModalMotion();
         initStatCountUp();
+        initButtonRipple();
     });
 })();
 </script>
