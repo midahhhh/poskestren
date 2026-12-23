@@ -14,7 +14,8 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 $user_role = $_SESSION['role'] ?? 'guest';
-$user_name = $_SESSION['nama_lengkap'] ?? ($_SESSION['username'] ?? 'Dokter Pemeriksa');
+$raw_nama  = trim((string)($_SESSION['nama_lengkap'] ?? ''));
+$user_name = $raw_nama !== '' ? $raw_nama : (trim((string)($_SESSION['username'] ?? '')) ?: 'Dokter Pemeriksa');
 $user_id   = (int)$_SESSION['user_id'];
 
 // Otorisasi Ketat: dashboard_dokter.php KHUSUS Tenaga Medis / Dokter
@@ -149,7 +150,7 @@ $tot_hari        = $conn->query("SELECT COUNT(*) c FROM kunjungan_sakit WHERE DA
 $p1_count        = $conn->query("SELECT COUNT(*) c FROM kunjungan_sakit WHERE status_antrean IN ('menunggu_triase','pemeriksaan') AND (tingkat_prioritas='P1_Gawat_Darurat' OR skor_saw_akhir >= 0.80)")->fetch_assoc()['c'];
 $p2_count        = $conn->query("SELECT COUNT(*) c FROM kunjungan_sakit WHERE status_antrean IN ('menunggu_triase','pemeriksaan') AND (tingkat_prioritas='P2_Mendesak' OR (skor_saw_akhir >= 0.50 AND skor_saw_akhir < 0.80))")->fetch_assoc()['c'];
 $p3_count        = $conn->query("SELECT COUNT(*) c FROM kunjungan_sakit WHERE status_antrean IN ('menunggu_triase','pemeriksaan') AND (tingkat_prioritas='P3_Biasa' AND skor_saw_akhir < 0.50)")->fetch_assoc()['c'];
-$rawat_inap      = $conn->query("SELECT COUNT(*) c FROM rawat_inap WHERE status_rawat = 'Dirawat'")->fetch_assoc()['c'];
+$rawat_inap      = $conn->query("SELECT COUNT(*) c FROM rawat_inap ri JOIN kunjungan_sakit k ON k.id = ri.kunjungan_id JOIN santri s ON s.id = k.santri_id WHERE ri.status_rawat = 'Dirawat'")->fetch_assoc()['c'];
 $rujukan_aktif   = $conn->query("SELECT COUNT(DISTINCT k.id) c FROM kunjungan_sakit k LEFT JOIN pemeriksaan_klinis pk ON pk.kunjungan_id = k.id LEFT JOIN rujukan_faskes rf ON rf.kunjungan_id = k.id WHERE (pk.rekomendasi_rawat = 'Rujuk RS' OR k.status_antrean = 'rujuk_faskes' OR rf.id IS NOT NULL) AND k.status_antrean != 'selesai'")->fetch_assoc()['c'] ?? 0;
 $sembuh_hari_ini = $conn->query("SELECT COUNT(*) c FROM kunjungan_sakit WHERE status_antrean = 'selesai' AND (DATE(tanggal_selesai) = '$hari_ini' OR DATE(tanggal_berobat) = '$hari_ini')")->fetch_assoc()['c'];
 
@@ -556,18 +557,26 @@ $res_rujukan_dok = $conn->query(
                             </td>
                             <td class="py-2.5 px-3 text-right">
                                 <div class="inline-flex items-center gap-1.5 flex-wrap justify-end">
-                                    <a href="rekam_medis.php?kunjungan_id=<?= $p['kunjungan_id']; ?>&action=periksa" 
-                                       class="px-2.5 py-1.5 rounded bg-[#0B3D2E] hover:bg-[#16845B] text-white font-semibold text-xs transition">
+                                    <a href="rekam_medis.php?kunjungan_id=<?= (int)$p['kunjungan_id']; ?>&action=periksa" 
+                                       class="px-2.5 py-1.5 rounded bg-[#0B3D2E] hover:bg-[#16845B] text-white font-semibold text-xs transition whitespace-nowrap">
                                         Periksa (SOAP)
                                     </a>
                                     <button type="button"
-                                            onclick="bukaModalRujuk(<?= $p['kunjungan_id']; ?>, '<?= addslashes($p['nama_lengkap']); ?>', '<?= addslashes($p['nis']); ?>', '<?= addslashes($p['diagnosa_dokter'] ?: $p['keluhan_utama']); ?>')"
-                                            class="px-2.5 py-1.5 rounded border border-red-200 bg-red-50/70 hover:bg-red-100 text-[#991B1B] font-semibold text-xs transition">
+                                            data-id="<?= (int)$p['kunjungan_id']; ?>"
+                                            data-nama="<?= htmlspecialchars($p['nama_lengkap'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                                            data-nis="<?= htmlspecialchars($p['nis'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                                            data-diagnosa="<?= htmlspecialchars(($p['diagnosa_dokter'] ?: $p['keluhan_utama']) ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                                            onclick="bukaModalRujukBtn(this)"
+                                            class="px-2.5 py-1.5 rounded border border-red-200 bg-red-50/70 hover:bg-red-100 text-[#991B1B] font-semibold text-xs transition cursor-pointer whitespace-nowrap">
                                         Rujuk RS
                                     </button>
-                                    <button type="button" 
-                                            onclick="bukaModalSembuh(<?= $p['kunjungan_id']; ?>, '<?= addslashes($p['nama_lengkap']); ?>', '<?= addslashes($p['nis']); ?>', '<?= addslashes($p['keluhan_utama']); ?>')"
-                                            class="px-2.5 py-1.5 rounded border border-[#DCE7E0] hover:bg-emerald-50 text-[#16845B] font-semibold text-xs transition">
+                                    <button type="button"
+                                            data-id="<?= (int)$p['kunjungan_id']; ?>"
+                                            data-nama="<?= htmlspecialchars($p['nama_lengkap'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                                            data-nis="<?= htmlspecialchars($p['nis'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                                            data-keluhan="<?= htmlspecialchars($p['keluhan_utama'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                                            onclick="bukaModalSembuhBtn(this)"
+                                            class="px-2.5 py-1.5 rounded border border-[#DCE7E0] hover:bg-emerald-50 text-[#16845B] font-semibold text-xs transition cursor-pointer whitespace-nowrap">
                                         Selesai / Sembuh
                                     </button>
                                 </div>
@@ -741,8 +750,8 @@ $res_rujukan_dok = $conn->query(
     <!-- ============================================================== -->
     <!-- MODAL RUJUKAN RS CEPAT                                         -->
     <!-- ============================================================== -->
-    <div id="modal-rujuk" class="fixed inset-0 z-50 hidden bg-slate-900/45 flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-4 border border-[#DCE7E0] shadow-lg">
+    <div id="modal-rujuk" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4" role="dialog" aria-modal="true" onclick="if (event.target === this) tutupModalRujuk()">
+        <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-4 border border-[#DCE7E0]">
             <div class="flex items-center justify-between pb-2.5 border-b border-[#DCE7E0]">
                 <h3 class="font-bold text-sm text-[#991B1B]">Rujuk Santri ke Rumah Sakit / Faskes</h3>
                 <button type="button" onclick="tutupModalRujuk()" class="text-[#64756D] hover:text-black font-bold">&times;</button>
@@ -805,8 +814,8 @@ $res_rujukan_dok = $conn->query(
     <!-- ============================================================== -->
     <!-- MODAL PENETAPAN PASIEN SEMBUH                                  -->
     <!-- ============================================================== -->
-    <div id="modal-sembuh" class="fixed inset-0 z-50 hidden bg-slate-900/45 flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-4 border border-[#DCE7E0] shadow-lg">
+    <div id="modal-sembuh" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4" role="dialog" aria-modal="true" onclick="if (event.target === this) tutupModalSembuh()">
+        <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-4 border border-[#DCE7E0]">
             <div class="flex items-center justify-between pb-2.5 border-b border-[#DCE7E0]">
                 <h3 class="font-bold text-sm text-[#0B3D2E]">Konfirmasi Pasien Pulih / Selesai</h3>
                 <button type="button" onclick="tutupModalSembuh()" class="text-[#64756D] hover:text-black font-bold">&times;</button>
@@ -861,6 +870,11 @@ $res_rujukan_dok = $conn->query(
             });
         }
 
+        function bukaModalSembuhBtn(btn) {
+            if (!btn || !btn.dataset) return;
+            bukaModalSembuh(btn.dataset.id || '', btn.dataset.nama || '', btn.dataset.nis || '', btn.dataset.keluhan || '');
+        }
+
         function bukaModalSembuh(kunjunganId, nama, nis, keluhan) {
             document.getElementById('sembuh-kunjungan-id').value = kunjunganId;
             document.getElementById('sembuh-nama-santri').textContent = nama;
@@ -874,6 +888,11 @@ $res_rujukan_dok = $conn->query(
             document.getElementById('modal-sembuh').classList.add('hidden');
         }
 
+        function bukaModalRujukBtn(btn) {
+            if (!btn || !btn.dataset) return;
+            bukaModalRujuk(btn.dataset.id || '', btn.dataset.nama || '', btn.dataset.nis || '', btn.dataset.diagnosa || '');
+        }
+
         function bukaModalRujuk(kunjunganId, nama, nis, diagnosa) {
             document.getElementById('rujuk-kunjungan-id').value = kunjunganId;
             document.getElementById('rujuk-nama-santri').textContent = nama;
@@ -885,6 +904,13 @@ $res_rujukan_dok = $conn->query(
         function tutupModalRujuk() {
             document.getElementById('modal-rujuk').classList.add('hidden');
         }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                tutupModalRujuk();
+                tutupModalSembuh();
+            }
+        });
     </script>
 </body>
 </html>
