@@ -837,31 +837,36 @@ define('PK_MOTION_LOADED', true);
         if (prefersReduced || !('MutationObserver' in window) || !document.body) return;
         const modals = document.querySelectorAll('[id*="modal" i]');
         modals.forEach(function (modal) {
-            const obs = new MutationObserver(function (mutations) {
-                mutations.forEach(function (m) {
-                    if (m.attributeName === 'class' && !modal.classList.contains('hidden')) {
-                        const panel = modal.firstElementChild;
-                        if (panel) {
-                            panel.classList.remove('pk-modal-anim');
-                            void panel.offsetWidth;
-                            panel.classList.add('pk-modal-anim');
-                        }
+            let wasHidden = modal.classList.contains('hidden');
+            const obs = new MutationObserver(function () {
+                const isHidden = modal.classList.contains('hidden');
+                if (wasHidden && !isHidden) {
+                    const panel = modal.firstElementChild;
+                    if (panel && panel !== modal) {
+                        panel.classList.remove('pk-modal-anim');
+                        void panel.offsetWidth;
+                        panel.classList.add('pk-modal-anim');
                     }
-                });
+                }
+                wasHidden = isHidden;
             });
             obs.observe(modal, { attributes: true, attributeFilter: ['class'] });
         });
 
         const revealTargets = document.querySelectorAll('#chat-box, #wali-chat-box, #mobile-menu, [id^="mobile-nav"], [id^="tab-"], [id^="panel-"], [id^="detail_"], #form_rujukan_wrap');
         revealTargets.forEach(function (el) {
-            const obs = new MutationObserver(function (mutations) {
-                mutations.forEach(function (m) {
-                    if (m.attributeName === 'class' && !el.classList.contains('hidden')) {
-                        el.classList.remove('pk-reveal-anim');
-                        void el.offsetWidth;
-                        el.classList.add('pk-reveal-anim');
-                    }
-                });
+            let wasHidden = el.classList.contains('hidden');
+            const obs = new MutationObserver(function () {
+                const isHidden = el.classList.contains('hidden');
+                // Hanya jalankan animasi saat transisi hidden -> tampil (cegah infinite loop MutationObserver)
+                if (wasHidden && !isHidden) {
+                    obs.disconnect();
+                    el.classList.remove('pk-reveal-anim');
+                    void el.offsetWidth;
+                    el.classList.add('pk-reveal-anim');
+                    obs.observe(el, { attributes: true, attributeFilter: ['class'] });
+                }
+                wasHidden = isHidden;
             });
             obs.observe(el, { attributes: true, attributeFilter: ['class'] });
         });
