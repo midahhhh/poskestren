@@ -128,16 +128,6 @@ $res_riwayat = $conn->query(
      LIMIT 40"
 );
 
-// ── Distribusi penyakit terbanyak 30 hari ────────────────────
-$res_diagnosa = $conn->query(
-    "SELECT pk.diagnosa_dokter, COUNT(*) as total
-     FROM pemeriksaan_klinis pk
-     JOIN kunjungan_sakit k ON k.id = pk.kunjungan_id
-     WHERE k.tanggal_berobat >= DATE_SUB(NOW(), INTERVAL 30 DAY)
-       AND pk.diagnosa_dokter IS NOT NULL AND pk.diagnosa_dokter != ''
-     GROUP BY pk.diagnosa_dokter
-     ORDER BY total DESC LIMIT 8"
-);
 ?>
 
 <!-- ── STAT CARDS ─────────────────────────────────────────────── -->
@@ -161,77 +151,37 @@ $res_diagnosa = $conn->query(
     <?php endforeach; ?>
 </div>
 
-<!-- ── GRID UTAMA ─────────────────────────────────────────────── -->
-<div class="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-6">
-
-    <!-- Distribusi Penyakit (1/3 lebar, rapi satu warna hijau) -->
-    <div class="card p-5">
-        <div class="flex items-center justify-between gap-2 mb-4">
-            <div class="font-bold text-sm text-[#0B3D2E]">Penyakit Terbanyak <span class="text-xs font-normal text-gray-400">(30 hari)</span></div>
-            <a href="laporan.php?jenis=diagnosa" class="text-xs font-semibold text-[#16845B] hover:underline whitespace-nowrap">Laporan →</a>
-        </div>
-        <div class="space-y-3">
-            <?php
-            $max_diag = 1;
-            $diag_arr = [];
-            if ($res_diagnosa) while ($d = $res_diagnosa->fetch_assoc()) {
-                $dx_clean = trim((string)($d['diagnosa_dokter'] ?? ''));
-                if ($dx_clean === '' || $dx_clean === '-') continue;
-                $d['diagnosa_dokter'] = $dx_clean;
-                $diag_arr[] = $d;
-                $max_diag = max($max_diag, (int)$d['total']);
-            }
-            if (empty($diag_arr)):
-            ?>
-            <p class="text-xs text-gray-400 text-center py-4">Belum ada data diagnosa.</p>
-            <?php else: foreach ($diag_arr as $i => $d):
-                $pct = max(8, round(((int)$d['total'] / $max_diag) * 100));
-            ?>
-            <div>
-                <div class="flex justify-between items-baseline gap-2 text-xs mb-1">
-                    <span class="text-gray-700 font-medium truncate" title="<?= htmlspecialchars($d['diagnosa_dokter']); ?>"><?= htmlspecialchars($d['diagnosa_dokter']); ?></span>
-                    <span class="font-semibold text-gray-600 shrink-0 tabular-nums"><?= (int)$d['total']; ?> kasus</span>
-                </div>
-                <div class="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                    <div class="h-1.5 rounded-full bg-[#16845B] pk-bar-wipe" style="width:<?= $pct; ?>%; animation-delay:<?= $i * 55; ?>ms;"></div>
-                </div>
+<!-- ── RINGKASAN KLINIS HARI INI ──────────────────────────────── -->
+<div class="card p-5 mb-6 flex flex-col justify-between">
+    <div>
+        <div class="font-bold text-sm text-[#0B3D2E] mb-4">Ringkasan Klinis Hari Ini</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div class="p-3.5 rounded-lg border border-red-200 bg-red-50/50">
+                <div class="text-xl font-bold text-red-700 tabular-nums"><?= $p1_aktif; ?></div>
+                <div class="font-semibold text-red-800 mt-0.5">P1 — Darurat</div>
+                <div class="text-[11px] text-gray-500 mt-0.5">Perlu segera</div>
             </div>
-            <?php endforeach; endif; ?>
+            <div class="p-3.5 rounded-lg border border-amber-200 bg-amber-50/50">
+                <div class="text-xl font-bold text-amber-700 tabular-nums"><?= $p2_aktif; ?></div>
+                <div class="font-semibold text-amber-800 mt-0.5">P2 — Mendesak</div>
+                <div class="text-[11px] text-gray-500 mt-0.5">Dalam pantauan</div>
+            </div>
+            <div class="p-3.5 rounded-lg border border-blue-200 bg-blue-50/50">
+                <div class="text-xl font-bold text-blue-700 tabular-nums"><?= $rawat_inap; ?></div>
+                <div class="font-semibold text-blue-800 mt-0.5">Rawat Inap</div>
+                <div class="text-[11px] text-gray-500 mt-0.5">Bed terisi</div>
+            </div>
+            <div class="p-3.5 rounded-lg border <?= $blm_rekam > 0 ? 'border-red-200 bg-red-50/40' : 'border-emerald-200 bg-emerald-50/50'; ?>">
+                <div class="text-xl font-bold <?= $blm_rekam > 0 ? 'text-red-700' : 'text-emerald-700'; ?> tabular-nums"><?= $blm_rekam; ?></div>
+                <div class="font-semibold <?= $blm_rekam > 0 ? 'text-red-800' : 'text-emerald-800'; ?> mt-0.5"><?= $blm_rekam > 0 ? 'Belum Diperiksa' : 'Semua Tertangani'; ?></div>
+                <div class="text-[11px] text-gray-500 mt-0.5"><?= $blm_rekam > 0 ? 'Perlu tindakan' : 'Tidak tertunda'; ?></div>
+            </div>
         </div>
     </div>
-
-    <!-- Ringkasan Klinis Hari Ini (2/3 lebar seperti layout awal, bersih) -->
-    <div class="card p-5 xl:col-span-2 flex flex-col justify-between">
-        <div>
-            <div class="font-bold text-sm text-[#0B3D2E] mb-4">Ringkasan Klinis Hari Ini</div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div class="p-3.5 rounded-lg border border-red-200 bg-red-50/50">
-                    <div class="text-xl font-bold text-red-700 tabular-nums"><?= $p1_aktif; ?></div>
-                    <div class="font-semibold text-red-800 mt-0.5">P1 — Darurat</div>
-                    <div class="text-[11px] text-gray-500 mt-0.5">Perlu segera</div>
-                </div>
-                <div class="p-3.5 rounded-lg border border-amber-200 bg-amber-50/50">
-                    <div class="text-xl font-bold text-amber-700 tabular-nums"><?= $p2_aktif; ?></div>
-                    <div class="font-semibold text-amber-800 mt-0.5">P2 — Mendesak</div>
-                    <div class="text-[11px] text-gray-500 mt-0.5">Dalam pantauan</div>
-                </div>
-                <div class="p-3.5 rounded-lg border border-blue-200 bg-blue-50/50">
-                    <div class="text-xl font-bold text-blue-700 tabular-nums"><?= $rawat_inap; ?></div>
-                    <div class="font-semibold text-blue-800 mt-0.5">Rawat Inap</div>
-                    <div class="text-[11px] text-gray-500 mt-0.5">Bed terisi</div>
-                </div>
-                <div class="p-3.5 rounded-lg border <?= $blm_rekam > 0 ? 'border-red-200 bg-red-50/40' : 'border-emerald-200 bg-emerald-50/50'; ?>">
-                    <div class="text-xl font-bold <?= $blm_rekam > 0 ? 'text-red-700' : 'text-emerald-700'; ?> tabular-nums"><?= $blm_rekam; ?></div>
-                    <div class="font-semibold <?= $blm_rekam > 0 ? 'text-red-800' : 'text-emerald-800'; ?> mt-0.5"><?= $blm_rekam > 0 ? 'Belum Diperiksa' : 'Semua Tertangani'; ?></div>
-                    <div class="text-[11px] text-gray-500 mt-0.5"><?= $blm_rekam > 0 ? 'Perlu tindakan' : 'Tidak tertunda'; ?></div>
-                </div>
-            </div>
-        </div>
-        <div class="mt-4 pt-3 border-t border-gray-100 flex flex-wrap gap-2">
-            <a href="triase.php" class="btn-green-sm">+ Input Triase</a>
-            <a href="rekam_medis_admin.php" class="btn-outline" style="padding:6px 13px;font-size:12px;">Rekam Medis Pasien</a>
-            <a href="#rawat-inap" class="btn-outline" style="padding:6px 13px;font-size:12px;">Monitor Rawat Inap (<?= $rawat_inap; ?>)</a>
-        </div>
+    <div class="mt-4 pt-3 border-t border-gray-100 flex flex-wrap gap-2">
+        <a href="triase.php" class="btn-green-sm">+ Input Triase</a>
+        <a href="rekam_medis_admin.php" class="btn-outline" style="padding:6px 13px;font-size:12px;">Rekam Medis Pasien</a>
+        <a href="#rawat-inap" class="btn-outline" style="padding:6px 13px;font-size:12px;">Monitor Rawat Inap (<?= $rawat_inap; ?>)</a>
     </div>
 </div>
 
