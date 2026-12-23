@@ -1358,7 +1358,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
     </div>
 
     <!-- Live Chat Floating Window -->
-    <div id="wali-chat-box" class="hidden fixed bottom-22 right-6 z-50 w-80 sm:w-96 bg-white rounded-xl shadow-lg border border-border-color overflow-hidden flex-col"
+    <div id="wali-chat-box" class="hidden fixed bottom-22 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-96 bg-white rounded-xl shadow-lg border border-border-color overflow-hidden flex-col"
          style="max-height:520px; display:none;">
 
         <!-- Header Chat -->

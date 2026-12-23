@@ -465,14 +465,14 @@ $res_obat = $conn->query(
                 Refresh
             </button>
         </div>
-        <div class="flex" style="height:460px;">
+        <div class="flex flex-col md:flex-row h-auto md:h-[460px]">
             <!-- Daftar Percakapan -->
-            <div id="chat-list" class="w-52 flex-shrink-0 border-r border-gray-100 overflow-y-auto bg-gray-50/50">
+            <div id="chat-list" class="w-full md:w-52 max-h-48 md:max-h-none flex-shrink-0 border-b md:border-b-0 md:border-r border-gray-100 overflow-y-auto bg-gray-50/50">
                 <div class="p-3 text-xs text-gray-400 text-center">Memuat percakapan...</div>
             </div>
 
             <!-- Area Percakapan -->
-            <div class="flex-1 flex flex-col min-w-0">
+            <div class="flex-1 flex flex-col min-w-0 min-h-[320px] md:min-h-0">
                 <!-- Header thread + tombol profil -->
                 <div id="chat-thread-header" class="px-4 py-2.5 border-b border-gray-100 hidden items-center justify-between gap-2" style="display:none;">
                     <div class="min-w-0">
@@ -486,16 +486,16 @@ $res_obat = $conn->query(
                     </button>
                 </div>
 
-                <div class="flex flex-1 min-h-0">
+                <div class="flex flex-col md:flex-row flex-1 min-h-0">
                     <!-- Kolom pesan -->
                     <div class="flex-1 flex flex-col min-w-0">
                         <div id="chat-thread-empty" class="flex-1 flex items-center justify-center text-sm text-gray-400 p-6 text-center">
-                            Pilih percakapan di kiri untuk membalas
+                            Pilih percakapan untuk membalas
                         </div>
-                        <div id="chat-thread-messages" class="hidden flex-1 overflow-y-auto p-4 space-y-3 text-xs" style="background:#f8faf9;"></div>
+                        <div id="chat-thread-messages" class="hidden flex-1 overflow-y-auto max-h-72 md:max-h-none p-4 space-y-3 text-xs" style="background:#f8faf9;"></div>
                         <div id="chat-reply-form" class="hidden p-3 border-t border-gray-100 bg-white flex gap-2">
                             <input type="text" id="reply-input" placeholder="Tulis balasan... (Enter = kirim)"
-                                   class="flex-1 text-xs px-3 py-2 border border-gray-200 rounded bg-gray-50 focus:outline-none focus:border-[#16845B] focus:bg-white transition">
+                                   class="flex-1 min-w-0 text-xs px-3 py-2 border border-gray-200 rounded bg-gray-50 focus:outline-none focus:border-[#16845B] focus:bg-white transition">
                             <button onclick="sendReply()"
                                     class="px-4 py-2 bg-[#16845B] hover:bg-[#0B3D2E] text-white text-xs font-semibold rounded transition whitespace-nowrap">
                                 Kirim
@@ -504,7 +504,7 @@ $res_obat = $conn->query(
                     </div>
 
                     <!-- Panel Profil -->
-                    <div id="profile-panel" class="hidden w-52 flex-shrink-0 border-l border-gray-100 overflow-y-auto bg-white">
+                    <div id="profile-panel" class="hidden w-full md:w-52 flex-shrink-0 border-t md:border-t-0 md:border-l border-gray-100 overflow-y-auto bg-white">
                         <div class="p-4 space-y-3 text-xs">
                             <div class="text-center pt-1">
                                 <div id="profile-avatar" class="w-11 h-11 rounded-full bg-[#16845B] text-white flex items-center justify-center font-bold text-base mx-auto mb-2">?</div>

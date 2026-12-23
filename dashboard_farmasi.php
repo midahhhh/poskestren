@@ -794,7 +794,7 @@ if ($res_kategori) {
                     <label class="block font-semibold text-[#0B3D2E] mb-1">Nama Obat</label>
                     <input type="text" name="nama_obat" id="edit-nama" required class="w-full p-2 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6]">
                 </div>
-                <div class="grid grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block font-semibold text-[#0B3D2E] mb-1">Stok Saat Ini</label>
                         <input type="number" name="stok_sekarang" id="edit-stok" min="0" required class="w-full p-2 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] mono-num font-bold">

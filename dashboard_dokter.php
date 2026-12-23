@@ -747,7 +747,7 @@ $res_rujukan_dok = $conn->query(
                     </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
                         <label class="block font-semibold text-[#0B3D2E] mb-1">Tekanan Darah</label>
                         <input type="text" name="tekanan_darah" placeholder="110/70"

@@ -465,7 +465,7 @@ $hampir_exp    = $conn->query("SELECT COUNT(*) c FROM obat WHERE exp_date<=DATE_
             </div>
             <form method="POST" action="farmasi.php" style="display:flex;flex-direction:column;gap:14px;">
                 <input type="hidden" name="action" value="tambah_obat">
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label style="display:block;font-size:12px;font-weight:600;margin-bottom:5px;">Kode Obat</label>
                         <input type="text" name="kode_obat" required placeholder="OBT-011" class="input-field">
@@ -488,7 +488,7 @@ $hampir_exp    = $conn->query("SELECT COUNT(*) c FROM obat WHERE exp_date<=DATE_
                     <label style="display:block;font-size:12px;font-weight:600;margin-bottom:5px;">Nama Lengkap Obat & Dosis</label>
                     <input type="text" name="nama_obat" required placeholder="Contoh: Amoxicillin 500mg Kapsul" class="input-field">
                 </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label style="display:block;font-size:12px;font-weight:600;margin-bottom:5px;">Satuan</label>
                         <input type="text" name="satuan" required placeholder="Tablet" class="input-field">
@@ -561,7 +561,7 @@ $hampir_exp    = $conn->query("SELECT COUNT(*) c FROM obat WHERE exp_date<=DATE_
             <form method="POST" action="farmasi.php" style="display:flex;flex-direction:column;gap:14px;">
                 <input type="hidden" name="action" value="edit_obat">
                 <input type="hidden" name="obat_id" id="edit_id">
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label style="display:block;font-size:12px;font-weight:600;margin-bottom:5px;">Kode Obat</label>
                         <input type="text" name="kode_obat" id="edit_kode" required class="input-field">
@@ -583,7 +583,7 @@ $hampir_exp    = $conn->query("SELECT COUNT(*) c FROM obat WHERE exp_date<=DATE_
                     <label style="display:block;font-size:12px;font-weight:600;margin-bottom:5px;">Nama Obat</label>
                     <input type="text" name="nama_obat" id="edit_nama" required class="input-field">
                 </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label style="display:block;font-size:12px;font-weight:600;margin-bottom:5px;">Satuan</label>
                         <input type="text" name="satuan" id="edit_sat" required class="input-field">

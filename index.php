@@ -295,7 +295,7 @@ require_once 'koneksi.php';
             <i data-lucide="message-circle" class="w-5 h-5"></i>
         </button>
 
-        <div id="chat-box" class="hidden absolute bottom-14 right-0 w-80 sm:w-96 bg-white rounded-xl shadow-lg border border-border-color overflow-hidden chat-drawer">
+        <div id="chat-box" class="hidden absolute bottom-14 right-0 w-[calc(100vw-2rem)] sm:w-96 bg-white rounded-xl shadow-lg border border-border-color overflow-hidden chat-drawer">
             <div class="bg-deep-green px-4 py-3 text-white flex justify-between items-center">
                 <div>
                     <h4 class="text-xs sm:text-sm font-bold">Layanan Bantuan Poskestren</h4>

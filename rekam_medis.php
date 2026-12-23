@@ -1465,7 +1465,7 @@ $cnt_selesai = $q_selesai ? $q_selesai->num_rows : 0;
                                 <div class="space-y-2" id="containerObat">
                                     <!-- Baris Obat 1 -->
                                     <div class="p-2.5 rounded-lg bg-[#F5F8F6] border border-[#DCE7E0] space-y-2 obat-row">
-                                        <div class="grid grid-cols-3 gap-2">
+                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                             <div class="col-span-2">
                                                 <select name="obat_id[]" class="w-full p-1.5 rounded border border-[#DCE7E0] text-xs bg-white">
                                                     <option value="">-- Pilih Obat --</option>
