@@ -1041,7 +1041,7 @@ $cnt_selesai = $q_selesai ? $q_selesai->num_rows : 0;
                             </h4>
                             <p class="text-[9px] text-slate-600 leading-tight">
                                 Cabang Bogor • Layanan Rawat Jalan & Triase Santri 24 Jam<br>
-                                Hotline Medis: 0811-2233-4455
+                                Hotline Medis: 082125359515
                             </p>
                         </div>
 

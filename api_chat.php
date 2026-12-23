@@ -34,7 +34,7 @@ function get_ai_poskestren_reply($pesan, $conn) {
     $api_key = getenv('GEMINI_API_KEY') ?: (getenv('GOOGLE_API_KEY') ?: '');
     if (!empty($api_key) && function_exists('curl_init')) {
         $ch = curl_init("https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=" . $api_key);
-        $system_prompt = "Anda adalah Asisten Virtual Medis & Layanan Poskestren Al-Bahjah Cabang Bogor. Berikan respon yang sopan, ramah, menenangkan, islami, dan akurat dalam bahasa Indonesia (ringkas 2-3 paragraf). Informasi kunci: Poskestren Al-Bahjah Bogor melayani triase SPK SAW (P1 Darurat, P2 Mendesak, P3 Biasa), dokter umum, rawat inap santri, obat farmasi, dan izin sakit belajar. Kontak darurat 24 jam: 0811-2233-4455.";
+        $system_prompt = "Anda adalah Asisten Virtual Medis & Layanan Poskestren Al-Bahjah Cabang Bogor. Berikan respon yang sopan, ramah, menenangkan, islami, dan akurat dalam bahasa Indonesia (ringkas 2-3 paragraf). Informasi kunci: Poskestren Al-Bahjah Bogor melayani triase SPK SAW (P1 Darurat, P2 Mendesak, P3 Biasa), dokter umum, rawat inap santri, obat farmasi, dan izin sakit belajar. Kontak darurat 24 jam: 082125359515.";
         $payload = json_encode([
             "contents" => [
                 ["role" => "user", "parts" => [["text" => "$system_prompt\n\nPertanyaan Pengguna: $pesan"]]]
@@ -101,13 +101,13 @@ function get_ai_poskestren_reply($pesan, $conn) {
                "• **Pemeriksaan Poli Dokter:** 08.00 – 21.00 WIB setiap hari\n" .
                "• **Rawat Inap Observasi:** 24 Jam dalam pengawasan nakes\n" .
                "• **Unit Farmasi Obat:** 24 Jam mengikuti resep dokter\n" .
-               "• **Hotline Darurat:** 0811-2233-4455";
+               "• **Hotline Darurat:** 082125359515";
     }
 
     // Cek Kontak & Darurat
     if (preg_match('/(kontak|telepon|nomor hp|\bwa\b|whatsapp|darurat|call center|hubungi|telp|alamat|lokasi)/i', $pesan_lower)) {
         return "Informasi kontak dan lokasi resmi Poskestren Al-Bahjah Cabang Bogor:\n\n" .
-               "📞 **Hotline Darurat / CS:** 0811-2233-4455\n" .
+               "📞 **Hotline Darurat / CS:** 082125359515\n" .
                "📍 **Alamat:** Kompleks Kampus Pondok Pesantren Al-Bahjah Cabang Bogor, Jawa Barat\n" .
                "⏱️ **Waktu Pelayanan:** 24 Jam Siaga Medis Santri\n\n" .
                "Untuk santri yang mengalami keluhan sakit di asrama, musyrif atau teman sekamar dapat segera menghubungi nomor darurat di atas.";
@@ -205,7 +205,7 @@ function get_ai_poskestren_reply($pesan, $conn) {
            "• **Triase Medis SAW:** Penjelasan kriteria prioritas P1, P2, dan P3.\n" .
            "• **Portal Wali Santri:** Cara memantau kesehatan anak dan surat izin sakit.\n" .
            "• **Pertolongan Pertama:** Panduan demam, batuk, pusing, sakit perut, scabies, dsb.\n\n" .
-           "Jika membutuhkan bantuan darurat santri di asrama, silakan hubungi hotline siaga kami di **0811-2233-4455**.";
+           "Jika membutuhkan bantuan darurat santri di asrama, silakan hubungi hotline siaga kami di **082125359515**.";
 }
 
 // ── Pengunjung kirim pesan ──────────────────────────────────

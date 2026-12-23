@@ -120,7 +120,7 @@ if (isset($_GET['export']) && in_array($_GET['export'], ['excel', 'tabel', 'undu
     echo '<div style="text-align:center; padding-bottom:8px; border-bottom:3px double #0B3D2E;">';
     echo '<div class="kop-yayasan">YAYASAN LEMBAGA PENGEMBANGAN DAKWAH AL-BAHJAH</div>';
     echo '<div class="kop-lembaga">POS KESEHATAN PESANTREN (POSKESTREN) AL-BAHJAH CABANG BOGOR</div>';
-    echo '<div class="kop-alamat">Jl. Raya Pondok Pesantren Al-Bahjah, Kec. Megamendung, Kab. Bogor, Jawa Barat 16770 | Telp. (0251) 824-9988 | Layanan Medis: 0811-2233-4455</div>';
+    echo '<div class="kop-alamat">Jl. Raya Pondok Pesantren Al-Bahjah, Kec. Megamendung, Kab. Bogor, Jawa Barat 16770 | Telp. (0251) 824-9988 | Layanan Medis: 082125359515</div>';
     echo '</div>';
 
     echo '<div class="judul-dokumen">' . strtoupper($judul_laporan_map[$jenis_laporan] ?? $judul_laporan_map['kunjungan']) . '</div>';
@@ -588,7 +588,7 @@ function render_dokumen_laporan_resmi($ctx) {
                     </div>
                     <p class="text-[9.5px] sm:text-[10px] text-[#374151] leading-snug mt-1">
                         Jl. Raya Pondok Pesantren Al-Bahjah, Kec. Megamendung, Kab. Bogor, Jawa Barat 16770<br>
-                        Telp. (0251) 824-9988 &bull; Layanan Medis 24 Jam: 0811-2233-4455 &bull; Pos-el: poskestren.bogor@albahjah.or.id
+                        Telp. (0251) 824-9988 &bull; Layanan Medis 24 Jam: 082125359515 &bull; Pos-el: poskestren.bogor@albahjah.or.id
                     </p>
                 </div>
             </div>

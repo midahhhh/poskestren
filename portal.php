@@ -23,7 +23,7 @@ function build_portal_wa_url($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $
            . "Mohon informasi perkembangan kondisi ananda terkini dan apakah kami diperkenankan untuk melakukan panggilan telepon / video call dengan ananda. Terima kasih banyak atas dedikasi dan perawatannya.\n\n"
            . "Wassalamu'alaikum Wr. Wb.";
 
-    return "https://api.whatsapp.com/send?phone=6281122334455&text=" . rawurlencode($pesan);
+    return "https://api.whatsapp.com/send?phone=6282125359515&text=" . rawurlencode($pesan);
 }
 
 // Identifikasi santri yang berhak diakses
@@ -260,7 +260,7 @@ if (!empty($portal_kids)) {
 
                 <!-- TOMBOL TELEPON OTOMATIS KE WHATSAPP -->
                 <div class="pt-3 border-t border-[#DCE7E0] flex items-center justify-between gap-2">
-                    <a href="tel:081122334455" class="px-3 py-2 rounded bg-slate-100 hover:bg-slate-200 text-[#0B3D2E] font-bold text-xs transition" title="Panggilan Suara">
+                    <a href="tel:082125359515" class="px-3 py-2 rounded bg-slate-100 hover:bg-slate-200 text-[#0B3D2E] font-bold text-xs transition" title="Panggilan Suara">
                         <span>Panggilan Medis</span>
                     </a>
                     <a href="<?= build_portal_wa_url($ps['nama_lengkap'], $ps['nis'], $ps['kamar_asrama'], $ps['keluhan_utama'], $ps['tingkat_prioritas'], $ps['skor_saw_akhir'], $ps['status_antrean']); ?>" 
@@ -487,7 +487,7 @@ if (!empty($portal_kids)) {
                     <p class="text-[11px] text-[#64756D]">Kirim pesan WhatsApp dengan identitas dan status santri yang sudah terisi otomatis.</p>
                 </div>
                 <div class="flex items-center gap-2 w-full sm:w-auto">
-                    <a href="tel:081122334455" class="px-3 py-2 rounded-lg bg-white border border-[#DCE7E0] hover:bg-slate-50 text-[#0B3D2E] font-semibold text-xs transition">
+                    <a href="tel:082125359515" class="px-3 py-2 rounded-lg bg-white border border-[#DCE7E0] hover:bg-slate-50 text-[#0B3D2E] font-semibold text-xs transition">
                         Telepon
                     </a>
                     <a href="<?= build_portal_wa_url($santri_data['nama_lengkap'], $santri_data['nis'], $santri_data['kamar_asrama'], $antrean_aktif['keluhan_utama'], $antrean_aktif['tingkat_prioritas'], $antrean_aktif['skor_saw_akhir'], $antrean_aktif['status_antrean']); ?>" 

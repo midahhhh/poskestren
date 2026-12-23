@@ -245,14 +245,7 @@ $q_total_obat = $conn->query("SELECT COUNT(*) c FROM obat");
 $cnt_total_obat = ($q_total_obat && $q_total_obat instanceof mysqli_result) ? (int)($q_total_obat->fetch_assoc()['c'] ?? 0) : 0;
 
 // Kontak Admin untuk Koordinasi WhatsApp
-$res_admin = $conn->query("SELECT nama_lengkap, no_hp FROM users WHERE role='admin' LIMIT 1");
-$admin_row = ($res_admin && $res_admin instanceof mysqli_result) ? $res_admin->fetch_assoc() : null;
-$admin_wa  = '6281122334455';
-if (!empty($admin_row['no_hp'])) {
-    $c = preg_replace('/[^0-9]/', '', $admin_row['no_hp']);
-    if (str_starts_with($c, '0')) $c = '62' . substr($c, 1);
-    if ($c) $admin_wa = $c;
-}
+$admin_wa  = '6282125359515';
 $pesan_wa = "Assalamu'alaikum Admin Poskestren Al-Bahjah,\n\n"
           . "Laporan Logistik Farmasi (Apoteker {$user_name}):\n"
           . "• Resep Menunggu: {$cnt_menunggu}\n"

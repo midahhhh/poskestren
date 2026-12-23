@@ -136,7 +136,7 @@ require_once 'koneksi.php';
                             </div>
                             <div class="flex justify-between">
                                 <span class="text-text-muted">Hotline Darurat</span>
-                                <a href="tel:081122334455" class="font-mono font-bold text-emergency-red hover:underline">0811-2233-4455</a>
+                                <a href="tel:082125359515" class="font-mono font-bold text-emergency-red hover:underline">082125359515</a>
                             </div>
                         </div>
                     </div>
@@ -271,7 +271,7 @@ require_once 'koneksi.php';
                 <div>
                     <h4 class="text-xs font-semibold text-warm-yellow mb-3">Kontak Darurat</h4>
                     <p class="text-xs text-gray-300 leading-relaxed mb-2">Kampus Pondok Pesantren Al-Bahjah Bogor, Jawa Barat.</p>
-                    <a href="tel:081122334455" class="text-xs font-mono text-gray-200 hover:text-white block mb-2.5">Hotline: 0811-2233-4455</a>
+                    <a href="tel:082125359515" class="text-xs font-mono text-gray-200 hover:text-white block mb-2.5">Hotline: 082125359515</a>
                     <button onclick="toggleChat()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-primary-green hover:bg-emerald-700 rounded-lg transition-colors">
                         <i data-lucide="message-square" class="w-3.5 h-3.5"></i> Layanan CS Poskestren
                     </button>
@@ -395,14 +395,14 @@ require_once 'koneksi.php';
                     const aiReply = data.reply || 'Pesan Anda telah kami terima.';
                     appendAIMsg(container, aiReply, data.time || '', data.sender || 'Asisten AI Poskestren');
                 } else {
-                    appendAIMsg(container, 'Mohon maaf, sistem sedang sibuk. Silakan coba kembali atau hubungi nomor darurat 0811-2233-4455.');
+                    appendAIMsg(container, 'Mohon maaf, sistem sedang sibuk. Silakan coba kembali atau hubungi nomor darurat 082125359515.');
                 }
             })
             .catch(err => {
                 console.error('Chat AI error:', err);
                 removeAITypingIndicator();
                 btn.disabled = false;
-                appendAIMsg(container, 'Gagal terhubung ke server. Pastikan koneksi internet Anda aktif atau hubungi hotline kami di 0811-2233-4455.');
+                appendAIMsg(container, 'Gagal terhubung ke server. Pastikan koneksi internet Anda aktif atau hubungi hotline kami di 082125359515.');
             });
         });
 

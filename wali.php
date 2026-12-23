@@ -368,7 +368,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
            . "Mohon izin bertanya mengenai perkembangan kondisi kesehatan ananda saat ini dan arahan lebih lanjut dari dokter / nakes jaga. Terima kasih atas dedikasi dan perawatannya kepada para santri.\n\n"
            . "Jazakumullahu Khairan Katsiran,\nWassalamu'alaikum Wr. Wb.";
 
-    return "https://api.whatsapp.com/send?phone=6281122334455&text=" . rawurlencode($pesan);
+    return "https://api.whatsapp.com/send?phone=6282125359515&text=" . rawurlencode($pesan);
 }
 ?>
 <!DOCTYPE html>
@@ -543,13 +543,13 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                 </form>
 
                 <div class="flex items-center gap-2 text-xs shrink-0">
-                    <a href="https://wa.me/6281122334455?text=Assalamu%27alaikum%20Poskestren%20Al-Bahjah,%20saya%20wali%20santri%20ingin%20berkonsultasi."
+                    <a href="https://wa.me/6282125359515?text=Assalamu%27alaikum%20Poskestren%20Al-Bahjah,%20saya%20wali%20santri%20ingin%20berkonsultasi."
                        target="_blank"
                        class="px-3 py-2 rounded-lg border border-border-color hover:bg-app-bg text-deep-green font-semibold transition">
                         WhatsApp Poskestren
                     </a>
-                    <a href="tel:081122334455" class="px-3 py-2 rounded-lg border border-border-color hover:bg-app-bg text-text-muted font-mono transition">
-                        0811-2233-4455
+                    <a href="tel:082125359515" class="px-3 py-2 rounded-lg border border-border-color hover:bg-app-bg text-text-muted font-mono transition">
+                        082125359515
                     </a>
                 </div>
             </div>
@@ -955,7 +955,7 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
     <!-- FOOTER -->
     <footer class="mt-auto bg-white border-t border-border-color py-3.5 text-xs text-text-muted">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
-            <span>Poskestren Al-Bahjah Bogor &bull; Hotline: <strong class="text-deep-green">0811-2233-4455</strong></span>
+            <span>Poskestren Al-Bahjah Bogor &bull; Hotline: <strong class="text-deep-green">082125359515</strong></span>
             <span>&copy; <?= date('Y'); ?> Al-Bahjah Health System</span>
         </div>
     </footer>

@@ -23,7 +23,7 @@ $dokter_jaga = $_SESSION['dokter_aktif'] ?? [
 ];
 
 // Nomor WhatsApp CS Poskestren
-$whatsapp_cs = '6281234567890';
+$whatsapp_cs = '6282125359515';
 $wa_message = urlencode("Assalamu'alaikum Wr. Wb. Petugas Poskestren Al-Bahjah Bogor, saya " . $nama_wali . " wali dari santri " . $data_anak['nama'] . " (NIS: " . $data_anak['nis'] . ") ingin berkonsultasi.");
 ?>
 <!DOCTYPE html>

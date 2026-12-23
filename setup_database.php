@@ -61,7 +61,7 @@ echo "✓ Sub-kriteria SAW berhasil diisi (" . count($sub_kriteria) . " data).\n
 // 2. Isi tabel users jika kosong atau belum lengkap
 $password_hash = password_hash('admin123', PASSWORD_BCRYPT);
 $users = [
-    ['admin', $password_hash, 'dr. H. Ahmad Fauzan, Sp.A', 'admin', '081122334455'],
+    ['admin', $password_hash, 'dr. H. Ahmad Fauzan, Sp.A', 'admin', '082125359515'],
     ['nakes1', $password_hash, 'dr. Siti Nurhaliza, M.Biomed', 'petugas_kesehatan', '081234567801'],
     ['nakes2', $password_hash, 'Ns. Hendra Pratama, S.Kep', 'petugas_kesehatan', '081234567802'],
     ['farmasi1', $password_hash, 'Apt. Rahmat Hidayat, S.Farm', 'petugas_farmasi', '081234567803'],
