@@ -49,13 +49,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action']) && 
     $diagnosa_kerja = trim($_POST['diagnosa_dokter'] ?? '');
     $alasan_rujukan = trim($_POST['alasan_rujukan'] ?? '');
     $pendamping     = trim($_POST['pendamping'] ?? 'Petugas Medis / Musyrif Asrama');
+    $tekanan_darah  = trim($_POST['tekanan_darah'] ?? '');
+    $suhu_raw       = trim($_POST['suhu_tubuh'] ?? '');
+    $suhu_tubuh     = $suhu_raw !== '' ? (float)str_replace(',', '.', $suhu_raw) : null;
+    $nadi_raw       = trim($_POST['nadi'] ?? '');
+    $nadi           = $nadi_raw !== '' ? (int)$nadi_raw : null;
+    $rr_raw         = trim($_POST['laju_respirasi'] ?? '');
+    $laju_respirasi = $rr_raw !== '' ? (int)$rr_raw : null;
+    $spo2_raw       = trim($_POST['saturasi_oksigen'] ?? '');
+    $saturasi_oks   = $spo2_raw !== '' ? (int)$spo2_raw : null;
     $nama_dokter    = !empty($user_name) ? $user_name : 'Dokter Poskestren';
 
     if ($kunjungan_id > 0 && !empty($faskes_tujuan)) {
         $conn->begin_transaction();
         try {
-            // 1. Pastikan pemeriksaan_klinis tercatat dengan rekomendasi 'Rujuk RS'
-            $cek_pk = $conn->prepare("SELECT id, diagnosa_dokter FROM pemeriksaan_klinis WHERE kunjungan_id = ? LIMIT 1");
+            // 1. Pastikan pemeriksaan_klinis tercatat dengan TTV & rekomendasi 'Rujuk RS'
+            $cek_pk = $conn->prepare("SELECT id, diagnosa_dokter, tekanan_darah, suhu_tubuh, nadi, laju_respirasi, saturasi_oksigen FROM pemeriksaan_klinis WHERE kunjungan_id = ? LIMIT 1");
             $cek_pk->bind_param("i", $kunjungan_id);
             $cek_pk->execute();
             $res_pk = $cek_pk->get_result();
@@ -63,14 +72,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['action']) && 
 
             if ($res_pk->num_rows > 0) {
                 $pk_row = $res_pk->fetch_assoc();
-                $dx_save = !empty($diagnosa_kerja) ? $diagnosa_kerja : ($pk_row['diagnosa_dokter'] ?: $dx_final);
-                $st_pk = $conn->prepare("UPDATE pemeriksaan_klinis SET petugas_id = ?, diagnosa_dokter = ?, rekomendasi_rawat = 'Rujuk RS' WHERE id = ?");
-                $st_pk->bind_param("isi", $user_id, $dx_save, $pk_row['id']);
+                $dx_save   = !empty($diagnosa_kerja) ? $diagnosa_kerja : ($pk_row['diagnosa_dokter'] ?: $dx_final);
+                $td_save   = $tekanan_darah !== '' ? $tekanan_darah : ($pk_row['tekanan_darah'] ?? null);
+                $suhu_save = $suhu_tubuh !== null ? $suhu_tubuh : ($pk_row['suhu_tubuh'] !== null ? (float)$pk_row['suhu_tubuh'] : null);
+                $nadi_save = $nadi !== null ? $nadi : ($pk_row['nadi'] !== null ? (int)$pk_row['nadi'] : null);
+                $rr_save   = $laju_respirasi !== null ? $laju_respirasi : ($pk_row['laju_respirasi'] !== null ? (int)$pk_row['laju_respirasi'] : null);
+                $spo2_save = $saturasi_oks !== null ? $saturasi_oks : ($pk_row['saturasi_oksigen'] !== null ? (int)$pk_row['saturasi_oksigen'] : null);
+                $st_pk = $conn->prepare("UPDATE pemeriksaan_klinis SET petugas_id = ?, tekanan_darah = ?, suhu_tubuh = ?, nadi = ?, laju_respirasi = ?, saturasi_oksigen = ?, diagnosa_dokter = ?, rekomendasi_rawat = 'Rujuk RS' WHERE id = ?");
+                $st_pk->bind_param("isdiiisi", $user_id, $td_save, $suhu_save, $nadi_save, $rr_save, $spo2_save, $dx_save, $pk_row['id']);
                 $st_pk->execute();
             } else {
                 $tindakan_def = "Stabilisasi awal & pengiriman rujukan ke {$faskes_tujuan}";
-                $st_pk = $conn->prepare("INSERT INTO pemeriksaan_klinis (kunjungan_id, petugas_id, diagnosa_dokter, tindakan_pertama, rekomendasi_rawat) VALUES (?, ?, ?, ?, 'Rujuk RS')");
-                $st_pk->bind_param("iiss", $kunjungan_id, $user_id, $dx_final, $tindakan_def);
+                $st_pk = $conn->prepare("INSERT INTO pemeriksaan_klinis (kunjungan_id, petugas_id, tekanan_darah, suhu_tubuh, nadi, laju_respirasi, saturasi_oksigen, diagnosa_dokter, tindakan_pertama, rekomendasi_rawat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Rujuk RS')");
+                $st_pk->bind_param("iisdiiiss", $kunjungan_id, $user_id, $tekanan_darah, $suhu_tubuh, $nadi, $laju_respirasi, $saturasi_oks, $dx_final, $tindakan_def);
                 $st_pk->execute();
             }
 
@@ -783,6 +797,24 @@ $res_rujukan_dok = $conn->query(
                         <label class="block font-semibold text-[#0B3D2E] mb-1">Pendamping</label>
                         <input type="text" name="pendamping" value="Petugas Medis / Musyrif"
                                class="w-full p-2 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] text-xs">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block font-semibold text-[#0B3D2E] mb-1">Tekanan Darah</label>
+                        <input type="text" name="tekanan_darah" placeholder="110/70"
+                               class="w-full p-2 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] text-xs mono-num">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-[#0B3D2E] mb-1">Suhu (°C)</label>
+                        <input type="number" step="0.1" name="suhu_tubuh" placeholder="38.0"
+                               class="w-full p-2 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] text-xs mono-num">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-[#0B3D2E] mb-1">Denyut Nadi</label>
+                        <input type="number" name="nadi" placeholder="80"
+                               class="w-full p-2 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] text-xs mono-num">
                     </div>
                 </div>
 

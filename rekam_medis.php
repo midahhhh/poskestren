@@ -845,28 +845,35 @@ $cnt_selesai = $q_selesai ? $q_selesai->num_rows : 0;
                         </div>
 
                         <!-- 5 Parameter Tanda Vital (TTV) -->
+                        <?php
+                            $td_show   = trim((string)($rekam_existing['tekanan_darah'] ?? ''));
+                            $suhu_show = (float)($rekam_existing['suhu_tubuh'] ?? 0);
+                            $nadi_show = (int)($rekam_existing['nadi'] ?? 0);
+                            $rr_show   = (int)($rekam_existing['laju_respirasi'] ?? 0);
+                            $spo2_show = (int)($rekam_existing['saturasi_oksigen'] ?? 0);
+                        ?>
                         <div>
                             <span class="text-[11px] font-bold text-[#64756D] uppercase block mb-1.5">Tanda-Tanda Vital Objektif:</span>
                             <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 p-3 rounded-lg bg-[#F5F8F6] border border-[#DCE7E0] text-center">
                                 <div>
                                     <span class="text-[10px] uppercase font-semibold text-[#64756D] block">Tekanan Darah</span>
-                                    <span class="text-sm font-bold text-[#182923] mono-num"><?= htmlspecialchars($rekam_existing['tekanan_darah'] ?: '-'); ?></span>
+                                    <span class="text-sm font-bold text-[#182923] mono-num"><?= $td_show !== '' ? htmlspecialchars($td_show) . ' mmHg' : '-'; ?></span>
                                 </div>
                                 <div>
                                     <span class="text-[10px] uppercase font-semibold text-[#64756D] block">Suhu Tubuh</span>
-                                    <span class="text-sm font-bold text-red-700 mono-num"><?= $rekam_existing['suhu_tubuh']; ?> °C</span>
+                                    <span class="text-sm font-bold text-red-700 mono-num"><?= $suhu_show > 0 ? number_format($suhu_show, 1) . ' °C' : '-'; ?></span>
                                 </div>
                                 <div>
                                     <span class="text-[10px] uppercase font-semibold text-[#64756D] block">Denyut Nadi</span>
-                                    <span class="text-sm font-bold text-[#182923] mono-num"><?= (int)$rekam_existing['nadi']; ?> x/mnt</span>
+                                    <span class="text-sm font-bold text-[#182923] mono-num"><?= $nadi_show > 0 ? $nadi_show . ' x/mnt' : '-'; ?></span>
                                 </div>
                                 <div>
                                     <span class="text-[10px] uppercase font-semibold text-[#64756D] block">Laju Napas (RR)</span>
-                                    <span class="text-sm font-bold text-[#182923] mono-num"><?= (int)$rekam_existing['laju_respirasi']; ?> x/mnt</span>
+                                    <span class="text-sm font-bold text-[#182923] mono-num"><?= $rr_show > 0 ? $rr_show . ' x/mnt' : '-'; ?></span>
                                 </div>
                                 <div>
                                     <span class="text-[10px] uppercase font-semibold text-[#64756D] block">Saturasi SpO2</span>
-                                    <span class="text-sm font-bold text-emerald-700 mono-num"><?= (int)$rekam_existing['saturasi_oksigen']; ?>%</span>
+                                    <span class="text-sm font-bold text-emerald-700 mono-num"><?= $spo2_show > 0 ? $spo2_show . '%' : '-'; ?></span>
                                 </div>
                             </div>
                         </div>
@@ -1284,33 +1291,33 @@ $cnt_selesai = $q_selesai ? $q_selesai->num_rows : 0;
 
                             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                                 <div>
-                                    <label class="block font-semibold text-[#0B3D2E] mb-1">Tekanan Darah (mmHg)</label>
-                                    <input type="text" name="tekanan_darah" placeholder="Contoh: 110/70" 
-                                           value="<?= htmlspecialchars($rekam_existing['tekanan_darah'] ?? '110/70'); ?>" 
+                                    <label class="block font-semibold text-[#0B3D2E] mb-1">Tekanan Darah (mmHg) *</label>
+                                    <input type="text" name="tekanan_darah" required placeholder="Contoh: 110/70" 
+                                           value="<?= htmlspecialchars(trim((string)($rekam_existing['tekanan_darah'] ?? '')) ?: '110/70'); ?>" 
                                            class="w-full px-2.5 py-1.5 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] mono-num">
                                 </div>
                                 <div>
                                     <label class="block font-semibold text-[#0B3D2E] mb-1">Suhu Tubuh (°C) *</label>
                                     <input type="number" step="0.1" name="suhu_tubuh" required placeholder="37.8" 
-                                           value="<?= htmlspecialchars($rekam_existing['suhu_tubuh'] ?? '37.8'); ?>" 
+                                           value="<?= htmlspecialchars(((float)($rekam_existing['suhu_tubuh'] ?? 0) > 0) ? (string)$rekam_existing['suhu_tubuh'] : '37.8'); ?>" 
                                            class="w-full px-2.5 py-1.5 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] text-red-700 font-bold mono-num">
                                 </div>
                                 <div>
-                                    <label class="block font-semibold text-[#0B3D2E] mb-1">Denyut Nadi (x/mnt)</label>
-                                    <input type="number" name="nadi" placeholder="80" 
-                                           value="<?= (int)($rekam_existing['nadi'] ?? 80); ?>" 
+                                    <label class="block font-semibold text-[#0B3D2E] mb-1">Denyut Nadi (x/mnt) *</label>
+                                    <input type="number" name="nadi" required placeholder="80" 
+                                           value="<?= ((int)($rekam_existing['nadi'] ?? 0) > 0) ? (int)$rekam_existing['nadi'] : 80; ?>" 
                                            class="w-full px-2.5 py-1.5 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] mono-num">
                                 </div>
                                 <div>
                                     <label class="block font-semibold text-[#0B3D2E] mb-1">Laju Napas RR (x/mnt)</label>
                                     <input type="number" name="laju_respirasi" placeholder="20" 
-                                           value="<?= (int)($rekam_existing['laju_respirasi'] ?? 20); ?>" 
+                                           value="<?= ((int)($rekam_existing['laju_respirasi'] ?? 0) > 0) ? (int)$rekam_existing['laju_respirasi'] : 20; ?>" 
                                            class="w-full px-2.5 py-1.5 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] mono-num">
                                 </div>
                                 <div>
                                     <label class="block font-semibold text-[#0B3D2E] mb-1">Saturasi SpO2 (%)</label>
                                     <input type="number" name="saturasi_oksigen" placeholder="98" 
-                                           value="<?= (int)($rekam_existing['saturasi_oksigen'] ?? 98); ?>" 
+                                           value="<?= ((int)($rekam_existing['saturasi_oksigen'] ?? 0) > 0) ? (int)$rekam_existing['saturasi_oksigen'] : 98; ?>" 
                                            class="w-full px-2.5 py-1.5 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] mono-num">
                                 </div>
                                 <div>
