@@ -637,13 +637,46 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                     $triase_aktif_map[$tr_a['kode_kriteria']] = $tr_a['sub_deskripsi'] ?? '';
                 }
                 $suhu = (float)($klinis_aktif['suhu_tubuh'] ?? 0);
+                $tensi_val = trim((string)($klinis_aktif['tekanan_darah'] ?? ''));
+                $nadi_val  = (int)($klinis_aktif['nadi'] ?? 0);
+                $spo2_val  = (int)($klinis_aktif['saturasi_oksigen'] ?? 0);
                 $c1_txt = $triase_aktif_map['C1'] ?? '';
+                $c2_txt = $triase_aktif_map['C2'] ?? '';
+                $c4_txt = $triase_aktif_map['C4'] ?? '';
                 $c5_txt = $triase_aktif_map['C5'] ?? '';
-                $suhu_disp = $suhu > 0 ? number_format($suhu, 1, ',', '.') . ' °C' : ($c1_txt !== '' ? $c1_txt : 'Belum dicek');
-                $tensi_disp = trim((string)($klinis_aktif['tekanan_darah'] ?? '')) ?: 'Belum dicek';
-                $nadi_disp  = ((int)($klinis_aktif['nadi'] ?? 0) > 0) ? ((int)$klinis_aktif['nadi'] . ' kali/menit') : 'Belum dicek';
-                $spo2_val   = (int)($klinis_aktif['saturasi_oksigen'] ?? 0);
-                $vital_disp = $spo2_val > 0 ? ($spo2_val . '%') : ($c5_txt !== '' ? $c5_txt : 'Sedang dipantau');
+
+                $cell1_label = 'Suhu Tubuh';
+                $cell1_val   = $suhu > 0 ? number_format($suhu, 1, ',', '.') . ' °C' : ($c1_txt !== '' ? $c1_txt : 'Belum dicek');
+
+                if ($tensi_val !== '') {
+                    $cell2_label = 'Tekanan Darah';
+                    $cell2_val   = $tensi_val;
+                } elseif ($c2_txt !== '') {
+                    $cell2_label = 'Rasa Nyeri';
+                    $cell2_val   = $c2_txt;
+                } else {
+                    $cell2_label = 'Tekanan Darah';
+                    $cell2_val   = 'Belum dicek';
+                }
+
+                if ($nadi_val > 0) {
+                    $cell3_label = 'Denyut Nadi';
+                    $cell3_val   = $nadi_val . ' kali/menit';
+                } elseif ($c4_txt !== '') {
+                    $cell3_label = 'Lama Keluhan';
+                    $cell3_val   = $c4_txt;
+                } else {
+                    $cell3_label = 'Denyut Nadi';
+                    $cell3_val   = 'Belum dicek';
+                }
+
+                if ($spo2_val > 0) {
+                    $cell4_label = 'Kadar Oksigen';
+                    $cell4_val   = $spo2_val . '%';
+                } else {
+                    $cell4_label = 'Kondisi Umum';
+                    $cell4_val   = $c5_txt !== '' ? $c5_txt : 'Sedang dipantau';
+                }
 
                 $diag_raw_aktif = trim((string)($klinis_aktif['diagnosa_dokter'] ?? ''));
                 $diag_aktif_txt = ($diag_raw_aktif !== '' && $diag_raw_aktif !== '-')
@@ -701,20 +734,20 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
 
                     <div class="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border-color bg-app-bg/50">
                         <div class="p-3">
-                            <div class="text-[11px] text-text-muted">Suhu Tubuh</div>
-                            <div class="font-semibold text-deep-green mt-0.5"><?= htmlspecialchars($suhu_disp); ?></div>
+                            <div class="text-[11px] text-text-muted"><?= htmlspecialchars($cell1_label); ?></div>
+                            <div class="font-semibold text-deep-green mt-0.5"><?= htmlspecialchars($cell1_val); ?></div>
                         </div>
                         <div class="p-3">
-                            <div class="text-[11px] text-text-muted">Tekanan Darah</div>
-                            <div class="font-semibold text-deep-green mt-0.5"><?= htmlspecialchars($tensi_disp); ?></div>
+                            <div class="text-[11px] text-text-muted"><?= htmlspecialchars($cell2_label); ?></div>
+                            <div class="font-semibold text-deep-green mt-0.5"><?= htmlspecialchars($cell2_val); ?></div>
                         </div>
                         <div class="p-3">
-                            <div class="text-[11px] text-text-muted">Denyut Nadi</div>
-                            <div class="font-semibold text-deep-green mt-0.5"><?= htmlspecialchars($nadi_disp); ?></div>
+                            <div class="text-[11px] text-text-muted"><?= htmlspecialchars($cell3_label); ?></div>
+                            <div class="font-semibold text-deep-green mt-0.5"><?= htmlspecialchars($cell3_val); ?></div>
                         </div>
                         <div class="p-3">
-                            <div class="text-[11px] text-text-muted"><?= $spo2_val > 0 ? 'Kadar Oksigen' : 'Kondisi Umum'; ?></div>
-                            <div class="font-semibold text-deep-green mt-0.5"><?= htmlspecialchars($vital_disp); ?></div>
+                            <div class="text-[11px] text-text-muted"><?= htmlspecialchars($cell4_label); ?></div>
+                            <div class="font-semibold text-deep-green mt-0.5"><?= htmlspecialchars($cell4_val); ?></div>
                         </div>
                     </div>
                 </div>
@@ -1081,15 +1114,26 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                 : (d.status === 'rujuk_faskes' ? 'Dipantau di RS / Klinik' : 'Tidak dicatat');
 
             const c1Desc = triaseByKode['C1'] || '';
+            const c2Desc = triaseByKode['C2'] || '';
+            const c4Desc = triaseByKode['C4'] || '';
             const c5Desc = triaseByKode['C5'] || '';
-            const ttvItems = [
-                { label: 'Suhu Tubuh', val: d.suhu ? `${d.suhu} °C` : (c1Desc || ttvPlaceholder) },
-                { label: 'Tekanan Darah', val: d.tekanan_darah || ttvPlaceholder },
-                { label: 'Denyut Nadi', val: d.nadi ? `${d.nadi} kali/menit` : ttvPlaceholder },
-                { label: 'Pernapasan', val: d.laju_respirasi ? `${d.laju_respirasi} kali/menit` : ttvPlaceholder },
-                { label: 'Kadar Oksigen', val: d.saturasi ? `${d.saturasi}%` : ttvPlaceholder },
-                { label: 'Kondisi Umum', val: d.kesadaran || (c5Desc || ttvPlaceholder) }
-            ];
+            const hasMeasuredTtv = Boolean(d.suhu || d.tekanan_darah || d.nadi || d.laju_respirasi || d.saturasi || d.kesadaran);
+            const ttvItems = hasMeasuredTtv
+                ? [
+                    { label: 'Suhu Tubuh', val: d.suhu ? `${d.suhu} °C` : (c1Desc || ttvPlaceholder) },
+                    { label: 'Tekanan Darah', val: d.tekanan_darah || (c2Desc || ttvPlaceholder) },
+                    { label: 'Denyut Nadi', val: d.nadi ? `${d.nadi} kali/menit` : (c4Desc || ttvPlaceholder) },
+                    { label: 'Pernapasan', val: d.laju_respirasi ? `${d.laju_respirasi} kali/menit` : null },
+                    { label: 'Kadar Oksigen', val: d.saturasi ? `${d.saturasi}%` : null },
+                    { label: 'Kondisi Umum', val: d.kesadaran || (c5Desc || ttvPlaceholder) }
+                  ].filter(item => item.val !== null)
+                : [
+                    { label: 'Suhu Tubuh', val: c1Desc || ttvPlaceholder },
+                    { label: 'Rasa Nyeri', val: c2Desc || ttvPlaceholder },
+                    { label: 'Lama Keluhan', val: c4Desc || ttvPlaceholder },
+                    { label: 'Kondisi Umum', val: c5Desc || ttvPlaceholder }
+                  ];
+            const ttvGridCols = ttvItems.length === 4 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3';
             const ttvHtml = ttvItems.map(item => `
                 <div class="p-2.5 bg-app-bg/60 border border-border-color rounded-lg">
                     <div class="text-[11px] text-text-muted">${esc(item.label)}</div>
@@ -1192,8 +1236,8 @@ function buat_url_wa_wali($nama, $nis, $kamar, $keluhan, $prioritas, $skor, $sta
                 ${rujukanHtml}
 
                 <div class="py-3.5">
-                    <h4 class="font-bold text-deep-green mb-2">Hasil Cek Kondisi Fisik</h4>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${ttvHtml}</div>
+                    <h4 class="font-bold text-deep-green mb-2">${hasMeasuredTtv ? 'Hasil Cek Kondisi Fisik' : 'Ringkasan Kondisi Awal (Dari Triase)'}</h4>
+                    <div class="grid ${ttvGridCols} gap-2">${ttvHtml}</div>
                 </div>
 
                 ${triaseHtml}
