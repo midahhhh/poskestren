@@ -285,10 +285,6 @@ $res_rujukan_dok = $conn->query(
                     <a href="rekam_medis.php" class="px-3 py-2 rounded-lg hover:text-[#0B3D2E] hover:bg-slate-100 transition">
                         Rekam Medis (EMR)
                     </a>
-                    <a href="laporan.php?jenis=rujukan" class="px-3 py-2 rounded-lg hover:text-[#0B3D2E] hover:bg-slate-100 transition">
-                        Laporan Rujukan
-                    </a>
-                    
                     <a href="index.php" class="px-3 py-2 rounded-lg hover:text-[#0B3D2E] hover:bg-slate-100 transition">
                         Beranda Publik
                     </a>
@@ -331,9 +327,6 @@ $res_rujukan_dok = $conn->query(
             </a>
             <a href="rekam_medis.php" class="block px-3 py-2 rounded-lg text-[#64756D] hover:bg-slate-100 font-semibold text-xs">
                 Rekam Medis (EMR)
-            </a>
-            <a href="laporan.php?jenis=rujukan" class="block px-3 py-2 rounded-lg text-[#64756D] hover:bg-slate-100 font-semibold text-xs">
-                Laporan Rujukan
             </a>
             <a href="index.php" class="block px-3 py-2 rounded-lg text-[#64756D] hover:bg-slate-100 font-semibold text-xs">
                 Beranda Publik
