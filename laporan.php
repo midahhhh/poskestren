@@ -117,10 +117,11 @@ if (isset($_GET['export']) && in_array($_GET['export'], ['excel', 'tabel', 'undu
           </style>';
     echo '</head><body>';
 
-    echo '<div style="text-align:center; padding-bottom:8px; border-bottom:3px double #0B3D2E;">';
-    echo '<div class="kop-yayasan">YAYASAN LEMBAGA PENGEMBANGAN DAKWAH AL-BAHJAH</div>';
-    echo '<div class="kop-lembaga">POS KESEHATAN PESANTREN (POSKESTREN) AL-BAHJAH CABANG BOGOR</div>';
-    echo '<div class="kop-alamat">Jl. Raya Pondok Pesantren Al-Bahjah, Kec. Megamendung, Kab. Bogor, Jawa Barat 16770 | Telp. (0251) 824-9988 | Layanan Medis: 082125359515</div>';
+    echo '<div style="text-align:left; padding-bottom:8px; border-bottom:4px solid #148341;">';
+    echo '<div class="kop-lembaga" style="color:#148341; text-align:left;">YAYASAN AL-BAHJAH</div>';
+    echo '<div class="kop-lembaga" style="color:#148341; text-align:left;">CABANG BOGOR</div>';
+    echo '<div class="kop-alamat" style="text-align:left;">Jl. KH. Abdul Hamid, Desa Sukamaju, Kec. Cibungbulang, Kab. Bogor 16630</div>';
+    echo '<div class="kop-alamat" style="text-align:left;">Email : aalbahjahbogor@gmail.com | No.Telp (0251) - 8591009</div>';
     echo '</div>';
 
     echo '<div class="judul-dokumen">' . strtoupper($judul_laporan_map[$jenis_laporan] ?? $judul_laporan_map['kunjungan']) . '</div>';
@@ -325,7 +326,8 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     $output = fopen('php://output', 'w');
     fprintf($output, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
-    fputcsv($output, ['POS KESEHATAN PESANTREN (POSKESTREN) AL-BAHJAH CABANG BOGOR']);
+    fputcsv($output, ['YAYASAN AL-BAHJAH CABANG BOGOR']);
+    fputcsv($output, ['Jl. KH. Abdul Hamid, Desa Sukamaju, Kec. Cibungbulang, Kab. Bogor 16630 | Email: aalbahjahbogor@gmail.com | Telp: (0251) - 8591009']);
     fputcsv($output, ['Perihal', $perihal_laporan_map[$jenis_laporan] ?? $perihal_laporan_map['kunjungan']]);
     fputcsv($output, ['Nomor Dokumen', $no_surat_resmi]);
     fputcsv($output, ['Periode', $tgl_mulai . ' s.d. ' . $tgl_selesai]);
@@ -570,29 +572,33 @@ function render_dokumen_laporan_resmi($ctx) {
     extract($ctx);
     ?>
     <article class="formal-sheet bg-white text-[#111827] mx-auto">
-        <!-- KOP SURAT RESMI -->
-        <div class="kop-header pb-3 mb-5">
-            <div class="flex items-center gap-4">
-                <div class="w-16 h-16 shrink-0 flex items-center justify-center">
-                    <img src="assets/img/logo-albahjah-bogor.png" alt="Lambang Poskestren Al-Bahjah Bogor" class="w-16 h-16 object-contain">
+        <!-- KOP SURAT RESMI YAYASAN AL-BAHJAH CABANG BOGOR -->
+        <div class="kop-header mb-6">
+            <div class="kop-top flex items-center gap-4 sm:gap-5 px-2 sm:px-4">
+                <div class="w-[82px] h-[82px] sm:w-[96px] sm:h-[96px] shrink-0 flex items-center justify-center">
+                    <img src="assets/img/logo-albahjah-bogor.png" alt="Logo Yayasan Al-Bahjah Bogor" class="w-full h-full object-contain">
                 </div>
-                <div class="flex-1 text-center pr-0 sm:pr-16">
-                    <div class="text-[11px] sm:text-[12px] font-bold tracking-[0.12em] uppercase text-[#1F2937]">
-                        Yayasan Lembaga Pengembangan Dakwah Al-Bahjah
+                <div class="flex-1 text-left leading-tight" style="font-family: 'Inter', Arial, sans-serif;">
+                    <div class="text-[20px] sm:text-[26px] font-bold uppercase tracking-[0.04em] text-[#148341] leading-[1.08]">
+                        YAYASAN AL-BAHJAH
                     </div>
-                    <h1 class="text-[15px] sm:text-[18px] font-bold uppercase tracking-[0.04em] text-[#0B3D2E] leading-tight mt-0.5">
-                        Pos Kesehatan Pesantren (Poskestren) Al-Bahjah
-                    </h1>
-                    <div class="text-[11px] font-bold uppercase tracking-[0.08em] text-[#1F2937] mt-0.5">
-                        Cabang Kabupaten Bogor
+                    <div class="text-[20px] sm:text-[26px] font-bold uppercase tracking-[0.04em] text-[#148341] leading-[1.08]">
+                        CABANG BOGOR
                     </div>
-                    <p class="text-[9.5px] sm:text-[10px] text-[#374151] leading-snug mt-1">
-                        Jl. Raya Pondok Pesantren Al-Bahjah, Kec. Megamendung, Kab. Bogor, Jawa Barat 16770<br>
-                        Telp. (0251) 824-9988 &bull; Layanan Medis 24 Jam: 082125359515 &bull; Pos-el: poskestren.bogor@albahjah.or.id
+                    <p class="text-[9.5px] sm:text-[11px] text-[#1F2937] leading-snug mt-1.5">
+                        Jl. KH. Abdul Hamid, Desa Sukamaju, Kec. Cibungbulang, Kab. Bogor 16630<br>
+                        Email : aalbahjahbogor@gmail.com | No.Telp (0251) - 8591009
                     </p>
                 </div>
             </div>
-            <div class="kop-rule mt-3"></div>
+            <div class="kop-wave-wrap" aria-hidden="true">
+                <svg viewBox="0 0 1000 96" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-[54px] sm:h-[68px] block">
+                    <!-- Pita Hijau Utama -->
+                    <path d="M0,0 C115,62 290,74 525,46 C735,21 890,8 1000,34 L1000,66 C875,40 720,42 515,67 C285,95 105,86 0,24 Z" fill="#148341"/>
+                    <!-- Pita Kuning/Emas Aksen -->
+                    <path d="M0,30 C130,86 310,92 545,62 C750,36 895,28 1000,56 L1000,82 C885,56 740,56 540,79 C305,106 120,98 0,40 Z" fill="#E8C21A"/>
+                </svg>
+            </div>
         </div>
 
         <!-- JUDUL & IDENTITAS SURAT RESMI -->
@@ -661,7 +667,7 @@ function render_dokumen_laporan_resmi($ctx) {
             </h3>
 
             <?php if ($jenis_laporan === 'kunjungan'): ?>
-                <table class="formal-table w-full text-center text-[10.5px]">
+                <div class="overflow-x-auto"><table class="formal-table w-full text-center text-[10.5px]">
                     <thead>
                         <tr>
                             <th>Total Kunjungan</th>
@@ -686,9 +692,9 @@ function render_dokumen_laporan_resmi($ctx) {
                             <td><?= $selesai_count; ?> kasus</td>
                         </tr>
                     </tbody>
-                </table>
+                </table></div>
             <?php elseif ($jenis_laporan === 'rujukan'): ?>
-                <table class="formal-table w-full text-center text-[10.5px]">
+                <div class="overflow-x-auto"><table class="formal-table w-full text-center text-[10.5px]">
                     <thead>
                         <tr>
                             <th>Total Pasien Dirujuk</th>
@@ -709,9 +715,9 @@ function render_dokumen_laporan_resmi($ctx) {
                             <td><?= $rjk_selesai; ?> kasus</td>
                         </tr>
                     </tbody>
-                </table>
+                </table></div>
             <?php else: ?>
-                <table class="formal-table w-full text-center text-[10.5px]">
+                <div class="overflow-x-auto"><table class="formal-table w-full text-center text-[10.5px]">
                     <thead>
                         <tr>
                             <th>Total Transaksi Mutasi</th>
@@ -728,11 +734,9 @@ function render_dokumen_laporan_resmi($ctx) {
                             <td><?= $mutasi_lain; ?> unit</td>
                         </tr>
                     </tbody>
-                </table>
+                </table></div>
             <?php endif; ?>
         </section>
-
-        <!-- BAGIAN II: RINCIAN DATA RESMI -->
         <section class="mb-5">
             <h3 class="text-[11.5px] font-bold uppercase tracking-wide text-[#0B3D2E] mb-2">
                 <?php
@@ -747,7 +751,7 @@ function render_dokumen_laporan_resmi($ctx) {
             </h3>
 
             <?php if ($jenis_laporan === 'kunjungan'): ?>
-                <table class="formal-table w-full text-left text-[10px]">
+                <div class="overflow-x-auto"><table class="formal-table w-full text-left text-[10px]">
                     <thead>
                         <tr>
                             <th class="w-7 text-center">No</th>
@@ -829,9 +833,9 @@ function render_dokumen_laporan_resmi($ctx) {
                             </tr>
                         <?php endif; ?>
                     </tbody>
-                </table>
+                </table></div>
             <?php elseif ($jenis_laporan === 'rujukan'): ?>
-                <table class="formal-table w-full text-left text-[10px]">
+                <div class="overflow-x-auto"><table class="formal-table w-full text-left text-[10px]">
                     <thead>
                         <tr>
                             <th class="w-7 text-center">No</th>
@@ -899,8 +903,9 @@ function render_dokumen_laporan_resmi($ctx) {
                             </tr>
                         <?php endif; ?>
                     </tbody>
-                </table>
+                </table></div>
             <?php else: ?>
+                <div class="overflow-x-auto"><table class="formal-table w-full text-left text-[10px]">
                     <thead>
                         <tr>
                             <th class="w-8 text-center">No</th>
@@ -943,7 +948,7 @@ function render_dokumen_laporan_resmi($ctx) {
                             </tr>
                         <?php endif; ?>
                     </tbody>
-                </table>
+                </table></div>
             <?php endif; ?>
         </section>
 
@@ -953,7 +958,7 @@ function render_dokumen_laporan_resmi($ctx) {
             <h3 class="text-[11.5px] font-bold uppercase tracking-wide text-[#0B3D2E] mb-2">
                 III. Rekapitulasi Fasilitas Kesehatan Tujuan Rujukan
             </h3>
-            <table class="formal-table w-full text-[10px]">
+            <div class="overflow-x-auto"><table class="formal-table w-full text-[10px]">
                 <thead>
                     <tr>
                         <th class="w-10 text-center">No</th>
@@ -970,7 +975,7 @@ function render_dokumen_laporan_resmi($ctx) {
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
-            </table>
+            </table></div>
         </section>
         <?php elseif ($jenis_laporan === 'kunjungan' && (!empty($top_diag) || !empty($top_obat))): ?>
         <section class="mb-5">
@@ -978,7 +983,7 @@ function render_dokumen_laporan_resmi($ctx) {
                 III. Rekapitulasi Diagnosis Dominan dan Pemakaian Obat Terbanyak
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <table class="formal-table w-full text-[10px]">
+                <div class="overflow-x-auto"><table class="formal-table w-full text-[10px]">
                     <thead>
                         <tr>
                             <th class="w-8 text-center">No</th>
@@ -997,9 +1002,9 @@ function render_dokumen_laporan_resmi($ctx) {
                         <tr><td colspan="3" class="text-center text-[#4B5563] italic">Belum terdapat diagnosis spesifik tercatat.</td></tr>
                         <?php endif; ?>
                     </tbody>
-                </table>
+                </table></div>
 
-                <table class="formal-table w-full text-[10px]">
+                <div class="overflow-x-auto"><table class="formal-table w-full text-[10px]">
                     <thead>
                         <tr>
                             <th class="w-8 text-center">No</th>
@@ -1018,7 +1023,7 @@ function render_dokumen_laporan_resmi($ctx) {
                         <tr><td colspan="3" class="text-center text-[#4B5563] italic">Belum terdapat resep obat selesai pada periode ini.</td></tr>
                         <?php endif; ?>
                     </tbody>
-                </table>
+                </table></div>
             </div>
         </section>
         <?php endif; ?>
@@ -1032,7 +1037,7 @@ function render_dokumen_laporan_resmi($ctx) {
         </section>
 
         <!-- LEMBAR PENGESAHAN & TANDA TANGAN RESMI -->
-        <section class="signature-block grid grid-cols-2 gap-8 pt-2 text-[11px] text-[#111827]">
+        <section class="signature-block grid grid-cols-1 sm:grid-cols-2 gap-8 pt-2 text-[11px] text-[#111827]">
             <div class="text-center">
                 <p>Mengetahui,</p>
                 <p class="font-bold">Kepala Poskestren Al-Bahjah Bogor</p>
@@ -1071,10 +1076,28 @@ $doc_context = compact(
 $formal_css = '
     .formal-sheet {
         max-width: 210mm;
-        padding: 16mm 16mm 14mm 16mm;
+        padding: 10mm 16mm 14mm 16mm;
         border: 1px solid #cbd5e1;
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
         font-family: "Times New Roman", Georgia, serif;
+        overflow: hidden;
+    }
+    .kop-header {
+        margin-left: -16mm;
+        margin-right: -16mm;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    .kop-top {
+        padding-left: 16mm;
+        padding-right: 16mm;
+    }
+    .kop-wave-wrap {
+        width: 100%;
+        margin-top: -6px;
+        line-height: 0;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
     }
     .formal-sheet table.formal-table {
         font-family: "Inter", Arial, sans-serif;
@@ -1094,17 +1117,18 @@ $formal_css = '
         vertical-align: top;
         line-height: 1.35;
     }
-    .kop-rule {
-        border-top: 2.5px solid #0B3D2E;
-        border-bottom: 1px solid #0B3D2E;
-        height: 3px;
-    }
     @page {
         size: A4 portrait;
         margin: 12mm 14mm 12mm 14mm;
     }
     @media print {
-        body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+        body {
+            background: #ffffff !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
         .no-print { display: none !important; }
         .main-content, .main-content > main { padding: 0 !important; margin: 0 !important; overflow: visible !important; }
         .formal-sheet {
@@ -1114,6 +1138,17 @@ $formal_css = '
             border: none !important;
             box-shadow: none !important;
             margin: 0 !important;
+            overflow: visible !important;
+        }
+        .kop-header {
+            margin-left: -14mm !important;
+            margin-right: -14mm !important;
+            margin-top: -12mm !important;
+            padding-top: 8mm !important;
+        }
+        .kop-top {
+            padding-left: 14mm !important;
+            padding-right: 14mm !important;
         }
         table.formal-table { page-break-inside: auto; }
         table.formal-table tr { page-break-inside: avoid; page-break-after: auto; }
