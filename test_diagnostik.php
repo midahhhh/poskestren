@@ -2,6 +2,11 @@
 // test_diagnostik.php - Script Audit Menyeluruh Database & Error Checking
 require_once 'koneksi.php';
 
+if (PHP_SAPI !== 'cli' && !empty($is_prod)) {
+    http_response_code(403);
+    exit('Forbidden: skrip diagnostik dinonaktifkan pada mode produksi.');
+}
+
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 

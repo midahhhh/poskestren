@@ -2,6 +2,11 @@
 // install.php - Web Installer & Database Dummy Seeder untuk Poskestren Al-Bahjah
 require_once 'koneksi.php';
 
+if (PHP_SAPI !== 'cli' && !empty($is_prod)) {
+    http_response_code(403);
+    exit('Forbidden: installer dinonaktifkan pada mode produksi.');
+}
+
 $pesan = '';
 $sukses = false;
 

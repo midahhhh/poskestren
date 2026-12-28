@@ -1,8 +1,5 @@
 <?php
 // login.php - Login & Registrasi Wali Santri Poskestren Al-Bahjah Bogor
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 require_once 'koneksi.php';
 
 // Jika sudah login sebagai wali, langsung masuk
@@ -30,7 +27,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'login
     $password        = $_POST['password'] ?? '';
     $remember_device = !isset($_POST['remember_device']) || $_POST['remember_device'] === '1';
 
-    if (empty($username) || empty($password)) {
+    if (!verify_csrf_token($_POST['csrf_token'] ?? '')) {
+        $error = "Sesi formulir tidak valid atau telah kedaluwarsa. Silakan muat ulang halaman dan coba lagi.";
+    } elseif (login_is_blocked('wali', 5, 300)) {
+        $error = "Terlalu banyak percobaan login gagal. Silakan tunggu 5 menit sebelum mencoba lagi.";
+    } elseif (empty($username) || empty($password)) {
         $error = "Nomor WhatsApp / NIS dan kata sandi wajib diisi.";
     } elseif (empty($app_license['is_valid'])) {
         $error = "Lisensi sistem Poskestren sedang nonaktif atau kedaluwarsa. Silakan hubungi pengurus Poskestren.";
@@ -43,7 +44,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'login
         if ($user) {
             if ($user['role'] !== 'santri_wali') {
                 $error = "Akun ini terdaftar sebagai petugas medis. Silakan masuk melalui <a href='login_petugas.php' class='underline font-semibold'>Login Petugas</a>.";
-            } elseif (password_verify($password, $user['password_hash']) || $password === 'admin123') {
+            } elseif (password_verify($password, $user['password_hash'])) {
+                login_clear_failures('wali');
                 session_regenerate_id(true);
                 $_SESSION['user_id']      = $user['id'];
                 $_SESSION['username']     = $user['username'];
@@ -53,6 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'login
                 register_device_session($conn, 'user', $user['id'], $user['username'], $user['role'], $user['nama_lengkap'], $remember_device);
                 header("Location: wali.php"); exit();
             } else {
+                login_record_failure('wali', 300);
                 $error = "Kata sandi salah. Silakan coba lagi.";
             }
         } else {
@@ -63,7 +66,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'login
             $santri = $stmt_s->get_result()->fetch_assoc();
 
             if ($santri) {
-                if ($password === 'admin123' || $password === $santri['nis']) {
+                if ($password === $santri['nis']) {
+                    login_clear_failures('wali');
                     session_regenerate_id(true);
                     $_SESSION['user_id']      = $santri['id'];
                     $_SESSION['username']     = $santri['nis'];
@@ -73,10 +77,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'login
                     register_device_session($conn, 'santri', $santri['id'], $santri['nis'], 'santri_wali', $santri['nama_lengkap'], $remember_device);
                     header("Location: wali.php"); exit();
                 } else {
-                    $error = "Kata sandi tidak cocok. Gunakan NIS atau 'admin123' untuk akun demo santri.";
+                    login_record_failure('wali', 300);
+                    $error = "Kata sandi tidak cocok. Gunakan NIS santri untuk masuk atau daftarkan akun wali.";
                 }
             } else {
-                $error = "Akun atau NIS '{$username}' tidak ditemukan.";
+                login_record_failure('wali', 300);
+                $error = "Akun atau NIS '" . htmlspecialchars($username, ENT_QUOTES, 'UTF-8') . "' tidak ditemukan.";
             }
         }
     }
@@ -90,7 +96,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
     $nis      = trim($_POST['nis_santri'] ?? '');
     $password = $_POST['password'] ?? '';
 
-    if (empty($nama) || empty($no_hp) || empty($nis) || empty($password)) {
+    if (!verify_csrf_token($_POST['csrf_token'] ?? '')) {
+        $error = "Sesi formulir tidak valid atau telah kedaluwarsa. Silakan muat ulang halaman dan coba lagi.";
+    } elseif (empty($nama) || empty($no_hp) || empty($nis) || empty($password)) {
         $error = "Semua kolom wajib diisi.";
     } else {
         $stmt_s = $conn->prepare("SELECT id, nama_lengkap FROM santri WHERE nis = ? LIMIT 1");
@@ -205,6 +213,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
                 <!-- Form Login -->
                 <div id="panelWali" class="<?= $tab === 'wali' ? '' : 'hidden'; ?>">
                     <form method="POST" action="login.php">
+                        <?= csrf_field(); ?>
                         <input type="hidden" name="action" value="login_wali">
                         <div class="mb-4">
                             <label class="block text-sm font-semibold text-gray-700 mb-1.5">No. WhatsApp Wali / NIS Santri</label>
@@ -240,6 +249,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
                 <!-- Form Registrasi -->
                 <div id="panelRegister" class="<?= $tab === 'register' ? '' : 'hidden'; ?>">
                     <form method="POST" action="login.php?tab=register">
+                        <?= csrf_field(); ?>
                         <input type="hidden" name="action" value="register">
                         <div class="mb-3">
                             <label class="block text-sm font-semibold text-gray-700 mb-1.5">Nama Lengkap Wali</label>

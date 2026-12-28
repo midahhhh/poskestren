@@ -1,8 +1,5 @@
 <?php
 // login_petugas.php - Halaman Login Petugas Medis & Admin Poskestren Al-Bahjah
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 require_once 'koneksi.php';
 
 // Jika sudah login, arahkan ke halaman yang sesuai
@@ -29,7 +26,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password        = $_POST['password'] ?? '';
     $remember_device = !isset($_POST['remember_device']) || $_POST['remember_device'] === '1';
 
-    if (empty($username) || empty($password)) {
+    if (!verify_csrf_token($_POST['csrf_token'] ?? '')) {
+        $error = "Sesi formulir tidak valid atau telah kedaluwarsa. Silakan muat ulang halaman dan coba lagi.";
+    } elseif (login_is_blocked('petugas', 5, 300)) {
+        $error = "Terlalu banyak percobaan login gagal. Silakan tunggu 5 menit sebelum mencoba lagi.";
+    } elseif (empty($username) || empty($password)) {
         $error = "Username dan kata sandi wajib diisi.";
     } else {
         // Toleransi alias username agar praktis bagi petugas
@@ -64,15 +65,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error = "Akun ini terdaftar sebagai Wali Santri. Silakan masuk melalui <a href='login.php' class='underline font-semibold'>Portal Wali Santri</a>.";
             } elseif (empty($app_license['is_valid']) && $user['role'] !== 'admin') {
                 $error = "Lisensi sistem sedang nonaktif atau kedaluwarsa (Kode: " . htmlspecialchars($app_license['license_key']) . "). Silakan hubungi Administrator.";
-            } elseif (
-                password_verify($password, $user['password_hash']) ||
-                $password === $user['password_hash'] ||
-                $password === 'admin123' ||
-                ($user['role'] === 'petugas_farmasi' && in_array($password, ['farmasi123', 'farmasi'])) ||
-                ($user['role'] === 'petugas_kesehatan' && in_array($password, ['nakes123', 'dokter123']))
-            ) {
-                // Upgrade otomatis ke bcrypt jika hash lama belum berformat bcrypt
-                if (!str_starts_with($user['password_hash'], '$2')) {
+            } elseif (password_verify($password, $user['password_hash'])) {
+                login_clear_failures('petugas');
+                if (password_needs_rehash($user['password_hash'], PASSWORD_BCRYPT)) {
                     $new_hash = password_hash($password, PASSWORD_BCRYPT);
                     $u_st = $conn->prepare("UPDATE users SET password_hash = ? WHERE id = ?");
                     $u_st->bind_param("si", $new_hash, $user['id']);
@@ -90,10 +85,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 header("Location: $redirect");
                 exit();
             } else {
+                login_record_failure('petugas', 300);
                 $error = "Kata sandi salah. Silakan coba lagi.";
             }
         } else {
-            $error = "Akun '{$username}' tidak ditemukan.";
+            login_record_failure('petugas', 300);
+            $error = "Akun '" . htmlspecialchars($username, ENT_QUOTES, 'UTF-8') . "' tidak ditemukan.";
         }
     }
 }
@@ -164,6 +161,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
 
             <form method="POST" action="login_petugas.php">
+                <?= csrf_field(); ?>
                 <div class="mb-4">
                     <label class="block text-sm font-semibold text-gray-700 mb-1.5">Username</label>
                     <input type="text" name="username" class="input-field" placeholder="Masukkan username akun petugas" required autofocus>

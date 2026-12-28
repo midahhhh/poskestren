@@ -1,0 +1,17 @@
+Options -Indexes
+
+# Blokir akses langsung ke file konfigurasi, dump database, dan dokumentasi
+<FilesMatch "(^\.env|\.sql$|\.md$|\.json$|\.lock$|\.log$|^composer\..*|^package.*\.json$|^server\.js$)">
+    Require all denied
+</FilesMatch>
+
+# Blokir akses langsung ke file internal, installer, dan skrip diagnostik
+<FilesMatch "^(koneksi|header|footer|motion_head|install|setup_database|test_diagnostik)\.php$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

@@ -2,6 +2,11 @@
 // setup_database.php - Seed Data Komprehensif Poskestren Al-Bahjah Bogor
 require_once 'koneksi.php';
 
+if (PHP_SAPI !== 'cli' && !empty($is_prod)) {
+    http_response_code(403);
+    exit('Forbidden: seeder dinonaktifkan pada mode produksi.');
+}
+
 $conn->set_charset("utf8mb4");
 
 echo "Memulai inisialisasi & seeder database...\n";

@@ -1,23 +1,70 @@
 <?php
 // koneksi.php - Koneksi ke Database MySQL Poskestren Al-Bahjah Bogor & Sistem Helper Terpadu
 
-// Konfigurasi Session untuk Serverless (Vercel) / Lingkungan Shared
+// Muat file .env lokal jika tersedia (tidak menimpa Environment Variables server/hosting)
+$env_file = __DIR__ . '/.env';
+if (is_readable($env_file)) {
+    $env_lines = @file($env_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    if (is_array($env_lines)) {
+        foreach ($env_lines as $env_line) {
+            $env_line = trim($env_line);
+            if ($env_line === '' || strpos($env_line, '#') === 0 || strpos($env_line, '=') === false) {
+                continue;
+            }
+            list($env_key, $env_val) = explode('=', $env_line, 2);
+            $env_key = trim($env_key);
+            $env_val = trim($env_val, " \t\n\r\0\x0B\"'");
+            if ($env_key !== '' && getenv($env_key) === false && !isset($_ENV[$env_key])) {
+                putenv($env_key . '=' . $env_val);
+                $_ENV[$env_key] = $env_val;
+            }
+        }
+    }
+}
+
+// Konfigurasi Session Aman untuk Lokal & Cloud/Serverless
 if (session_status() === PHP_SESSION_NONE) {
     if (getenv('VERCEL') || is_dir('/var/task')) {
         @ini_set('session.save_path', '/tmp');
     } elseif (!empty(session_save_path()) && !@is_writable(session_save_path())) {
         @ini_set('session.save_path', sys_get_temp_dir());
     }
+    @ini_set('session.use_strict_mode', '1');
+    @ini_set('session.use_only_cookies', '1');
+
+    $is_https = (
+        (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ||
+        (($_SERVER['SERVER_PORT'] ?? '') == 443) ||
+        (strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+    );
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'secure'   => $is_https,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
     session_start();
 }
 
-// Konfigurasi Database (Mendukung Environment Variables untuk Vercel / Cloud Database & Fallback XAMPP Lokal)
+// Security Headers dasar (tanpa mengganggu tampilan/CDN)
+if (!headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+}
+
+// Deteksi environment produksi
 $is_vercel = (getenv('VERCEL') == '1' || isset($_SERVER['VERCEL']) || isset($_ENV['VERCEL']) || is_dir('/var/task') || (PHP_OS_FAMILY === 'Linux' && !file_exists('/opt/lampp')));
-$default_host = $is_vercel ? "gateway01.ap-northeast-1.prod.aws.tidbcloud.com" : "localhost";
-$default_port = $is_vercel ? 4000 : 3306;
-$default_user = $is_vercel ? "UyGRhsQysVSR6rK.root" : "root";
-$default_pass = $is_vercel ? "xxlAmK97oAPty9k3" : "";
-$default_database = "poskestren_albahjah";
+$app_env   = getenv('APP_ENV') ?: ($is_vercel ? 'production' : 'local');
+$is_prod   = ($app_env === 'production');
+
+// Konfigurasi Database STRICT dari Environment Variables (fallback localhost hanya untuk XAMPP lokal)
+$default_host     = $is_prod ? '' : 'localhost';
+$default_port     = $is_prod ? 4000 : 3306;
+$default_user     = $is_prod ? '' : 'root';
+$default_pass     = '';
+$default_database = 'poskestren_albahjah';
 
 $host     = getenv('DB_HOST') ?: (getenv('MYSQLHOST') ?: $default_host);
 $user     = getenv('DB_USER') ?: (getenv('MYSQLUSER') ?: $default_user);
@@ -36,8 +83,10 @@ if (!$conn) {
 
 $is_ssl = (getenv('DB_SSL') === 'true' || getenv('MYSQL_SSL') === 'true' || strpos($host, 'tidbcloud') !== false || strpos($host, 'aivencloud') !== false);
 if ($is_ssl) {
-    $conn->ssl_set(NULL, NULL, NULL, NULL, NULL);
-    $conn->options(MYSQLI_OPT_SSL_VERIFY_SERVER_CERT, false);
+    $ssl_ca = getenv('DB_SSL_CA') ?: NULL;
+    $conn->ssl_set(NULL, NULL, $ssl_ca, NULL, NULL);
+    $verify_cert = strtolower(getenv('DB_SSL_VERIFY') ?: 'true') !== 'false';
+    $conn->options(MYSQLI_OPT_SSL_VERIFY_SERVER_CERT, $verify_cert);
 }
 
 $conn->options(MYSQLI_OPT_CONNECT_TIMEOUT, 5);
@@ -45,60 +94,98 @@ $conn->options(MYSQLI_OPT_CONNECT_TIMEOUT, 5);
 $db_connected = false;
 $db_error = '';
 
-try {
-    $flags = $is_ssl ? MYSQLI_CLIENT_SSL : 0;
-    $connected = @$conn->real_connect($host, $user, $password, $database, $port, NULL, $flags);
-    if (!$connected || $conn->connect_error) {
-        // Fallback otomatis: Jika localhost mati dan tidak ada custom DB_HOST, hubungkan ke TiDB Cloud
-        if ($host === 'localhost' && !getenv('DB_HOST')) {
-            $cloud_host = "gateway01.ap-northeast-1.prod.aws.tidbcloud.com";
-            $cloud_port = 4000;
-            $cloud_user = "UyGRhsQysVSR6rK.root";
-            $cloud_pass = "xxlAmK97oAPty9k3";
-            $cloud_db   = "poskestren_albahjah";
-
-            $conn->close();
-            $conn = mysqli_init();
-            $conn->ssl_set(NULL, NULL, NULL, NULL, NULL);
-            $conn->options(MYSQLI_OPT_SSL_VERIFY_SERVER_CERT, false);
-            $conn->options(MYSQLI_OPT_CONNECT_TIMEOUT, 5);
-            $cloud_connected = @$conn->real_connect($cloud_host, $cloud_user, $cloud_pass, $cloud_db, $cloud_port, NULL, MYSQLI_CLIENT_SSL);
-            if ($cloud_connected && !$conn->connect_error) {
-                $host = $cloud_host;
-                $user = $cloud_user;
-                $port = $cloud_port;
-                $database = $cloud_db;
-                $db_connected = true;
-                @$conn->set_charset("utf8mb4");
-            } else {
-                $db_error = $conn->connect_error ?: mysqli_connect_error();
-                $db_connected = false;
-            }
-        } else {
+if (empty($host) || empty($user)) {
+    $db_error = 'Konfigurasi DB_HOST / DB_USER belum disetel pada environment server.';
+} else {
+    try {
+        $flags = $is_ssl ? MYSQLI_CLIENT_SSL : 0;
+        $connected = @$conn->real_connect($host, $user, $password, $database, $port, NULL, $flags);
+        if (!$connected || $conn->connect_error) {
             $db_error = $conn->connect_error ?: mysqli_connect_error();
+            error_log('[Poskestren DB Error] ' . $db_error);
             $db_connected = false;
+        } else {
+            $db_connected = true;
+            @$conn->set_charset("utf8mb4");
         }
-    } else {
-        $db_connected = true;
-        @$conn->set_charset("utf8mb4");
+    } catch (Throwable $e) {
+        $db_connected = false;
+        $db_error = $e->getMessage();
+        error_log('[Poskestren DB Exception] ' . $db_error);
     }
-} catch (Throwable $e) {
-    $db_connected = false;
-    $db_error = $e->getMessage();
 }
 
 // Helper: Memastikan koneksi database aktif pada halaman yang membutuhkan query
 function require_db() {
-    global $conn, $db_connected, $db_error, $host, $database, $port;
+    global $conn, $db_connected, $db_error, $host, $database, $port, $is_prod;
     if (!$db_connected || !$conn) {
+        if ($is_prod) {
+            http_response_code(503);
+            die("<div style='font-family:sans-serif;padding:24px;background:#fee2e2;color:#991b1b;border-radius:12px;max-width:640px;margin:40px auto;border:1px solid #f87171;'>
+                    <h3 style='margin-top:0;'>⚠️ Layanan Database Sedang Tidak Tersedia</h3>
+                    <p>Sistem belum dapat terhubung ke server database. Silakan coba beberapa saat lagi atau hubungi administrator.</p>
+                 </div>");
+        }
         die("<div style='font-family:sans-serif;padding:24px;background:#fee2e2;color:#991b1b;border-radius:12px;max-width:640px;margin:40px auto;border:1px solid #f87171;'>
                 <h3 style='margin-top:0;'>⚠️ Database Belum Terhubung</h3>
                 <p>Sistem tidak dapat terhubung ke host database: <code>" . htmlspecialchars($host) . ":" . $port . "</code> dengan nama database <code>" . htmlspecialchars($database) . "</code>.</p>
-                <p style='font-size:13px;color:#7f1d1d;'>Jika di Vercel, pastikan Environment Variable <b>DB_PASSWORD</b> sudah diisi di Vercel Project Settings (Settings -> Environment Variables).</p>
-                <p style='font-size:13px;color:#7f1d1d;'>Untuk menginisialisasi atau mengisi data dummy, buka <a href='install.php' style='color:#16845B;font-weight:bold;text-decoration:underline;'>install.php</a>.</p>
+                <p style='font-size:13px;color:#7f1d1d;'>Pastikan MySQL aktif (XAMPP) atau Environment Variable <b>DB_HOST</b>, <b>DB_USER</b>, <b>DB_PASSWORD</b>, dan <b>DB_NAME</b> sudah diisi di file <code>.env</code> / Project Settings.</p>
                 <div style='background:#fff;padding:8px 12px;border-radius:6px;font-family:monospace;font-size:12px;color:#b91c1c;'>Error: " . htmlspecialchars($db_error) . "</div>
              </div>");
     }
+}
+
+// Helper Keamanan: CSRF Token
+function csrf_token() {
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+function csrf_field() {
+    return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') . '">';
+}
+
+function verify_csrf_token($token) {
+    if (empty($_SESSION['csrf_token']) || !is_string($token) || $token === '') {
+        return false;
+    }
+    return hash_equals($_SESSION['csrf_token'], $token);
+}
+
+// Helper Keamanan: Pembatasan percobaan login (anti brute force dasar)
+function login_throttle_key($scope = 'default') {
+    $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+    return 'pk_login_fail_' . $scope . '_' . md5($ip);
+}
+
+function login_is_blocked($scope = 'default', $max_attempts = 5, $window_seconds = 300) {
+    $key = login_throttle_key($scope);
+    $entry = $_SESSION[$key] ?? null;
+    if (!$entry || !is_array($entry)) {
+        return false;
+    }
+    if ((time() - ($entry['first'] ?? 0)) > $window_seconds) {
+        unset($_SESSION[$key]);
+        return false;
+    }
+    return ($entry['count'] ?? 0) >= $max_attempts;
+}
+
+function login_record_failure($scope = 'default', $window_seconds = 300) {
+    $key = login_throttle_key($scope);
+    $now = time();
+    $entry = $_SESSION[$key] ?? null;
+    if (!$entry || !is_array($entry) || ($now - ($entry['first'] ?? 0)) > $window_seconds) {
+        $_SESSION[$key] = ['count' => 1, 'first' => $now];
+    } else {
+        $_SESSION[$key]['count'] = ($entry['count'] ?? 0) + 1;
+    }
+}
+
+function login_clear_failures($scope = 'default') {
+    unset($_SESSION[login_throttle_key($scope)]);
 }
 
 // Helper: Cek sesi login

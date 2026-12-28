@@ -24,52 +24,93 @@ if ($path === '' || $path === '/') {
     exit();
 }
 
+// Keamanan: Blokir file sensitif, dump DB, konfigurasi, installer, dan skrip internal
+$lower_path = strtolower($path);
+$basename   = strtolower(basename($path));
+$blocked_files = [
+    'koneksi.php',
+    'header.php',
+    'footer.php',
+    'motion_head.php',
+    'install.php',
+    'setup_database.php',
+    'test_diagnostik.php',
+    'server.js',
+];
+$blocked_exts = ['sql', 'md', 'json', 'lock', 'log', 'env', 'bak', 'yml', 'yaml', 'ini'];
+$ext_check    = strtolower(pathinfo($lower_path, PATHINFO_EXTENSION));
+if (
+    strpos($basename, '.') === 0 ||
+    in_array($basename, $blocked_files, true) ||
+    in_array($ext_check, $blocked_exts, true)
+) {
+    http_response_code(403);
+    echo "403 Forbidden";
+    exit();
+}
+
 $root_dir = realpath(__DIR__ . '/..');
 $target = $root_dir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $path);
+$real_target = realpath($target);
 
-// Keamanan: Cegah directory traversal
-if (strpos(realpath(dirname($target)) ?: '', $root_dir) !== 0 && !file_exists($target)) {
+// Keamanan: Cegah directory traversal secara ketat
+if ($real_target !== false && strpos($real_target, $root_dir . DIRECTORY_SEPARATOR) !== 0) {
     http_response_code(403);
     echo "403 Forbidden";
     exit();
 }
 
 // 1. Jika file target ada secara eksak
-if (file_exists($target) && is_file($target)) {
-    $ext = strtolower(pathinfo($target, PATHINFO_EXTENSION));
+if ($real_target !== false && is_file($real_target)) {
+    $ext = strtolower(pathinfo($real_target, PATHINFO_EXTENSION));
     if ($ext === 'php') {
         $_SERVER['SCRIPT_NAME'] = '/' . $path;
         $_SERVER['PHP_SELF'] = '/' . $path;
-        $_SERVER['SCRIPT_FILENAME'] = $target;
-        require $target;
+        $_SERVER['SCRIPT_FILENAME'] = $real_target;
+        require $real_target;
         exit();
     }
-    
-    // Static file fallback jika lewat router
+
+    // Static file fallback hanya untuk aset publik aman
     $mimes = [
-        'css' => 'text/css',
-        'js' => 'application/javascript',
-        'png' => 'image/png',
-        'jpg' => 'image/jpeg',
-        'jpeg' => 'image/jpeg',
-        'gif' => 'image/gif',
-        'svg' => 'image/svg+xml',
-        'ico' => 'image/x-icon',
-        'sql' => 'text/plain',
-        'json' => 'application/json'
+        'css'   => 'text/css',
+        'js'    => 'application/javascript',
+        'png'   => 'image/png',
+        'jpg'   => 'image/jpeg',
+        'jpeg'  => 'image/jpeg',
+        'gif'   => 'image/gif',
+        'svg'   => 'image/svg+xml',
+        'ico'   => 'image/x-icon',
+        'webp'  => 'image/webp',
+        'woff'  => 'font/woff',
+        'woff2' => 'font/woff2',
+        'ttf'   => 'font/ttf',
+        'eot'   => 'application/vnd.ms-fontobject'
     ];
-    $content_type = $mimes[$ext] ?? 'application/octet-stream';
-    header("Content-Type: " . $content_type);
-    readfile($target);
+    if (!isset($mimes[$ext])) {
+        http_response_code(403);
+        echo "403 Forbidden";
+        exit();
+    }
+    header("Content-Type: " . $mimes[$ext]);
+    header("X-Content-Type-Options: nosniff");
+    readfile($real_target);
     exit();
 }
 
 // 2. Jika diakses tanpa ekstensi .php (contoh: /dashboard -> /dashboard.php)
-if (file_exists($target . '.php') && is_file($target . '.php')) {
+$php_target = realpath($target . '.php');
+if ($php_target !== false && strpos($php_target, $root_dir . DIRECTORY_SEPARATOR) === 0 && is_file($php_target)) {
+    $php_base = strtolower(basename($php_target));
+    if (in_array($php_base, $blocked_files, true)) {
+        http_response_code(403);
+        echo "403 Forbidden";
+        exit();
+    }
     $_SERVER['SCRIPT_NAME'] = '/' . $path . '.php';
     $_SERVER['PHP_SELF'] = '/' . $path . '.php';
-    $_SERVER['SCRIPT_FILENAME'] = $target . '.php';
-    require $target . '.php';
+    $_SERVER['SCRIPT_FILENAME'] = $php_target;
+    require $php_target;
     exit();
 }
 
