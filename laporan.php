@@ -295,7 +295,7 @@ if (isset($_GET['export']) && in_array($_GET['export'], ['excel', 'tabel', 'undu
     echo '<table style="margin-top:28px; border:none; width:100%;">';
     echo '<tr>';
     echo '<td style="border:none; width:50%; text-align:center;">
-            Mengetahui,<br><b>Kepala Poskestren Al-Bahjah Bogor</b><br><br><br><br>
+            Mengetahui,<br><b>Kepala Pondok Al-Bahjah Bogor</b><br><br><br><br>
             <b><u>Ust. H. Ahmad Fauzi, S.Pd.I.</u></b><br>NIP. 2018.AB.BGR.004
           </td>';
     echo '<td style="border:none; width:50%; text-align:center;">
@@ -1029,7 +1029,7 @@ function render_dokumen_laporan_resmi($ctx) {
         <section class="signature-block flex justify-between items-start gap-8 pt-2 text-[11.5px] text-[#111827]">
             <div class="text-center w-60">
                 <p>Mengetahui,</p>
-                <p>Kepala Poskestren Al-Bahjah Bogor</p>
+                <p>Kepala Pondok Al-Bahjah Bogor</p>
                 <div class="h-20"></div>
                 <p class="font-bold underline underline-offset-4">Ust. H. Ahmad Fauzi, S.Pd.I.</p>
             </div>
