@@ -601,40 +601,28 @@ function render_dokumen_laporan_resmi($ctx) {
             </div>
         </div>
 
-        <!-- JUDUL & IDENTITAS SURAT RESMI -->
+        <!-- JUDUL & IDENTITAS SURAT -->
         <section class="mb-5">
-            <div class="text-center mb-4">
+            <div class="text-center mb-5">
                 <h2 class="text-[13px] sm:text-[14px] font-bold uppercase underline underline-offset-4 tracking-wide text-[#111827]">
                     <?= htmlspecialchars($judul_laporan_map[$jenis_laporan] ?? $judul_laporan_map['kunjungan']); ?>
                 </h2>
             </div>
 
-            <table class="w-full text-[11px] sm:text-[11.5px] leading-relaxed border-collapse">
+            <table class="text-[11.5px] sm:text-[12px] leading-relaxed border-collapse">
                 <tbody>
                     <tr>
-                        <td class="w-32 py-0.5 font-semibold align-top">Nomor Surat</td>
+                        <td class="w-24 py-0.5 align-top">Nomor</td>
                         <td class="w-4 py-0.5 align-top">:</td>
-                        <td class="py-0.5 font-mono text-[10.5px]"><?= htmlspecialchars($no_surat_resmi); ?></td>
+                        <td class="py-0.5"><?= htmlspecialchars($no_surat_resmi); ?></td>
                     </tr>
                     <tr>
-                        <td class="py-0.5 font-semibold align-top">Sifat</td>
+                        <td class="py-0.5 align-top">Perihal</td>
                         <td class="py-0.5 align-top">:</td>
-                        <td class="py-0.5">Resmi / Arsip Administrasi Medis</td>
+                        <td class="py-0.5"><?= htmlspecialchars($perihal_laporan_map[$jenis_laporan] ?? $perihal_laporan_map['kunjungan']); ?></td>
                     </tr>
                     <tr>
-                        <td class="py-0.5 font-semibold align-top">Lampiran</td>
-                        <td class="py-0.5 align-top">:</td>
-                        <td class="py-0.5">1 (Satu) Berkas Rekapitulasi Data</td>
-                    </tr>
-                    <tr>
-                        <td class="py-0.5 font-semibold align-top">Perihal</td>
-                        <td class="py-0.5 align-top">:</td>
-                        <td class="py-0.5 font-semibold">
-                            <?= htmlspecialchars($perihal_laporan_map[$jenis_laporan] ?? $perihal_laporan_map['kunjungan']); ?>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="py-0.5 font-semibold align-top">Periode Data</td>
+                        <td class="py-0.5 align-top">Periode</td>
                         <td class="py-0.5 align-top">:</td>
                         <td class="py-0.5"><?= htmlspecialchars(tgl_indo($tgl_mulai, false)); ?> s.d. <?= htmlspecialchars(tgl_indo($tgl_selesai, false)); ?></td>
                     </tr>
@@ -642,28 +630,29 @@ function render_dokumen_laporan_resmi($ctx) {
             </table>
         </section>
 
-        <!-- PARAGRAF PEMBUKA FORMAL -->
-        <section class="mb-5 text-[11.5px] leading-relaxed text-justify text-[#1F2937]">
-            <p class="italic mb-2">Assalamu&rsquo;alaikum Warahmatullahi Wabarakatuh.</p>
+        <!-- PEMBUKA -->
+        <section class="mb-5 text-[11.5px] sm:text-[12px] leading-relaxed text-[#111827]">
+            <p class="font-bold mb-3">Assalamu&rsquo;alaikum warahmatullahi wabarakatuh.</p>
+            <p class="mb-1.5">Dengan hormat,</p>
             <?php if ($jenis_laporan === 'kunjungan'): ?>
                 <p>
-                    Dengan memanjatkan puji syukur ke hadirat Allah Subhanahu wa Ta&rsquo;ala, bersama ini kami sampaikan laporan rekapitulasi penyelenggaraan pelayanan kesehatan santri, penetapan skala prioritas kegawatdaruratan menggunakan metode <em>Simple Additive Weighting</em> (SAW), serta tindak lanjut penanganan medis pada Pos Kesehatan Pesantren (Poskestren) Al-Bahjah Cabang Bogor untuk periode <strong><?= htmlspecialchars(tgl_indo($tgl_mulai, false)); ?></strong> sampai dengan <strong><?= htmlspecialchars(tgl_indo($tgl_selesai, false)); ?></strong>.
+                    Berikut kami sampaikan laporan pelayanan kesehatan santri Poskestren Al-Bahjah Cabang Bogor periode <?= htmlspecialchars(tgl_indo($tgl_mulai, false)); ?> sampai dengan <?= htmlspecialchars(tgl_indo($tgl_selesai, false)); ?>.
                 </p>
             <?php elseif ($jenis_laporan === 'rujukan'): ?>
                 <p>
-                    Dengan memanjatkan puji syukur ke hadirat Allah Subhanahu wa Ta&rsquo;ala, bersama ini kami sampaikan laporan rekapitulasi pengiriman rujukan pasien santri ke rumah sakit dan fasilitas kesehatan tingkat lanjutan beserta alasan indikasi medis serta pendampingannya pada Pos Kesehatan Pesantren (Poskestren) Al-Bahjah Cabang Bogor untuk periode <strong><?= htmlspecialchars(tgl_indo($tgl_mulai, false)); ?></strong> sampai dengan <strong><?= htmlspecialchars(tgl_indo($tgl_selesai, false)); ?></strong>.
+                    Berikut kami sampaikan laporan rujukan pasien santri ke rumah sakit/fasilitas kesehatan lanjutan periode <?= htmlspecialchars(tgl_indo($tgl_mulai, false)); ?> sampai dengan <?= htmlspecialchars(tgl_indo($tgl_selesai, false)); ?>.
                 </p>
             <?php else: ?>
                 <p>
-                    Dengan memanjatkan puji syukur ke hadirat Allah Subhanahu wa Ta&rsquo;ala, bersama ini kami sampaikan laporan rekapitulasi mutasi penerimaan, pengeluaran resep dokter, serta pengendalian persediaan perbekalan farmasi pada Unit Farmasi Pos Kesehatan Pesantren (Poskestren) Al-Bahjah Cabang Bogor untuk periode <strong><?= htmlspecialchars(tgl_indo($tgl_mulai, false)); ?></strong> sampai dengan <strong><?= htmlspecialchars(tgl_indo($tgl_selesai, false)); ?></strong>.
+                    Berikut kami sampaikan laporan mutasi stok dan penggunaan obat Poskestren Al-Bahjah Cabang Bogor periode <?= htmlspecialchars(tgl_indo($tgl_mulai, false)); ?> sampai dengan <?= htmlspecialchars(tgl_indo($tgl_selesai, false)); ?>.
                 </p>
             <?php endif; ?>
         </section>
 
-        <!-- BAGIAN I: IKHTISAR KUANTITATIF -->
+        <!-- BAGIAN I: RINGKASAN -->
         <section class="mb-5">
-            <h3 class="text-[11.5px] font-bold uppercase tracking-wide text-[#0B3D2E] mb-2">
-                I. Ikhtisar Rekapitulasi Periode Berjalan
+            <h3 class="text-[11.5px] font-bold text-[#111827] mb-2">
+                I. Ringkasan Data
             </h3>
 
             <?php if ($jenis_laporan === 'kunjungan'): ?>
@@ -1028,37 +1017,29 @@ function render_dokumen_laporan_resmi($ctx) {
         </section>
         <?php endif; ?>
 
-        <!-- PARAGRAF PENUTUP FORMAL -->
-        <section class="mb-7 text-[11.5px] leading-relaxed text-justify text-[#1F2937]">
-            <p class="mb-2">
-                Demikian laporan rekapitulasi ini disusun dengan sebenar-benarnya berdasarkan data pencatatan rekam medis elektronik Poskestren Al-Bahjah Cabang Bogor untuk dipergunakan sebagai bahan evaluasi mutu pelayanan kesehatan serta pertanggungjawaban administrasi. Atas perhatian dan arahan Bapak Pimpinan, kami haturkan terima kasih.
+        <!-- PENUTUP -->
+        <section class="mb-8 text-[11.5px] sm:text-[12px] leading-relaxed text-[#111827]">
+            <p class="mb-3">
+                Demikian laporan ini dibuat untuk dipergunakan sebagaimana mestinya. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.
             </p>
-            <p class="italic">Wassalamu&rsquo;alaikum Warahmatullahi Wabarakatuh.</p>
+            <p>Wassalamu&rsquo;alaikum warahmatullahi wabarakatuh.</p>
         </section>
 
-        <!-- LEMBAR PENGESAHAN & TANDA TANGAN RESMI -->
-        <section class="signature-block grid grid-cols-1 sm:grid-cols-2 gap-8 pt-2 text-[11px] text-[#111827]">
-            <div class="text-center">
+        <!-- TANDA TANGAN -->
+        <section class="signature-block flex justify-between items-start gap-8 pt-2 text-[11.5px] text-[#111827]">
+            <div class="text-center w-60">
                 <p>Mengetahui,</p>
-                <p class="font-bold">Kepala Poskestren Al-Bahjah Bogor</p>
+                <p>Kepala Poskestren Al-Bahjah Bogor</p>
                 <div class="h-20"></div>
                 <p class="font-bold underline underline-offset-4">Ust. H. Ahmad Fauzi, S.Pd.I.</p>
-                <p class="text-[10px] text-[#374151] mt-0.5">NIP. 2018.AB.BGR.004</p>
             </div>
-            <div class="text-center">
+            <div class="text-center w-60">
                 <p>Bogor, <?= htmlspecialchars(tgl_indo(date('Y-m-d'), false)); ?></p>
-                <p class="font-bold">Penanggung Jawab Medis</p>
+                <p>Penanggung Jawab Medis</p>
                 <div class="h-20"></div>
                 <p class="font-bold underline underline-offset-4"><?= htmlspecialchars($nama_penanggung_jawab); ?></p>
-                <p class="text-[10px] text-[#374151] mt-0.5">SIP / STR Poskestren Al-Bahjah Bogor</p>
             </div>
         </section>
-
-        <!-- CATATAN KAKI ARSIP -->
-        <div class="doc-footer mt-8 pt-2.5 border-t border-[#CBD5E1] flex flex-wrap items-center justify-between gap-2 text-[9px] text-[#475569]">
-            <span>Arsip Resmi Poskestren Al-Bahjah Cabang Bogor &bull; Dokumen <?= htmlspecialchars($no_surat_resmi); ?></span>
-            <span>Waktu Cetak: <?= date('d/m/Y H:i'); ?> WIB</span>
-        </div>
     </article>
     <?php
 }
@@ -1104,15 +1085,15 @@ $formal_css = '
         border-collapse: collapse;
     }
     .formal-sheet table.formal-table th {
-        background-color: #f1f5f3;
-        color: #0B3D2E;
+        background-color: #f3f4f6;
+        color: #111827;
         font-weight: 700;
-        border: 1px solid #475569;
+        border: 1px solid #1f2937;
         padding: 6px 8px;
         line-height: 1.3;
     }
     .formal-sheet table.formal-table td {
-        border: 1px solid #64748b;
+        border: 1px solid #374151;
         padding: 6px 8px;
         vertical-align: top;
         line-height: 1.35;
