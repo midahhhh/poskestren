@@ -296,7 +296,7 @@ if (isset($_GET['export']) && in_array($_GET['export'], ['excel', 'tabel', 'undu
     echo '<tr>';
     echo '<td style="border:none; width:50%; text-align:center;">
             Mengetahui,<br><b>Kepala Pondok Al-Bahjah Bogor</b><br><br><br><br>
-            <b><u>Ust. H. Ahmad Fauzi, S.Pd.I.</u></b><br>NIP. 2018.AB.BGR.004
+            <b><u>Ustad Supriyadi</u></b>
           </td>';
     echo '<td style="border:none; width:50%; text-align:center;">
             Bogor, ' . tgl_indo(date('Y-m-d'), false) . '<br><b>Penanggung Jawab Medis</b><br><br><br><br>
@@ -1031,7 +1031,7 @@ function render_dokumen_laporan_resmi($ctx) {
                 <p>Mengetahui,</p>
                 <p>Kepala Pondok Al-Bahjah Bogor</p>
                 <div class="h-20"></div>
-                <p class="font-bold underline underline-offset-4">Ust. H. Ahmad Fauzi, S.Pd.I.</p>
+                <p class="font-bold underline underline-offset-4">Ustad Supriyadi</p>
             </div>
             <div class="text-center w-60">
                 <p>Bogor, <?= htmlspecialchars(tgl_indo(date('Y-m-d'), false)); ?></p>
