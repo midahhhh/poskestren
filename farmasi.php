@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 // farmasi.php - Pelayanan Resep Farmasi & Manajemen Stok Obat (Khusus Admin)
 $page_title = "Manajemen Stok & Farmasi";
 $page_desc  = "Kelola persediaan obat, tambah obat baru, restock pasokan, dan audit mutasi.";
@@ -458,7 +458,7 @@ $hampir_exp    = $conn->query("SELECT COUNT(*) c FROM obat WHERE exp_date<=DATE_
 
     <!-- ── MODAL TAMBAH OBAT ─────────────────────────────────── -->
     <div id="modalTambah" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);align-items:center;justify-content:center;padding:16px;">
-        <div class="card" style="max-width:520px;width:100%;padding:24px;max-height:90vh;overflow-y:auto;">
+        <div class="card pk-modal-anim" style="max-width:520px;width:100%;padding:clamp(14px,4vw,24px);max-height:90vh;overflow-y:auto;">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #d8e6de;">
                 <div style="font-weight:700;font-size:14px;color:#0B3D2E;">Tambah Obat Baru</div>
                 <button onclick="document.getElementById('modalTambah').style.display='none'" style="background:none;border:none;cursor:pointer;font-size:20px;color:#9ca3af;">&times;</button>
@@ -520,7 +520,7 @@ $hampir_exp    = $conn->query("SELECT COUNT(*) c FROM obat WHERE exp_date<=DATE_
 
     <!-- ── MODAL RESTOCK ─────────────────────────────────────── -->
     <div id="modalRestock" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);align-items:center;justify-content:center;padding:16px;">
-        <div class="card" style="max-width:400px;width:100%;padding:24px;max-height:90vh;overflow-y:auto;">
+        <div class="card pk-modal-anim" style="max-width:400px;width:100%;padding:clamp(14px,4vw,24px);max-height:90vh;overflow-y:auto;">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #d8e6de;">
                 <div style="font-weight:700;font-size:14px;color:#0B3D2E;">Restock Pasokan Obat</div>
                 <button onclick="document.getElementById('modalRestock').style.display='none'" style="background:none;border:none;cursor:pointer;font-size:20px;color:#9ca3af;">&times;</button>
@@ -553,7 +553,7 @@ $hampir_exp    = $conn->query("SELECT COUNT(*) c FROM obat WHERE exp_date<=DATE_
 
     <!-- ── MODAL EDIT OBAT ───────────────────────────────────── -->
     <div id="modalEdit" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);align-items:center;justify-content:center;padding:16px;">
-        <div class="card" style="max-width:520px;width:100%;padding:24px;max-height:90vh;overflow-y:auto;">
+        <div class="card pk-modal-anim" style="max-width:520px;width:100%;padding:clamp(14px,4vw,24px);max-height:90vh;overflow-y:auto;">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #d8e6de;">
                 <div style="font-weight:700;font-size:14px;color:#0B3D2E;">Edit Data Obat</div>
                 <button type="button" onclick="document.getElementById('modalEdit').style.display='none'" style="background:none;border:none;cursor:pointer;font-size:20px;color:#9ca3af;">&times;</button>

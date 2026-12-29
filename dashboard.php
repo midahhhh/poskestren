@@ -408,7 +408,7 @@ $res_obat = $conn->query(
             <div class="relative h-40">
                 <canvas id="triaseChart"></canvas>
             </div>
-            <div class="grid grid-cols-3 text-center text-xs mt-4 pt-3 border-t border-gray-100">
+            <div class="grid grid-cols-3 text-center text-[11px] sm:text-xs mt-4 pt-3 border-t border-gray-100">
                 <div><div class="font-bold text-red-600"><?= $p1_count; ?></div><div class="text-gray-400">P1</div></div>
                 <div><div class="font-bold text-amber-600"><?= $p2_count; ?></div><div class="text-gray-400">P2</div></div>
                 <div><div class="font-bold text-green-600"><?= $p3_count; ?></div><div class="text-gray-400">P3</div></div>

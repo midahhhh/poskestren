@@ -1289,7 +1289,7 @@ $cnt_selesai = $q_selesai ? $q_selesai->num_rows : 0;
                                 <p class="text-xs text-[#64756D]">Input parameter TTV obyektif santri saat dilakukan evaluasi klinis.</p>
                             </div>
 
-                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
                                 <div>
                                     <label class="block font-semibold text-[#0B3D2E] mb-1">Tekanan Darah (mmHg) *</label>
                                     <input type="text" name="tekanan_darah" required placeholder="Contoh: 110/70" 
@@ -1388,7 +1388,7 @@ $cnt_selesai = $q_selesai ? $q_selesai->num_rows : 0;
                             ?>
                             <div>
                                 <label class="block text-xs font-semibold text-[#0B3D2E] mb-1.5">Keputusan Rawat / Disposisi Dokter *</label>
-                                <div class="grid grid-cols-2 gap-2">
+                                <div class="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2">
                                     <?php foreach ($opsi_disposisi as $val_opt => $meta_opt): ?>
                                     <label class="cursor-pointer block">
                                         <input type="radio" name="rekomendasi_rawat" value="<?= htmlspecialchars($val_opt); ?>"

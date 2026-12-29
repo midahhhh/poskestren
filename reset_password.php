@@ -1,13 +1,15 @@
 <?php
-// reset_password.php — Form ganti password via token (1 menit)
-session_start();
+// reset_password.php — Form ganti password via token (berlaku 5 menit)
 require_once 'koneksi.php';
 
 if (isset($_SESSION['user_id'])) {
-    header("Location: dashboard.php"); exit;
+    header("Location: " . get_redirect_url($_SESSION['role'] ?? 'admin', $_SESSION['nama_lengkap'] ?? ''));
+    exit;
 }
 
-$token = trim($_GET['token'] ?? '');
+require_db();
+
+$token   = trim($_GET['token'] ?? '');
 $error   = '';
 $success = '';
 $user    = null;
@@ -15,9 +17,10 @@ $user    = null;
 if (empty($token)) {
     $error = "Token tidak valid.";
 } else {
-    // Cari token yang masih valid
+    // Cari token yang masih valid dan hitung sisa detik langsung dari jam MySQL
     $stmt = $conn->prepare(
-        "SELECT pr.*, u.username, u.nama_lengkap, u.role
+        "SELECT pr.*, GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), pr.expires_at)) AS sisa_detik,
+                u.username, u.nama_lengkap, u.role
          FROM password_resets pr
          JOIN users u ON u.id = pr.user_id
          WHERE pr.token = ? AND pr.used = 0 AND pr.expires_at > NOW()
@@ -28,7 +31,7 @@ if (empty($token)) {
     $user = $stmt->get_result()->fetch_assoc();
 
     if (!$user) {
-        // Cek apakah token ada tapi sudah expired
+        // Cek apakah token ada tapi sudah expired atau dipakai
         $stmt2 = $conn->prepare("SELECT expires_at, used FROM password_resets WHERE token = ? LIMIT 1");
         $stmt2->bind_param("s", $token);
         $stmt2->execute();
@@ -47,16 +50,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $user) {
     $new_pass     = $_POST['new_password'] ?? '';
     $confirm_pass = $_POST['confirm_password'] ?? '';
 
-    if (strlen($new_pass) < 6) {
+    if (!verify_csrf_token($_POST['csrf_token'] ?? '')) {
+        $error = "Sesi formulir tidak valid atau telah kedaluwarsa. Silakan muat ulang halaman dan coba lagi.";
+    } elseif (strlen($new_pass) < 6) {
         $error = "Kata sandi minimal 6 karakter.";
     } elseif ($new_pass !== $confirm_pass) {
         $error = "Konfirmasi kata sandi tidak cocok.";
     } else {
         $hashed = password_hash($new_pass, PASSWORD_BCRYPT);
+        $uid    = (int)$user['user_id'];
 
-        // Update password
-        $stmt3 = $conn->prepare("UPDATE users SET password_hash = ? WHERE id = ?");
-        $stmt3->bind_param("si", $hashed, $user['user_id']);
+        // Update password_hash dan bersihkan kolom legacy password
+        $stmt3 = $conn->prepare("UPDATE users SET password_hash = ?, password = '' WHERE id = ?");
+        $stmt3->bind_param("si", $hashed, $uid);
         $stmt3->execute();
 
         // Tandai token sudah dipakai
@@ -64,16 +70,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $user) {
         $stmt4->bind_param("s", $token);
         $stmt4->execute();
 
+        // Bersihkan throttle login gagal bila user sebelumnya terkunci
+        login_clear_failures('petugas');
+        login_clear_failures('wali');
+
         $redirect = ($user['role'] === 'santri_wali') ? 'login.php' : 'login_petugas.php';
         set_flash('success', "Kata sandi berhasil diubah. Silakan login dengan kata sandi baru.");
         header("Location: $redirect"); exit;
     }
 }
 
-// Hitung sisa waktu
+// Hitung sisa waktu langsung dari database
 $sisa_detik = 0;
 if ($user) {
-    $sisa_detik = max(0, strtotime($user['expires_at']) - time());
+    $sisa_detik = max(0, (int)($user['sisa_detik'] ?? 0));
 }
 ?>
 <!DOCTYPE html>
@@ -132,10 +142,10 @@ if ($user) {
             <!-- Info user + countdown -->
             <div class="mb-5 p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-3">
                 <div class="w-9 h-9 bg-[#16845B] text-white rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0">
-                    <?= strtoupper(substr($user['nama_lengkap'], 0, 1)); ?>
+                    <?= strtoupper(substr($user['nama_lengkap'] ?: $user['username'], 0, 1)); ?>
                 </div>
                 <div class="flex-1 min-w-0">
-                    <div class="font-semibold text-sm text-[#0B3D2E] truncate"><?= htmlspecialchars($user['nama_lengkap']); ?></div>
+                    <div class="font-semibold text-sm text-[#0B3D2E] truncate"><?= htmlspecialchars($user['nama_lengkap'] ?: $user['username']); ?></div>
                     <div class="text-xs text-gray-500">@<?= htmlspecialchars($user['username']); ?></div>
                 </div>
                 <div class="text-right flex-shrink-0">
@@ -149,6 +159,7 @@ if ($user) {
             <?php endif; ?>
 
             <form method="POST" action="reset_password.php?token=<?= urlencode($token); ?>" id="reset-form">
+                <?= csrf_field(); ?>
 
                 <div class="mb-4">
                     <label class="block text-sm font-semibold text-gray-700 mb-1.5">Kata Sandi Baru</label>

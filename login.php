@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'login
         if ($user) {
             if ($user['role'] !== 'santri_wali') {
                 $error = "Akun ini terdaftar sebagai petugas medis. Silakan masuk melalui <a href='login_petugas.php' class='underline font-semibold'>Login Petugas</a>.";
-            } elseif (password_verify($password, $user['password_hash'])) {
+            } elseif (verify_and_upgrade_user_password($conn, $user, $password)) {
                 login_clear_failures('wali');
                 session_regenerate_id(true);
                 $_SESSION['user_id']      = $user['id'];

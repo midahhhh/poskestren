@@ -1,6 +1,8 @@
 <?php
 // koneksi.php - Koneksi ke Database MySQL Poskestren Al-Bahjah Bogor & Sistem Helper Terpadu
 
+date_default_timezone_set('Asia/Jakarta');
+
 // Muat file .env lokal jika tersedia (tidak menimpa Environment Variables server/hosting)
 $env_file = __DIR__ . '/.env';
 if (is_readable($env_file)) {
@@ -107,6 +109,7 @@ if (empty($host) || empty($user)) {
         } else {
             $db_connected = true;
             @$conn->set_charset("utf8mb4");
+            @$conn->query("SET time_zone = '+07:00'");
         }
     } catch (Throwable $e) {
         $db_connected = false;
@@ -186,6 +189,111 @@ function login_record_failure($scope = 'default', $window_seconds = 300) {
 
 function login_clear_failures($scope = 'default') {
     unset($_SESSION[login_throttle_key($scope)]);
+}
+
+/**
+ * Cari akun petugas berdasarkan username, alias jabatan (farmasi/dokter/nakes/perawat/admin), atau nomor HP.
+ */
+function find_petugas_user_by_identifier($conn, $identifier) {
+    $identifier = trim((string)$identifier);
+    if ($identifier === '' || !$conn) {
+        return null;
+    }
+
+    $alias_map = [
+        'farmasi'  => ['farmasi', 'farmasi1'],
+        'farmasi1' => ['farmasi1', 'farmasi'],
+        'apoteker' => ['farmasi', 'farmasi1'],
+        'dokter'   => ['nakes1', 'dokter'],
+        'nakes'    => ['nakes2', 'nakes1', 'nakes'],
+        'nakes1'   => ['nakes1', 'dokter'],
+        'perawat'  => ['nakes2', 'perawat'],
+        'nakes2'   => ['nakes2', 'perawat'],
+        'admin'    => ['admin'],
+    ];
+
+    $u_lower = strtolower($identifier);
+    if (isset($alias_map[$u_lower])) {
+        $candidates = $alias_map[$u_lower];
+        $in_placeholders = implode(',', array_fill(0, count($candidates), '?'));
+        $types = str_repeat('s', count($candidates));
+        $stmt = $conn->prepare(
+            "SELECT * FROM users
+             WHERE (username IN ($in_placeholders) OR no_hp = ?) AND is_active = 1
+             ORDER BY CASE WHEN role != 'santri_wali' THEN 0 ELSE 1 END, FIELD(username, " . $in_placeholders . "), id ASC
+             LIMIT 1"
+        );
+        if (!$stmt) {
+            return null;
+        }
+        $params = array_merge($candidates, [$identifier], $candidates);
+        $stmt->bind_param($types . 's' . $types, ...$params);
+    } else {
+        $stmt = $conn->prepare(
+            "SELECT * FROM users
+             WHERE (username = ? OR no_hp = ?) AND is_active = 1
+             ORDER BY CASE WHEN role != 'santri_wali' THEN 0 ELSE 1 END, id ASC
+             LIMIT 1"
+        );
+        if (!$stmt) {
+            return null;
+        }
+        $stmt->bind_param("ss", $identifier, $identifier);
+    }
+
+    $stmt->execute();
+    return $stmt->get_result()->fetch_assoc() ?: null;
+}
+
+/**
+ * Verifikasi kata sandi pengguna terhadap password_hash (serta auto-upgrade jika tersimpan plaintext atau di kolom legacy `password`).
+ */
+function verify_and_upgrade_user_password($conn, $user, $plain_password) {
+    if (!is_array($user) || $plain_password === '') {
+        return false;
+    }
+
+    $stored_hash = (string)($user['password_hash'] ?? '');
+    $legacy_pass = (string)($user['password'] ?? '');
+    $verified    = false;
+    $needs_save  = false;
+
+    if ($stored_hash !== '') {
+        $info = password_get_info($stored_hash);
+        if (!empty($info['algo'])) {
+            if (password_verify($plain_password, $stored_hash)) {
+                $verified = true;
+                $needs_save = password_needs_rehash($stored_hash, PASSWORD_BCRYPT);
+            }
+        } elseif (hash_equals($stored_hash, $plain_password)) {
+            $verified = true;
+            $needs_save = true;
+        }
+    }
+
+    if (!$verified && $legacy_pass !== '') {
+        $legacy_info = password_get_info($legacy_pass);
+        if (!empty($legacy_info['algo'])) {
+            $verified = password_verify($plain_password, $legacy_pass);
+        } else {
+            $verified = hash_equals($legacy_pass, $plain_password);
+        }
+        if ($verified) {
+            $needs_save = true;
+        }
+    }
+
+    if ($verified && $needs_save && $conn && !empty($user['id'])) {
+        $new_hash = password_hash($plain_password, PASSWORD_BCRYPT);
+        $uid = (int)$user['id'];
+        $u_st = $conn->prepare("UPDATE users SET password_hash = ?, password = '' WHERE id = ?");
+        if ($u_st) {
+            $u_st->bind_param("si", $new_hash, $uid);
+            @$u_st->execute();
+        }
+    }
+
+    return $verified;
 }
 
 // Helper: Cek sesi login

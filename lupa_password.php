@@ -1,41 +1,49 @@
 <?php
-// lupa_password.php — Kirim token reset password (berlaku 1 menit)
-session_start();
+// lupa_password.php — Kirim token reset password (berlaku 5 menit)
 require_once 'koneksi.php';
 
-// Jika sudah login, tidak perlu di sini
+// Jika sudah login, arahkan ke dashboard sesuai role
 if (isset($_SESSION['user_id'])) {
-    header("Location: dashboard.php"); exit;
+    header("Location: " . get_redirect_url($_SESSION['role'] ?? 'admin', $_SESSION['nama_lengkap'] ?? ''));
+    exit;
 }
 
-// Buat tabel reset jika belum ada
-$conn->query("CREATE TABLE IF NOT EXISTS password_resets (
-    id         INT AUTO_INCREMENT PRIMARY KEY,
-    user_id    INT NOT NULL,
-    token      VARCHAR(64) NOT NULL UNIQUE,
-    expires_at DATETIME NOT NULL,
-    used       TINYINT(1) DEFAULT 0,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    INDEX idx_token (token),
-    INDEX idx_user (user_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+if ($db_connected && $conn) {
+    // Buat tabel reset jika belum ada
+    $conn->query("CREATE TABLE IF NOT EXISTS password_resets (
+        id         INT AUTO_INCREMENT PRIMARY KEY,
+        user_id    INT NOT NULL,
+        token      VARCHAR(64) NOT NULL UNIQUE,
+        expires_at DATETIME NOT NULL,
+        used       TINYINT(1) DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_token (token),
+        INDEX idx_user (user_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
 
-$target = $_GET['for'] ?? 'petugas'; // 'petugas' atau 'wali'
+$target  = (($_GET['for'] ?? 'petugas') === 'wali') ? 'wali' : 'petugas';
 $error   = '';
 $success = '';
 $step    = 'request'; // 'request' | 'sent'
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_db();
     $identifier = trim($_POST['identifier'] ?? '');
 
-    if (empty($identifier)) {
+    if (!verify_csrf_token($_POST['csrf_token'] ?? '')) {
+        $error = "Sesi formulir tidak valid atau telah kedaluwarsa. Silakan muat ulang halaman dan coba lagi.";
+    } elseif (empty($identifier)) {
         $error = "Masukkan username atau nomor HP.";
     } else {
-        // Cari user
-        $stmt = $conn->prepare("SELECT id, nama_lengkap, role, username, no_hp FROM users WHERE (username = ? OR no_hp = ?) AND is_active = 1 LIMIT 1");
-        $stmt->bind_param("ss", $identifier, $identifier);
-        $stmt->execute();
-        $user = $stmt->get_result()->fetch_assoc();
+        if ($target === 'petugas') {
+            $user = find_petugas_user_by_identifier($conn, $identifier);
+        } else {
+            $stmt = $conn->prepare("SELECT id, nama_lengkap, role, username, no_hp FROM users WHERE (username = ? OR no_hp = ?) AND is_active = 1 LIMIT 1");
+            $stmt->bind_param("ss", $identifier, $identifier);
+            $stmt->execute();
+            $user = $stmt->get_result()->fetch_assoc();
+        }
 
         // Jika tidak ditemukan dan target adalah wali santri, cek apakah identifier adalah NIS Santri
         if (!$user && $target === 'wali') {
@@ -63,29 +71,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (!$user && empty($error)) {
-            $error = "Akun dengan username/nomor '$identifier' tidak ditemukan.";
+            $error = "Akun dengan username/nomor '" . htmlspecialchars($identifier, ENT_QUOTES, 'UTF-8') . "' tidak ditemukan.";
         } elseif ($user && $target === 'petugas' && $user['role'] === 'santri_wali') {
             $error = "Akun ini adalah Wali Santri. Gunakan <a href='lupa_password.php?for=wali' class='underline font-semibold'>form reset wali santri</a>.";
         } elseif ($user && $target === 'wali' && $user['role'] !== 'santri_wali') {
             $error = "Akun ini adalah Petugas Medis. Gunakan <a href='lupa_password.php?for=petugas' class='underline font-semibold'>form reset petugas</a>.";
         } elseif ($user) {
-            // Hapus token lama yang belum dipakai
-            $conn->query("DELETE FROM password_resets WHERE user_id = {$user['id']}");
+            $uid = (int)$user['id'];
+            // Hapus token lama milik user ini
+            $stmt_del = $conn->prepare("DELETE FROM password_resets WHERE user_id = ?");
+            if ($stmt_del) {
+                $stmt_del->bind_param("i", $uid);
+                $stmt_del->execute();
+            }
 
-            // Buat token baru, expired 5 menit (300 detik)
-            $token      = bin2hex(random_bytes(32));
-            $expires_at = date('Y-m-d H:i:s', time() + 300); // 5 menit
-
-            $stmt2 = $conn->prepare("INSERT INTO password_resets (user_id, token, expires_at) VALUES (?, ?, ?)");
-            $stmt2->bind_param("iss", $user['id'], $token, $expires_at);
-            $stmt2->execute();
-
-            // Simpan di session untuk link langsung (karena tidak ada email)
-            $_SESSION['reset_token_preview'] = $token;
-            $_SESSION['reset_nama']          = $user['nama_lengkap'];
-
-            $step    = 'sent';
-            $success = $token;
+            // Buat token baru dengan masa berlaku 5 menit dihitung langsung oleh jam MySQL agar sinkron
+            $token = bin2hex(random_bytes(32));
+            $stmt2 = $conn->prepare("INSERT INTO password_resets (user_id, token, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 5 MINUTE))");
+            if ($stmt2) {
+                $stmt2->bind_param("is", $uid, $token);
+                if ($stmt2->execute()) {
+                    $_SESSION['reset_token_preview'] = $token;
+                    $_SESSION['reset_nama']          = $user['nama_lengkap'] ?: $user['username'];
+                    $step    = 'sent';
+                    $success = $token;
+                } else {
+                    $error = "Gagal membuat token reset password. Silakan coba lagi.";
+                }
+            } else {
+                $error = "Gagal menyiapkan permintaan reset password.";
+            }
         }
     }
 }
@@ -138,12 +153,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
 
             <form method="POST" action="lupa_password.php?for=<?= htmlspecialchars($target); ?>">
+                <?= csrf_field(); ?>
                 <div class="mb-5">
                     <label class="block text-sm font-semibold text-gray-700 mb-1.5">
-                        <?= $target === 'wali' ? 'Nomor WhatsApp / NIS Santri' : 'Username Akun'; ?>
+                        <?= $target === 'wali' ? 'Nomor WhatsApp / NIS Santri' : 'Username Akun / Jabatan'; ?>
                     </label>
                     <input type="text" name="identifier" class="input-field"
-                           placeholder="<?= $target === 'wali' ? 'Contoh: 08123... atau 2024-AB-0192' : 'admin / nakes1'; ?>"
+                           placeholder="<?= $target === 'wali' ? 'Contoh: 08123... atau 2024-AB-0192' : 'Contoh: admin / dokter / nakes1 / farmasi1'; ?>"
                            required autofocus>
                 </div>
                 <button type="submit" class="btn-primary">Buat Link Reset Password</button>
@@ -152,8 +168,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php else: // step = sent ?>
 
             <?php
-            $reset_url = (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST']
-                       . dirname($_SERVER['PHP_SELF']) . '/reset_password.php?token=' . urlencode($success);
+            $scheme    = is_https_request() ? 'https' : 'http';
+            $base_dir  = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? $_SERVER['PHP_SELF'] ?? '')), '/');
+            $reset_url = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost')
+                       . $base_dir . '/reset_password.php?token=' . urlencode($success);
             ?>
 
             <div class="mb-4 text-center">

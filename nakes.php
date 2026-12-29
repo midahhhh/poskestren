@@ -238,7 +238,7 @@ $posisi_config = [
 <!-- ── MODAL EDIT SHIFT (hanya admin) ───────────────────────── -->
 <?php if ($user_role === 'admin'): ?>
 <div id="modal-shift" class="fixed inset-0 z-50 bg-black/50 items-center justify-center p-4" style="display:none;">
-    <div class="card w-full max-w-md p-6 max-h-[92vh] overflow-y-auto">
+    <div class="card w-full max-w-md p-6 max-h-[92vh] overflow-y-auto pk-modal-anim">
 
         <!-- Header modal -->
         <div class="flex items-center justify-between mb-4 pb-3 border-b border-[#DCE7E0]">

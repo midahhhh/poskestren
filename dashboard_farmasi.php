@@ -244,16 +244,6 @@ $cnt_hampir_exp = ($q_hampir_exp && $q_hampir_exp instanceof mysqli_result) ? (i
 $q_total_obat = $conn->query("SELECT COUNT(*) c FROM obat");
 $cnt_total_obat = ($q_total_obat && $q_total_obat instanceof mysqli_result) ? (int)($q_total_obat->fetch_assoc()['c'] ?? 0) : 0;
 
-// Kontak Admin untuk Koordinasi WhatsApp
-$admin_wa  = '6282125359515';
-$pesan_wa = "Assalamu'alaikum Admin Poskestren Al-Bahjah,\n\n"
-          . "Laporan Logistik Farmasi (Apoteker {$user_name}):\n"
-          . "• Resep Menunggu: {$cnt_menunggu}\n"
-          . "• Stok Kritis: {$cnt_kritis} item\n"
-          . "• Mendekati Expired: {$cnt_hampir_exp} item\n\n"
-          . "Mohon koordinasi pengadaan obat berkala. Terima kasih.";
-$wa_url = "https://api.whatsapp.com/send?phone={$admin_wa}&text=" . rawurlencode($pesan_wa);
-
 // Antrean Resep Aktif
 $res_resep = $conn->query(
     "SELECT r.*, k.no_antrean, k.keluhan_utama, k.tanggal_berobat,
@@ -325,11 +315,8 @@ if ($res_kategori) {
                         <div>
                             <div class="flex items-center gap-2">
                                 <span class="font-bold text-sm text-[#0B3D2E] tracking-tight">Poskestren Al-Bahjah</span>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                    Unit Farmasi
-                                </span>
                             </div>
-                            <p class="text-[11px] text-[#64756D] leading-none mt-0.5">Sistem Pelayanan Rekam Medis & Triase Santri</p>
+                            <p class="text-[11px] text-[#64756D] leading-none mt-0.5">Unit Farmasi & Pelayanan Obat</p>
                         </div>
                     </a>
                 </div>
@@ -344,9 +331,6 @@ if ($res_kategori) {
                     </a>
                     <a href="rekam_medis.php" class="px-3 py-2 rounded-lg hover:text-[#0B3D2E] hover:bg-slate-100 transition">
                         Rekam Medis (EMR)
-                    </a>
-                    <a href="lisensi.php" class="px-3 py-2 rounded-lg hover:text-[#0B3D2E] hover:bg-slate-100 transition">
-                        Lisensi &amp; Perangkat
                     </a>
                     <a href="index.php" class="px-3 py-2 rounded-lg hover:text-[#0B3D2E] hover:bg-slate-100 transition">
                         Beranda Publik
@@ -430,36 +414,6 @@ if ($res_kategori) {
             <button onclick="this.parentElement.remove()" class="text-red-700 hover:text-red-900 font-bold">&times;</button>
         </div>
         <?php endif; ?>
-
-        <!-- ============================================================== -->
-        <!-- KERJASAMA RESMI & SALAM KEMITRAAN MoU                         -->
-        <!-- ============================================================== -->
-        <div class="card-panel p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 bg-white border-l-4 border-l-[#16845B]">
-            <div class="space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-300">
-                        Kemitraan Resmi MoU 2026
-                    </span>
-                    <span class="text-xs mono-num text-[#64756D]">
-                        No: 028/MOU-LPD/AB-FARMASI/2026
-                    </span>
-                </div>
-                <h1 class="text-base font-bold text-[#0B3D2E]">
-                    Pelayanan Kefarmasian & Penyaluran Obat Santri Poskestren Al-Bahjah
-                </h1>
-                <p class="text-xs text-[#64756D] max-w-4xl leading-relaxed">
-                    Kerjasama kemitraan resmi penyediaan perbekalan obat-obatan yang aman, bermutu, dan bersertifikasi halal bagi para santri Pondok Pesantren Al-Bahjah Cabang Bogor.
-                </p>
-            </div>
-
-            <div class="flex items-center gap-2 flex-shrink-0 w-full md:w-auto">
-                <a href="<?= $wa_url; ?>" target="_blank" 
-                   class="w-full md:w-auto px-3.5 py-2 rounded-lg bg-[#16845B] hover:bg-[#0B3D2E] text-white text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-2xs">
-                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.969.539 1.761.815 2.791.815 3.178 0 5.767-2.587 5.768-5.766 0-3.18-2.59-5.767-5.768-5.767zm9.969 5.766c0 5.514-4.486 10-10 10-1.823 0-3.539-.493-5.029-1.353l-6.971 1.821 1.864-6.804c-.958-1.547-1.493-3.344-1.493-5.224 0-5.514 4.486-10 10-10 5.514 0 10 4.486 10 10z"/></svg>
-                    <span>Koordinasi Logistik via WA</span>
-                </a>
-            </div>
-        </div>
 
         <!-- ============================================================== -->
         <!-- 5 METRIK OPERASIONAL FARMASI                                   -->
@@ -695,7 +649,7 @@ if ($res_kategori) {
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
             <div class="flex items-center gap-2">
                 <span class="font-bold text-[#0B3D2E]">Poskestren Al-Bahjah Bogor</span>
-                <span>— Instalasi Pelayanan Farmasi Mitra MoU & Manajemen Obat</span>
+                <span>— Unit Farmasi & Manajemen Obat</span>
             </div>
             <div>&copy; <?= date('Y'); ?> Lembaga Pengembangan Dakwah Al-Bahjah.</div>
         </div>
@@ -705,7 +659,7 @@ if ($res_kategori) {
     <!-- MODAL 1: TAMBAH OBAT BARU                                      -->
     <!-- ============================================================== -->
     <div id="modal-tambah" class="fixed inset-0 z-50 hidden bg-slate-900/45 flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-3.5 border border-[#DCE7E0] shadow-lg my-auto">
+        <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-3.5 border border-[#DCE7E0] shadow-lg my-auto pk-modal-anim">
             <div class="flex items-center justify-between pb-2.5 border-b border-[#DCE7E0]">
                 <h3 class="font-bold text-sm text-[#0B3D2E]">Tambah Data Obat Baru</h3>
                 <button type="button" onclick="tutupModal('modal-tambah')" class="text-[#64756D] hover:text-black font-bold">&times;</button>
@@ -720,7 +674,7 @@ if ($res_kategori) {
                         <?php endforeach; ?>
                     </select>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block font-semibold text-[#0B3D2E] mb-1">Kode Obat</label>
                         <input type="text" name="kode_obat" required placeholder="Contoh: OBT-011" class="w-full p-2 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] mono-num">
@@ -734,7 +688,7 @@ if ($res_kategori) {
                     <label class="block font-semibold text-[#0B3D2E] mb-1">Nama Obat</label>
                     <input type="text" name="nama_obat" required placeholder="Nama obat lengkap..." class="w-full p-2 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6]">
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block font-semibold text-[#0B3D2E] mb-1">Stok Awal</label>
                         <input type="number" name="stok_sekarang" min="0" value="50" required class="w-full p-2 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] mono-num">
@@ -764,7 +718,7 @@ if ($res_kategori) {
     <!-- MODAL 2: EDIT OBAT                                             -->
     <!-- ============================================================== -->
     <div id="modal-edit" class="fixed inset-0 z-50 hidden bg-slate-900/45 flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-3.5 border border-[#DCE7E0] shadow-lg my-auto">
+        <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-3.5 border border-[#DCE7E0] shadow-lg my-auto pk-modal-anim">
             <div class="flex items-center justify-between pb-2.5 border-b border-[#DCE7E0]">
                 <h3 class="font-bold text-sm text-[#0B3D2E]">Edit Data Obat</h3>
                 <button type="button" onclick="tutupModal('modal-edit')" class="text-[#64756D] hover:text-black font-bold">&times;</button>
@@ -780,7 +734,7 @@ if ($res_kategori) {
                         <?php endforeach; ?>
                     </select>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block font-semibold text-[#0B3D2E] mb-1">Kode Obat</label>
                         <input type="text" name="kode_obat" id="edit-kode" required class="w-full p-2 rounded-lg border border-[#DCE7E0] bg-[#F5F8F6] mono-num">
@@ -824,7 +778,7 @@ if ($res_kategori) {
     <!-- MODAL 3: RESTOCK OBAT                                          -->
     <!-- ============================================================== -->
     <div id="modal-restock" class="fixed inset-0 z-50 hidden bg-slate-900/45 flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl max-w-sm w-full p-5 space-y-3.5 border border-[#DCE7E0] shadow-lg">
+        <div class="bg-white rounded-xl max-w-sm w-full p-5 space-y-3.5 border border-[#DCE7E0] shadow-lg pk-modal-anim">
             <div class="flex items-center justify-between pb-2 border-b border-[#DCE7E0]">
                 <h3 class="font-bold text-sm text-[#0B3D2E]">Tambah Stok Obat</h3>
                 <button type="button" onclick="tutupModal('modal-restock')" class="text-[#64756D] hover:text-black font-bold">&times;</button>
@@ -856,7 +810,7 @@ if ($res_kategori) {
     <!-- MODAL 4: CATATAN UNTUK ADMIN                                   -->
     <!-- ============================================================== -->
     <div id="modal-catatan" class="fixed inset-0 z-50 hidden bg-slate-900/45 flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-3.5 border border-[#DCE7E0] shadow-lg">
+        <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-3.5 border border-[#DCE7E0] shadow-lg pk-modal-anim">
             <div class="flex items-center justify-between pb-2 border-b border-[#DCE7E0]">
                 <h3 class="font-bold text-sm text-[#0B3D2E]">Kirim Catatan ke Admin</h3>
                 <button type="button" onclick="tutupModal('modal-catatan')" class="text-[#64756D] hover:text-black font-bold">&times;</button>
